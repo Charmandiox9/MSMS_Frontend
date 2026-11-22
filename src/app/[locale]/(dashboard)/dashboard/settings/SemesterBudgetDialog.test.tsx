@@ -32,4 +32,30 @@ describe("SemesterBudgetDialog", () => {
     expect(onClose).toHaveBeenCalledOnce();
     expect(toast.promise).toHaveBeenCalled();
   });
+
+  it("focuses the first invalid allocation when the budget cannot be saved", async () => {
+    installFakeApi({ "GET /academic/semesters/sem-1/budget": ok(initial) });
+    renderAs(
+      <SemesterBudgetDialog
+        semesterId="sem-1"
+        semesterName="2026-2"
+        onClose={vi.fn()}
+      />,
+      ["ACADEMIC_SECRETARY"],
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Agregar categoría" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Guardar presupuesto" }));
+
+    expect(
+      await screen.findByText(
+        "Revisa que cada categoría tenga nombre y un monto válido.",
+      ),
+    ).toBeDefined();
+    expect(document.activeElement).toBe(
+      document.getElementById("budget-category-1"),
+    );
+  });
 });

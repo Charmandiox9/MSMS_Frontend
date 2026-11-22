@@ -1,5 +1,6 @@
 'use client';
 
+import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { getTermsAcceptanceHistory, type TermsAcceptance } from '@/lib/legal-terms';
@@ -27,11 +28,11 @@ export default function ProfilePage() {
 
   return (
     <div className="space-y-8">
-      <header className="space-y-2">
-        <p className="text-sm font-semibold uppercase tracking-wide text-primary">{t('eyebrow')}</p>
-        <h1 className="text-3xl font-bold tracking-tight">{t('title')}</h1>
-        <p className="max-w-2xl text-muted-foreground">{t('description')}</p>
-      </header>
+      <DashboardPageHeader
+        eyebrow={t('eyebrow')}
+        title={t('title')}
+        subtitle={t('description')}
+      />
 
       <section aria-labelledby="profile-account" className="rounded-2xl border border-border bg-card p-6">
         <h2 id="profile-account" className="text-lg font-semibold">{t('account')}</h2>

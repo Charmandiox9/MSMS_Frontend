@@ -1,8 +1,11 @@
 "use client";
 
+import Button from "@/components/ui/Button";
+import { Input, Textarea } from "@/components/ui/FormControls";
 import { useId, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import FormField from "@/components/ui/FormField";
 import FormModal from "@/components/ui/FormModal";
 import Modal from "@/components/ui/Modal";
 import { apiFetch } from "@/lib/api";
@@ -19,9 +22,6 @@ export type Department = {
 
 export type DepartmentAction =
   { type: "create" } | { type: "edit" | "delete"; department: Department };
-
-const inputClass =
-  "mt-1 min-h-12 w-full rounded-xl border border-border bg-background px-3 py-2 text-base text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 export default function DepartmentDialog({
   action,
@@ -92,24 +92,24 @@ export default function DepartmentDialog({
       onClose={() => {
         if (!saving) onClose();
       }}
+      showCloseButton={!saving}
       closeOnEscape={!saving}
       closeOnBackdropClick={!saving}
       footer={
         <>
-          <button
-            type="button"
+          <Button
             data-modal-dismiss
             disabled={saving}
             onClick={onClose}
-            className="min-h-12 rounded-xl border border-border px-4 text-sm font-semibold"
+            variant="secondary"
           >
             {t("cancel")}
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
             form={id}
-            disabled={saving}
-            className={`min-h-12 rounded-xl px-4 text-sm font-semibold disabled:opacity-50 ${deleting ? "bg-destructive text-destructive-foreground" : "bg-primary text-primary-foreground"}`}
+            loading={saving}
+            variant={deleting ? "danger" : "primary"}
           >
             {t(
               deleting
@@ -120,13 +120,14 @@ export default function DepartmentDialog({
                   ? "saving"
                   : "save",
             )}
-          </button>
+          </Button>
         </>
       }
     >
       <form
         id={id}
         method="post"
+        aria-busy={saving}
         aria-label={title}
         onSubmit={(event) => void submit(event)}
         className="space-y-4"
@@ -137,60 +138,45 @@ export default function DepartmentDialog({
           </p>
         ) : (
           <>
-            <div>
-              <label
-                htmlFor={`${id}-name`}
-                className="block text-sm font-semibold"
-              >
-                {t("name")}
-              </label>
-              <input
-                id={`${id}-name`}
-                name="name"
-                required
-                pattern={String.raw`.*\S.*`}
-                maxLength={160}
-                defaultValue={department?.name}
-                disabled={saving}
-                className={inputClass}
-              />
-            </div>
-            <div>
-              <label
-                htmlFor={`${id}-code`}
-                className="block text-sm font-semibold"
-              >
-                {t("code")}
-              </label>
-              <input
-                id={`${id}-code`}
-                name="code"
-                maxLength={30}
-                spellCheck={false}
-                autoCapitalize="none"
-                autoCorrect="off"
-                defaultValue={department?.code ?? ""}
-                disabled={saving}
-                className={inputClass}
-              />
-            </div>
-            <div>
-              <label
-                htmlFor={`${id}-description`}
-                className="block text-sm font-semibold"
-              >
-                {t("description")}
-              </label>
-              <textarea
-                id={`${id}-description`}
-                name="description"
-                rows={3}
-                maxLength={500}
-                defaultValue={department?.description ?? ""}
-                disabled={saving}
-                className={inputClass}
-              />
-            </div>
+            <FormField id={`${id}-name`} label={t("name")}>
+              {(attributes) => (
+                <Input
+                  {...attributes}
+                  name="name"
+                  required
+                  pattern={String.raw`.*\S.*`}
+                  maxLength={160}
+                  defaultValue={department?.name}
+                  disabled={saving}
+                />
+              )}
+            </FormField>
+            <FormField id={`${id}-code`} label={t("code")}>
+              {(attributes) => (
+                <Input
+                  {...attributes}
+                  name="code"
+                  maxLength={30}
+                  spellCheck={false}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  defaultValue={department?.code ?? ""}
+                  disabled={saving}
+                />
+              )}
+            </FormField>
+            <FormField id={`${id}-description`} label={t("description")}>
+              {(attributes) => (
+                <Textarea
+                  {...attributes}
+                  name="description"
+                  rows={3}
+                  maxLength={500}
+                  defaultValue={department?.description ?? ""}
+                  disabled={saving}
+                />
+              )}
+            </FormField>
           </>
         )}
       </form>

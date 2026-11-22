@@ -1,5 +1,7 @@
 "use client";
 
+import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
+import Button from "@/components/ui/Button";
 import { useEffect, useState } from "react";
 import { CalendarDays, Plus } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
@@ -9,9 +11,6 @@ import { CardsSkeleton, PageSkeleton } from "@/components/ui/LoadingSkeletons";
 import SemesterEditor, { type Semester } from "./SemesterEditor";
 import SemesterBudgetDialog from "./SemesterBudgetDialog";
 import SemesterBudgetSummary from "./SemesterBudgetSummary";
-
-const secondaryButton =
-  "min-h-11 rounded-lg border border-border px-3 text-sm font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 export default function SettingsPage() {
   const t = useTranslations("SemesterSettingsPage");
@@ -66,23 +65,19 @@ export default function SettingsPage() {
 
   return (
     <div className="max-w-6xl space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black tracking-tight text-foreground md:text-3xl">
-            {t("title")}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t("subtitle")}</p>
-        </div>
-        <button
-          type="button"
-          disabled={semesters === null}
-          onClick={() => setEditor({ semester: null })}
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-3.5 text-sm font-bold text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
-        >
-          <Plus aria-hidden="true" className="size-4" />
-          {t("activate")}
-        </button>
-      </header>
+      <DashboardPageHeader
+        title={t("title")}
+        subtitle={t("subtitle")}
+        actions={
+          <Button
+            disabled={semesters === null}
+            onClick={() => setEditor({ semester: null })}
+          >
+            <Plus aria-hidden="true" className="size-4" />
+            {t("activate")}
+          </Button>
+        }
+      />
 
       {semesters === null && <CardsSkeleton count={2} />}
       {semesters === "error" && (
@@ -91,16 +86,15 @@ export default function SettingsPage() {
           className="flex flex-wrap items-center gap-x-3 rounded-xl border border-destructive/30 px-4 py-2 text-sm text-destructive"
         >
           {t("errors.load")}
-          <button
-            type="button"
+          <Button
+            variant="tertiary"
             onClick={() => {
               setSemesters(null);
               refresh();
             }}
-            className="min-h-11 font-semibold underline"
           >
             {t("retry")}
-          </button>
+          </Button>
         </div>
       )}
       {Array.isArray(semesters) && (
@@ -137,13 +131,12 @@ export default function SettingsPage() {
                 )}
               </div>
               {active && (
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
                   onClick={() => setEditor({ semester: active })}
-                  className={secondaryButton}
                 >
                   {t("edit")}
-                </button>
+                </Button>
               )}
             </div>
             {active && (
@@ -181,16 +174,15 @@ export default function SettingsPage() {
                         {period(semester)}
                       </p>
                     </div>
-                    <button
-                      type="button"
+                    <Button
+                      variant="secondary"
                       onClick={() => setBudgetSemester(semester)}
                       aria-label={t("configureHistoryBudget", {
                         name: semester.name,
                       })}
-                      className={secondaryButton}
                     >
                       {t("historyBudget")}
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>

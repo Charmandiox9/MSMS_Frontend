@@ -155,7 +155,7 @@ describe("CareersPage", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Crear carrera" }),
     );
-    fireEvent.change(screen.getByLabelText("Código"), {
+    fireEvent.change(screen.getByLabelText("Código (opcional)"), {
       target: { value: "BIO-MAR" },
     });
     fireEvent.change(screen.getByLabelText("Nombre de la carrera"), {
@@ -201,7 +201,7 @@ describe("CareersPage", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Crear carrera" }),
     );
-    fireEvent.change(screen.getByLabelText("Código"), {
+    fireEvent.change(screen.getByLabelText("Código (opcional)"), {
       target: { value: "BIO-MAR" },
     });
     fireEvent.change(screen.getByLabelText("Nombre de la carrera"), {
