@@ -8,7 +8,7 @@ describe("Modal component", () => {
     document.body.append(trigger);
     trigger.focus();
     const { unmount } = render(
-      <Modal isOpen onClose={vi.fn()}>
+      <Modal closeLabel="Cerrar ventana" isOpen onClose={vi.fn()}>
         <input aria-label="Name" />
         <button type="button">Save</button>
       </Modal>,
@@ -26,7 +26,7 @@ describe("Modal component", () => {
   });
   it("does not render when isOpen is false", () => {
     const { container } = render(
-      <Modal isOpen={false} onClose={vi.fn()}>
+      <Modal closeLabel="Cerrar ventana" isOpen={false} onClose={vi.fn()}>
         <div>Modal Content</div>
       </Modal>,
     );
@@ -36,7 +36,7 @@ describe("Modal component", () => {
   it("renders content, title, and locks body scroll when open", () => {
     const handleClose = vi.fn();
     const { unmount } = render(
-      <Modal
+      <Modal closeLabel="Cerrar ventana"
         isOpen={true}
         onClose={handleClose}
         title="Ventana de Prueba"
@@ -73,7 +73,7 @@ describe("Modal component", () => {
   it("calls onClose on Escape key press", () => {
     const handleClose = vi.fn();
     render(
-      <Modal isOpen={true} onClose={handleClose}>
+      <Modal closeLabel="Cerrar ventana" isOpen={true} onClose={handleClose}>
         <p>Contenido</p>
       </Modal>,
     );
@@ -82,10 +82,42 @@ describe("Modal component", () => {
     expect(handleClose).toHaveBeenCalledTimes(1);
   });
 
+  it("asks before discarding changed form values", () => {
+    const handleClose = vi.fn();
+    render(
+      <Modal closeLabel="Cerrar ventana"
+        isOpen
+        onClose={handleClose}
+        unsavedChanges={{
+          title: "Cambios sin guardar",
+          description: "Se perderá el contenido ingresado.",
+          continueEditing: "Seguir editando",
+          discard: "Descartar cambios",
+        }}
+      >
+        <input aria-label="Nombre" />
+      </Modal>,
+    );
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Nombre" }), {
+      target: { value: "Borrador" },
+    });
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(handleClose).not.toHaveBeenCalled();
+    expect(screen.getByRole("alertdialog")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Seguir editando" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: "Descartar cambios" }));
+    expect(handleClose).toHaveBeenCalledOnce();
+  });
+
   it("calls onClose when clicking backdrop, but not when clicking inside dialog", () => {
     const handleClose = vi.fn();
     render(
-      <Modal isOpen={true} onClose={handleClose}>
+      <Modal closeLabel="Cerrar ventana" isOpen={true} onClose={handleClose}>
         <button type="button">Botón interior</button>
       </Modal>,
     );
@@ -99,7 +131,7 @@ describe("Modal component", () => {
 
   it("renders footer when provided", () => {
     render(
-      <Modal
+      <Modal closeLabel="Cerrar ventana"
         isOpen={true}
         onClose={vi.fn()}
         footer={<button type="button">Guardar</button>}

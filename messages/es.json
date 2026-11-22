@@ -9,6 +9,9 @@
     "dropInstruction": "Arrastra el archivo aquí o selecciónalo con el control.",
     "dropActive": "Suelta el archivo para seleccionarlo."
   },
+  "Modal": {
+    "close": "Cerrar ventana"
+  },
   "FormModal": {
     "unsavedTitle": "Hay cambios sin guardar",
     "unsavedDescription": "Si sales ahora, perderás los cambios que realizaste en este formulario.",
@@ -369,6 +372,7 @@
     "history": {
       "title": "Justificaciones ingresadas",
       "subtitle": "Consulta todas las solicitudes que ya fueron leídas y registradas.",
+      "statusFilter": "Filtrar por estado",
       "empty": "No hay justificaciones para este filtro."
     },
     "filters": {
@@ -402,7 +406,10 @@
       "assistants": "Ayudantes destinatarios de la aprobación",
       "scheduleBlock": "Bloque horario",
       "scheduleBlockEmpty": "Sin clase registrada para este día",
-      "evidenceAttached": "Justificativo adjunto"
+      "evidenceAttached": "Justificativo adjunto",
+      "confirmRejectDescription": "Esta decisión rechazará la justificación y quedará registrada en el expediente.",
+      "confirmReject": "Confirmar rechazo",
+      "continueEditing": "Seguir revisando"
     },
     "reasonCategories": {
       "MEDICAL": "Motivo médico",
@@ -464,6 +471,9 @@
       "from": "Desde",
       "to": "Hasta",
       "search": "Buscar por alumno, asignatura o NRC…",
+      "searchLabel": "Buscar justificaciones",
+      "statusFilter": "Estado",
+      "reasonFilter": "Motivo",
       "period": "Período",
       "month": "Mes",
       "week": "Semana",
@@ -519,6 +529,7 @@
     "format": "nrc;asignatura;dia;bloque;sala",
     "importSuccess": "Se importaron {count} horarios correctamente.",
     "search": "Buscar por NRC o asignatura…",
+    "searchLabel": "Buscar asignaturas",
     "filterDay": "Filtrar por día del horario",
     "allDays": "Todos los días",
     "subjectColumn": "Asignatura",
@@ -528,6 +539,9 @@
     "viewAllSchedule": "Ver horario completo",
     "allScheduleTitle": "Horario general de asignaturas",
     "allScheduleDescription": "Distribución semanal del semestre activo",
+    "noScheduleEntries": "No hay horarios registrados.",
+    "scheduleTimeRange": "{start} a {end}",
+    "subjectScheduleContext": "NRC {nrc} · {semester}",
     "empty": "No hay asignaturas cargadas para el semestre activo.",
     "noMatches": "No hay asignaturas que coincidan con la búsqueda.",
     "noTeacher": "Sin profesor asignado",
@@ -579,6 +593,7 @@
       "description": "Actualiza la asignatura y asigna una sala independiente a cada horario de cátedra.",
       "name": "Nombre de la asignatura",
       "code": "Código de asignatura (opcional)",
+      "blockOption": "{block} · {start} a {end}",
       "catalogHint": "El nombre y código pertenecen al catálogo: sus cambios se reflejan en todos los NRC y semestres de esta asignatura. Los horarios y el NRC se actualizan solo en el semestre activo.",
       "day": "Día",
       "add": "Añadir horario",
@@ -745,7 +760,8 @@
     "totalError": "Ingresa un presupuesto total mayor que cero y dentro del límite permitido.",
     "categoryError": "Revisa que cada categoría tenga nombre y un monto válido.",
     "thresholdError": "Los umbrales deben ser valores únicos entre 1% y 100%.",
-    "close": "Cerrar configuración"
+    "close": "Cerrar configuración",
+    "retry": "Reintentar carga"
   },
   "SemesterBudgetAlerts": {
     "title": "Alerta de presupuesto",
@@ -1373,7 +1389,12 @@
     "awaitingSchedule": "Pendiente de completar horario",
     "completed": "Ayudantía registrada",
     "complete": "Completar ayudantía",
-    "completionContext": "Postulación de {name} a {subject}. Confirma la asignación y completa el horario para registrar la ayudantía."
+    "completionContext": "Postulación de {name} a {subject}. Confirma la asignación y completa el horario para registrar la ayudantía.",
+    "unsavedReviewDescription": "Si vuelves ahora, perderás la decisión y la nota que escribiste.",
+    "continueReview": "Seguir revisando",
+    "discardAndBack": "Descartar y volver",
+    "confirmRejectionDescription": "Confirma el rechazo de esta postulación. La decisión quedará registrada y no podrá editarse desde esta ventana.",
+    "confirmReject": "Confirmar rechazo"
   },
   "AssistantshipsPage": {
     "eyebrow": "Apoyo docente",
@@ -1394,7 +1415,10 @@
       "subtitle": "Cada registro conserva el estudiante, el profesor responsable y el período de la ayudantía.",
       "empty": "No hay ayudantías para esta consulta",
       "emptyDescription": "Prueba con otros filtros o registra la primera ayudantía desde el botón superior.",
+      "emptyReadOnly": "Cambia los filtros para consultar otros registros.",
       "export": "Exportar historial",
+      "courseCode": "Código de asignatura",
+      "courseNrc": "NRC de asignatura",
       "exportSuccess": "Historial exportado correctamente."
     },
     "detail": {
@@ -1451,6 +1475,9 @@
     "form": {
       "title": "Registrar ayudantía",
       "description": "Registra una ayudantía del semestre activo o de semestres anteriores y vincúlala a un estudiante.",
+      "academicSection": "Semestre y asignatura",
+      "periodSection": "Fechas de vigencia",
+      "approvalSection": "Confirmación de aprobación",
       "semester": "Semestre",
       "course": "Asignatura, NRC y profesor",
       "selectCourse": "Seleccionar asignatura…",
@@ -1556,6 +1583,10 @@
       "edit": "Editar",
       "cancelEdit": "Cancelar edición",
       "deleteNamed": "Eliminar tarifa {name}",
+      "deletePromptLabel": "Confirmar eliminación de {name}",
+      "deletePrompt": "¿Eliminar la tarifa {name}? Esta acción no se puede deshacer.",
+      "cancelDelete": "Conservar tarifa",
+      "confirmDelete": "Eliminar tarifa",
       "saving": "Guardando tarifa…",
       "created": "Tarifa agregada.",
       "updated": "Tarifa actualizada.",
@@ -1573,7 +1604,8 @@
       "estimatedTotal": "Monto estimado del período",
       "legacyUnpriced": "Este registro no tiene una tarifa asociada.",
       "rateRequired": "Ingresa una tarifa mayor que cero y dentro del límite permitido.",
-      "snapshotNote": "Las ayudantías registradas conservan la tarifa aplicada como histórico."
+      "snapshotNote": "Las ayudantías registradas conservan la tarifa aplicada como histórico.",
+      "retry": "Reintentar"
     }
   },
   "ReportsPage": {
@@ -2546,6 +2578,7 @@
     "versionTitle": "Registrar cohorte · {name}",
     "formDescription": "Cada cohorte de ingreso puede tener una malla nueva o compartir una existente.",
     "code": "Código",
+    "optional": "opcional",
     "name": "Nombre de la carrera",
     "cohortYear": "Año de ingreso de la cohorte",
     "curriculumCourses": "Asignaturas de la malla",

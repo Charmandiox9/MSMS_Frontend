@@ -5,6 +5,7 @@
   --motion-duration-welcome: 1.2s;
   --motion-duration-page-transition: 240ms;
   --z-index-welcome-overlay: 80;
+  --z-index-modal: 110;
   --surface-welcome-scrim: color-mix(in srgb, var(--background) 94%, transparent);
   /* Fondo claro */
   --background: #f8fafc;
@@ -245,6 +246,10 @@
 
   --ease-premium: cubic-bezier(0.23, 1, 0.32, 1);
   --titulation-workspace-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+}
+
+@utility z-modal {
+  z-index: var(--z-index-modal);
 }
 
 .titulation-workspace-grid {

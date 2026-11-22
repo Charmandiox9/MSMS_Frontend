@@ -1,5 +1,6 @@
 "use client";
 
+import { Input } from "./FormControls";
 import { useState, type ComponentProps } from "react";
 import { useLocale } from "next-intl";
 import { formatDecimalInput, parseDecimalInput } from "@/lib/number-input";
@@ -19,7 +20,7 @@ export default function DecimalInput({
   const locale = useLocale();
   const [focused, setFocused] = useState(false);
   return (
-    <input
+    <Input
       {...props}
       type="text"
       inputMode="decimal"

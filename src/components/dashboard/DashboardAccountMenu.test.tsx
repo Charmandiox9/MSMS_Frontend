@@ -99,6 +99,26 @@ describe("DashboardAccountMenu", () => {
     }
   });
 
+  it("keeps the role picker inside a custom modal dialog", () => {
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    document.body.append(dialog);
+    try {
+      const { panel } = renderMenu(session, vi.fn(), dialog);
+      fireEvent.click(
+        within(panel).getByRole("button", {
+          name: "Cambiar rol. Rol actual: Administrador del sistema",
+        }),
+      );
+
+      expect(
+        within(dialog).getByRole("region", { name: "Roles disponibles" }),
+      ).toBeDefined();
+    } finally {
+      dialog.remove();
+    }
+  });
+
   it("keeps the active role until the user confirms a different role", () => {
     const { trigger, panel } = renderMenu();
     fireEvent.click(within(panel).getByRole("button", {

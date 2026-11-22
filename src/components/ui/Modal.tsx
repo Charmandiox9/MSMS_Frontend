@@ -3,11 +3,13 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
   type ReactNode,
 } from "react";
 import { X } from "lucide-react";
+import Button from "./Button";
 
 export type ModalSize =
   "sm" | "md" | "lg" | "xl" | "2xl" | "4xl" | "6xl" | "full";
@@ -25,7 +27,7 @@ export interface ModalProps {
   showCloseButton?: boolean;
   closeOnBackdropClick?: boolean;
   closeOnEscape?: boolean;
-  closeLabel?: string;
+  closeLabel: string;
   ariaLabel?: string;
   className?: string;
   contentClassName?: string;
@@ -61,12 +63,17 @@ export default function Modal({
   showCloseButton = true,
   closeOnBackdropClick = true,
   closeOnEscape = true,
-  closeLabel = "Cerrar ventana",
+  closeLabel,
   ariaLabel,
   className = "",
   contentClassName = "",
   unsavedChanges,
 }: ModalProps) {
+  const dialogId = useId();
+  const titleId = `${dialogId}-title`;
+  const descriptionId = `${dialogId}-description`;
+  const discardTitleId = `${dialogId}-discard-title`;
+  const discardDescriptionId = `${dialogId}-discard-description`;
   const dialogRef = useRef<HTMLDivElement>(null);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
@@ -94,7 +101,7 @@ export default function Modal({
         (element) =>
           !element.matches(":disabled") &&
           element.tabIndex >= 0 &&
-          !element.closest("[hidden]"),
+          !element.closest("[hidden], [inert]"),
       );
     };
     const initialFocus = confirmingDiscard
@@ -195,55 +202,55 @@ export default function Modal({
         if (form && button && button.type !== "submit")
           setHasUnsavedChanges(true);
       }}
-      className="fixed inset-0 z-[110] flex items-center justify-center bg-overlay p-3 sm:p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-modal flex items-center justify-center bg-overlay p-3 backdrop-blur-sm sm:p-4"
       role="dialog"
       ref={dialogRef}
       tabIndex={-1}
       aria-modal="true"
       aria-label={ariaLabel}
-      aria-labelledby={title ? "modal-dialog-title" : undefined}
-      aria-describedby={description ? "modal-dialog-description" : undefined}
+      aria-labelledby={title ? titleId : undefined}
+      aria-describedby={description ? descriptionId : undefined}
     >
       <div
         data-lenis-prevent
-        className={`relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-3xl border border-border bg-card text-card-foreground shadow-2xl transition-all ${SIZE_CLASSES[size]} ${className}`}
+        className={`relative flex max-h-full w-full min-w-0 flex-col overflow-hidden rounded-3xl border border-border bg-card text-card-foreground shadow-2xl ${SIZE_CLASSES[size]} ${className}`}
       >
         {hasHeader && (
-          <header className="flex items-start justify-between gap-4 border-b border-border p-5 md:p-6 shrink-0">
+          <header className="flex shrink-0 items-start justify-between gap-2 border-b border-border p-4 sm:gap-4 md:p-6">
             <div className="min-w-0 flex-1">
               {eyebrow && (
-                <p className="text-xs font-black uppercase tracking-[0.16em] text-primary">
+                <p className="text-xs font-bold uppercase tracking-widest text-primary wrap-anywhere">
                   {eyebrow}
                 </p>
               )}
               {title && (
                 <h2
-                  id="modal-dialog-title"
-                  className="mt-1 text-xl md:text-2xl font-black text-foreground truncate"
+                  id={titleId}
+                  className="mt-1 text-xl leading-tight font-black text-foreground wrap-anywhere md:text-2xl"
                 >
                   {title}
                 </h2>
               )}
               {description && (
                 <p
-                  id="modal-dialog-description"
-                  className="mt-1 text-sm text-muted-foreground"
+                  id={descriptionId}
+                  className="mt-1 text-sm text-muted-foreground wrap-anywhere"
                 >
                   {description}
                 </p>
               )}
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center justify-end gap-2">
               {headerActions}
               {showCloseButton && (
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="icon"
                   onClick={requestClose}
                   aria-label={closeLabel}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border text-muted-foreground transition hover:border-primary/50 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
-                  <X className="h-5 w-5" />
-                </button>
+                  <X aria-hidden="true" />
+                </Button>
               )}
             </div>
           </header>
@@ -251,7 +258,7 @@ export default function Modal({
 
         <div
           data-lenis-prevent
-          className={`flex-1 overflow-y-auto overscroll-contain p-5 md:p-6 ${contentClassName}`}
+          className={`min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-4 md:p-6 ${contentClassName}`}
         >
           {children}
         </div>
@@ -269,38 +276,36 @@ export default function Modal({
             <section
               role="alertdialog"
               aria-modal="true"
-              aria-labelledby="modal-discard-title"
-              aria-describedby="modal-discard-description"
+              aria-labelledby={discardTitleId}
+              aria-describedby={discardDescriptionId}
               className="w-full max-w-md rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-xl"
             >
               <h3
-                id="modal-discard-title"
+                id={discardTitleId}
                 className="text-lg font-bold text-foreground"
               >
                 {unsavedChanges.title}
               </h3>
               <p
-                id="modal-discard-description"
+                id={discardDescriptionId}
                 className="mt-2 text-sm leading-relaxed text-muted-foreground"
               >
                 {unsavedChanges.description}
               </p>
               <div className="mt-6 flex flex-wrap justify-end gap-3">
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
                   onClick={onClose}
-                  className="min-h-11 rounded-xl border border-destructive/50 bg-background px-4 py-2.5 text-sm font-semibold text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive"
+                  className="text-danger"
                 >
                   {unsavedChanges.discard}
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
                   autoFocus
                   onClick={() => setConfirmingDiscard(false)}
-                  className="min-h-11 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                 >
                   {unsavedChanges.continueEditing}
-                </button>
+                </Button>
               </div>
             </section>
           </div>

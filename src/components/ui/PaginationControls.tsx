@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import Button from './Button';
 
 interface PaginationControlsProps {
   page: number;
@@ -35,72 +36,45 @@ export default function PaginationControls({
     ? t('summary', { page, totalPages, total: totalItems })
     : `${page} / ${totalPages}`);
 
-  if (variant === 'tableFooter') {
-    return (
-      <footer
-        className={`flex flex-col gap-3 border-t border-border bg-muted/20 px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${className}`}
-      >
-        <p className="text-xs text-muted-foreground">{summaryContent}</p>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onPageChange(page - 1)}
-            disabled={page <= 1}
-            aria-label={t('previous')}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card text-foreground transition hover:border-primary/50 hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <span className="min-w-8 text-center text-sm font-semibold tabular-nums text-foreground">
-            {page}
-          </span>
-          <button
-            type="button"
-            onClick={() => onPageChange(page + 1)}
-            disabled={page >= totalPages}
-            aria-label={t('next')}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card text-foreground transition hover:border-primary/50 hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
-      </footer>
-    );
-  }
+  const tableFooter = variant === 'tableFooter';
+  const Container = tableFooter ? 'footer' : 'div';
+  const layout = tableFooter
+    ? 'border-t border-border bg-muted/20 px-4 py-3'
+    : 'items-center';
 
   return (
-    <div
-      className={`flex flex-col items-center justify-between gap-3 sm:flex-row ${className}`}
+    <Container
+      className={`flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${layout} ${className}`}
     >
       <p className="text-xs font-medium text-muted-foreground">
         {summaryContent}
       </p>
 
       <div className="flex items-center gap-2">
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="icon"
           onClick={() => onPageChange(page - 1)}
           disabled={page <= 1}
           aria-label={t('previous')}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card text-foreground transition hover:border-primary/50 hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <ChevronLeft className="h-4 w-4" />
-        </button>
+          <ChevronLeft aria-hidden="true" />
+        </Button>
 
-        <span className="px-2 text-xs font-bold text-foreground">
-          {page} / {totalPages}
+        <span className="min-w-8 px-2 text-center text-sm font-semibold text-foreground tabular-nums">
+          {tableFooter ? page : `${page} / ${totalPages}`}
         </span>
 
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="icon"
           onClick={() => onPageChange(page + 1)}
           disabled={page >= totalPages}
           aria-label={t('next')}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card text-foreground transition hover:border-primary/50 hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <ChevronRight className="h-4 w-4" />
-        </button>
+          <ChevronRight aria-hidden="true" />
+        </Button>
       </div>
-    </div>
+    </Container>
   );
 }

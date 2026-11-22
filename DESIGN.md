@@ -59,9 +59,25 @@ Buscar primero `DashboardPageHeader`, `SearchField`, `FilterTabs`, `PaginationCo
 
 Las alertas presupuestarias deben distinguir carga, ausencia de avisos y error. El indicador vigente representa presupuesto asignado frente al total para los destinatarios configurados. Si se añade caja, identificar su fuente y distinguir estimaciones de pagos realizados.
 
+## Cabeceras y acciones del panel
+
+- Componer las vistas con `DashboardPageHeader` para mantener un solo `h1`, título completo, contexto y acciones. Las acciones pasan debajo del título si falta espacio. Permitir que se ajusten el título y las etiquetas en ambos idiomas.
+- Usar `Button` para acciones y `buttonStyles` cuando un enlace necesite esa apariencia. Elegir `primary` para la acción principal, `secondary` para alternativas, `tertiary` para acciones de menor peso y `danger` para confirmar una operación destructiva. Los botones de icono usan `size="icon"` y un nombre accesible traducido. El tamaño interactivo mínimo es 44 × 44 px.
+- Asociar cada acción al bloque que modifica. Una descarga de resultados, como **Exportar historial** en Ayudantías, es secundaria y se coloca en la cabecera del historial. Verificar que la acción renderizada tenga borde o superficie según su variante, foco visible y estado deshabilitado perceptible. Usar utilidades existentes y evitar alias de clases cuya definición no esté en el sistema de estilos.
+
+## Formularios y diálogos
+
+- Usar `Input`, `Select` y `Textarea` de `FormControls` para entradas de texto, selección y texto largo. `EmailInput` y `DecimalInput` conservan la misma base y aplican las reglas de su tipo de dato. Preferir los controles nativos de casilla, opción y archivo con etiqueta visible y objetivo táctil suficiente.
+- Usar `FormField` al asociar un campo con ayuda, indicación de campo opcional o validación. Aplicar al control los atributos que entrega el componente. En campos simples basta una etiqueta nativa asociada. Mantener una columna en móvil y agrupar campos relacionados con `fieldset` y `legend`.
+- Mostrar validación al salir del campo. Al enviar, anunciar los errores, enfocar el primero y conservar los datos. Mientras se guarda, usar `Button loading` con una etiqueta que describa la operación y evitar envíos duplicados. Confirmar el resultado al terminar.
+- Componer los formularios en página con los mismos controles. En un diálogo de edición, usar `FormModal`, una etiqueta traducida para cerrar y un pie con cancelar primero y guardar al final. Para el botón externo al formulario, usar `type="submit"` y `form` con el identificador del formulario. Marcar la acción de cancelar con `data-modal-dismiss` para pasar por la confirmación de cambios sin guardar. Utilizar `Modal` para lectura y confirmaciones.
+- Mantener títulos y acciones alcanzables al hacer zoom o traducir. Las grillas anchas que se lean en un diálogo deben ofrecer una lista equivalente al reducir el ancho. El horario de Asignaturas se agrupa por día en móvil y conserva la grilla semanal en escritorio.
+- Si una página o diálogo concentra consultas, validación, transformación de datos y marcado, separar por responsabilidad. Extraer secciones con un propósito claro y mantener la lógica de dominio junto a su flujo. La cantidad de líneas sirve para localizar componentes que conviene revisar.
+
 ## Revisión de un cambio
 
 - Identificar el modelo base y la tarea principal. Documentar una excepción cuando el flujo la necesita.
 - Revisar escritorio y reflujo a 320 px, tema claro y oscuro, Español y English, orden de foco y uso con teclado.
+- Comprobar que los botones se distingan del texto, que las acciones se ajusten sin desbordar y que los formularios anuncien sus errores y permitan recuperarse. Verificar también que el foco vuelva al control que abrió el diálogo.
 - Comprobar carga, vacío, error y éxito según el flujo. Conservar el acceso y los permisos existentes, y mostrar solo la información necesaria.
 - Ejecutar lint, pruebas y build antes de entregar. Actualizar este manual cuando cambie una decisión compartida.

@@ -9,6 +9,9 @@
     "dropInstruction": "Drop a file here or choose it with the file picker.",
     "dropActive": "Release the file to select it."
   },
+  "Modal": {
+    "close": "Close window"
+  },
   "FormModal": {
     "unsavedTitle": "You have unsaved changes",
     "unsavedDescription": "If you leave now, the changes made in this form will be lost.",
@@ -369,6 +372,7 @@
     "history": {
       "title": "Entered justifications",
       "subtitle": "Review every request that has already been read and registered.",
+      "statusFilter": "Filter by status",
       "empty": "There are no justifications for this filter."
     },
     "filters": {
@@ -402,7 +406,10 @@
       "assistants": "Assistants receiving the approval",
       "scheduleBlock": "Time block",
       "scheduleBlockEmpty": "No class registered for this day",
-      "evidenceAttached": "Evidence attached"
+      "evidenceAttached": "Evidence attached",
+      "confirmRejectDescription": "This decision will reject the justification and be recorded in the request history.",
+      "confirmReject": "Confirm rejection",
+      "continueEditing": "Continue reviewing"
     },
     "reasonCategories": {
       "MEDICAL": "Medical reason",
@@ -464,6 +471,9 @@
       "from": "From",
       "to": "To",
       "search": "Search by student, course, or NRC…",
+      "searchLabel": "Search justifications",
+      "statusFilter": "Status",
+      "reasonFilter": "Reason",
       "period": "Period",
       "month": "Month",
       "week": "Week",
@@ -519,6 +529,7 @@
     "format": "nrc;asignatura;dia;bloque;sala",
     "importSuccess": "{count} schedule rows were imported successfully.",
     "search": "Search by NRC or subject…",
+    "searchLabel": "Search subjects",
     "filterDay": "Filter by schedule day",
     "allDays": "All days",
     "subjectColumn": "Subject",
@@ -528,6 +539,9 @@
     "viewAllSchedule": "View full schedule",
     "allScheduleTitle": "Full subject schedule",
     "allScheduleDescription": "Weekly schedule for the active semester",
+    "noScheduleEntries": "No schedules have been recorded.",
+    "scheduleTimeRange": "{start} to {end}",
+    "subjectScheduleContext": "NRC {nrc} · {semester}",
     "empty": "No subjects are loaded for the active semester.",
     "noMatches": "No subjects match the search.",
     "noTeacher": "No teacher assigned",
@@ -579,6 +593,7 @@
       "description": "Update the course and assign a separate room to each lecture session.",
       "name": "Course name",
       "code": "Course code (optional)",
+      "blockOption": "{block} · {start} to {end}",
       "catalogHint": "The name and code belong to the catalog: changes apply to every NRC and semester for this course. Schedules and NRC are updated only in the active semester.",
       "day": "Day",
       "add": "Add schedule",
@@ -745,7 +760,8 @@
     "totalError": "Enter a total budget greater than zero and within the allowed limit.",
     "categoryError": "Check that every category has a name and a valid amount.",
     "thresholdError": "Thresholds must be unique values between 1% and 100%.",
-    "close": "Close configuration"
+    "close": "Close configuration",
+    "retry": "Retry loading"
   },
   "SemesterBudgetAlerts": {
     "title": "Budget alert",
@@ -1373,7 +1389,12 @@
     "awaitingSchedule": "Schedule pending",
     "completed": "Assistantship registered",
     "complete": "Complete assistantship",
-    "completionContext": "{name} applied for {subject}. Confirm the assignment and complete the schedule to register the assistantship."
+    "completionContext": "{name} applied for {subject}. Confirm the assignment and complete the schedule to register the assistantship.",
+    "unsavedReviewDescription": "If you go back now, your decision and note will be lost.",
+    "continueReview": "Continue reviewing",
+    "discardAndBack": "Discard and go back",
+    "confirmRejectionDescription": "Confirm rejection of this application. The decision will be recorded and cannot be changed from this window.",
+    "confirmReject": "Confirm rejection"
   },
   "AssistantshipsPage": {
     "eyebrow": "Teaching support",
@@ -1394,7 +1415,10 @@
       "subtitle": "Each record keeps the student, supervising teacher, and assistantship period.",
       "empty": "No assistantships match this search",
       "emptyDescription": "Try different filters or register the first assistantship using the button above.",
+      "emptyReadOnly": "Change the filters to look for other records.",
       "export": "Export history",
+      "courseCode": "Course code",
+      "courseNrc": "Course NRC",
       "exportSuccess": "History exported successfully."
     },
     "detail": {
@@ -1451,6 +1475,9 @@
     "form": {
       "title": "Register assistantship",
       "description": "Register a current or past assistantship and link it to a student.",
+      "academicSection": "Semester and course",
+      "periodSection": "Assistantship dates",
+      "approvalSection": "Course completion confirmation",
       "semester": "Semester",
       "course": "Course, NRC, and teacher",
       "selectCourse": "Select a course…",
@@ -1556,6 +1583,10 @@
       "edit": "Edit",
       "cancelEdit": "Cancel editing",
       "deleteNamed": "Delete tariff {name}",
+      "deletePromptLabel": "Confirm deletion of {name}",
+      "deletePrompt": "Delete the {name} tariff? This action cannot be undone.",
+      "cancelDelete": "Keep tariff",
+      "confirmDelete": "Delete tariff",
       "saving": "Saving tariff…",
       "created": "Tariff added.",
       "updated": "Tariff updated.",
@@ -1573,7 +1604,8 @@
       "estimatedTotal": "Estimated amount for the period",
       "legacyUnpriced": "This record has no assigned tariff.",
       "rateRequired": "Enter a tariff greater than zero and within the allowed limit.",
-      "snapshotNote": "Registered assistantships keep their applied tariff as historical data."
+      "snapshotNote": "Registered assistantships keep their applied tariff as historical data.",
+      "retry": "Try again"
     }
   },
   "UnderDevelopment": {
@@ -2546,6 +2578,7 @@
     "versionTitle": "Register cohort · {name}",
     "formDescription": "Each admission cohort can have a new curriculum or share an existing one.",
     "code": "Code",
+    "optional": "optional",
     "name": "Career name",
     "cohortYear": "Cohort admission year",
     "curriculumCourses": "Curriculum courses",

@@ -34,6 +34,8 @@ export default function AccountRolePicker({
   const containerRef = useRef<HTMLDivElement>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const [portalContainer, setPortalContainer] =
+    useState<HTMLElement | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [pendingRole, setPendingRole] = useState<UserRoleCode | null>(null);
   const [position, setPosition] = useState<RolePickerPosition | null>(null);
@@ -46,6 +48,14 @@ export default function AccountRolePicker({
     setIsOpen(false);
     setPendingRole(null);
     setPosition(null);
+  }, []);
+  const setContainerRef = useCallback((node: HTMLDivElement | null) => {
+    containerRef.current = node;
+    if (node) {
+      setPortalContainer(
+        node.closest<HTMLElement>('[role="dialog"], dialog') ?? document.body,
+      );
+    }
   }, []);
 
   useEffect(() => {
@@ -167,7 +177,7 @@ export default function AccountRolePicker({
   }
 
   return (
-    <div ref={containerRef} className="relative" onBlur={handleBlur} onKeyDown={handleKeyDown}>
+    <div ref={setContainerRef} className="relative" onBlur={handleBlur} onKeyDown={handleKeyDown}>
       <button
         ref={triggerRef}
         type="button"
@@ -191,7 +201,7 @@ export default function AccountRolePicker({
         />
       </button>
 
-      {isOpen && position && typeof document !== "undefined" && createPortal(
+      {isOpen && position && portalContainer && createPortal(
         <div
           ref={pickerRef}
           data-account-role-picker="true"
@@ -245,7 +255,7 @@ export default function AccountRolePicker({
           )}
         </div>,
         // Keep the picker in the modal's interactive subtree on mobile.
-        containerRef.current?.closest("dialog") ?? document.body,
+        portalContainer,
       )}
     </div>
   );
