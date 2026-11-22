@@ -33,3 +33,16 @@ export function sortRoles(roles: Role[]): Role[] {
     return a.name.localeCompare(b.name);
   });
 }
+
+export function getRoleBadgeStyle(roleCode: string): string {
+  switch (roleCode) {
+    case "SYSTEM_ADMIN":
+    case "ACADEMIC_SECRETARY":
+      return "border-primary/30 bg-primary/10 text-primary";
+    case "TEACHING_SUPPORT_COORDINATOR":
+    case "ACADEMIC_PROCESS_ANALYST":
+      return "border-primary/20 bg-selection text-primary";
+    default:
+      return "border-border bg-muted/60 text-foreground";
+  }
+}

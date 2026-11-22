@@ -72,7 +72,8 @@ Las alertas presupuestarias deben distinguir carga, ausencia de avisos y error. 
 - Mostrar validación al salir del campo. Al enviar, anunciar los errores, enfocar el primero y conservar los datos. Mientras se guarda, usar `Button loading` con una etiqueta que describa la operación y evitar envíos duplicados. Confirmar el resultado al terminar.
 - Componer los formularios en página con los mismos controles. En un diálogo de edición, usar `FormModal`, una etiqueta traducida para cerrar y un pie con cancelar primero y guardar al final. Para el botón externo al formulario, usar `type="submit"` y `form` con el identificador del formulario. Marcar la acción de cancelar con `data-modal-dismiss` para pasar por la confirmación de cambios sin guardar. Utilizar `Modal` para lectura y confirmaciones.
 - Mantener títulos y acciones alcanzables al hacer zoom o traducir. Las grillas anchas que se lean en un diálogo deben ofrecer una lista equivalente al reducir el ancho. El horario de Asignaturas se agrupa por día en móvil y conserva la grilla semanal en escritorio.
-- Si una página o diálogo concentra consultas, validación, transformación de datos y marcado, separar por responsabilidad. Extraer secciones con un propósito claro y mantener la lógica de dominio junto a su flujo. La cantidad de líneas sirve para localizar componentes que conviene revisar.
+- Si una página o diálogo concentra consultas, validación, transformación de datos y marcado, separar por responsabilidad. Extraer secciones con un propósito claro y mantener la lógica de dominio junto a su flujo.
+- Revisar un módulo de producción al acercarse a 400 líneas. Si supera 500, separar las responsabilidades que puedan entenderse y probarse por separado, o dejar justificada su cohesión durante la revisión. No dividir solo para reducir líneas ni crear componentes con listas largas de props sin un límite funcional claro. Los archivos de traducciones, tokens globales y pruebas no siguen este umbral.
 
 ## Revisión de un cambio
 
@@ -80,4 +81,5 @@ Las alertas presupuestarias deben distinguir carga, ausencia de avisos y error. 
 - Revisar escritorio y reflujo a 320 px, tema claro y oscuro, Español y English, orden de foco y uso con teclado.
 - Comprobar que los botones se distingan del texto, que las acciones se ajusten sin desbordar y que los formularios anuncien sus errores y permitan recuperarse. Verificar también que el foco vuelva al control que abrió el diálogo.
 - Comprobar carga, vacío, error y éxito según el flujo. Conservar el acceso y los permisos existentes, y mostrar solo la información necesaria.
+- Revisar módulos de producción que superen 500 líneas y confirmar que cada uno mantiene una responsabilidad clara.
 - Ejecutar lint, pruebas y build antes de entregar. Actualizar este manual cuando cambie una decisión compartida.

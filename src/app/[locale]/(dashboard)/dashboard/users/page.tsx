@@ -23,21 +23,7 @@ import { Select } from "@/components/ui/FormControls";
 import PaginationControls from "@/components/ui/PaginationControls";
 import SearchField from "@/components/ui/SearchField";
 import UserRolesDialog from "./UserRolesDialog";
-import { sortRoles, type Role, type User, type UserPage } from "./users";
-
-function getRoleBadgeStyle(roleCode: string) {
-  switch (roleCode) {
-    case "SYSTEM_ADMIN":
-      return "border-primary/30 bg-primary/10 text-primary";
-    case "ACADEMIC_SECRETARY":
-      return "border-primary/30 bg-primary/10 text-primary";
-    case "TEACHING_SUPPORT_COORDINATOR":
-    case "ACADEMIC_PROCESS_ANALYST":
-      return "border-primary/20 bg-selection text-primary";
-    default:
-      return "border-border bg-muted/60 text-foreground";
-  }
-}
+import { getRoleBadgeStyle, sortRoles, type Role, type User, type UserPage } from "./users";
 
 export default function UsersPage() {
   const t = useTranslations("UsersPage");

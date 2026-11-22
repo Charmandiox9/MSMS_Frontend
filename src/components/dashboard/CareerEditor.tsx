@@ -1,25 +1,22 @@
 "use client";
 
 import Button from "@/components/ui/Button";
-import { Input, Select } from "@/components/ui/FormControls";
+import { Input } from "@/components/ui/FormControls";
 import { useId, useState, type FormEvent } from "react";
-import { Plus, Upload } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import FormModal from "@/components/ui/FormModal";
 import FormField from "@/components/ui/FormField";
-import FileDropzone from "@/components/ui/FileDropzone";
 import { apiFetch } from "@/lib/api";
 import { curriculumCohortYears, type Career, type CourseOption } from "@/types/careers";
 import { parseCurriculumCsv, type ImportedCurriculumCourse } from "./curriculum-csv";
 import { useAcademicImportJob, type AcademicImportJob } from "./use-academic-import-job";
-import { CurriculumImportPreview, CurriculumImportStatus } from "./CurriculumImportFeedback";
-import CurriculumCourseList, { type SelectedCourse } from "./CurriculumCourseList";
-import CurriculumPreview from "./CurriculumPreview";
 import DepartmentField from "./DepartmentField";
+import CareerCurriculumFields from "./CareerCurriculumFields";
+import type { SelectedCourse } from "./CurriculumCourseList";
+import { NEW_COURSE_OPTION, type CurriculumSource, type EditorMode } from "./career-editor-types";
 
-export type EditorMode = "create" | "edit" | "version" | "version-edit";
-const newCourseOption = "new";
+export type { EditorMode } from "./career-editor-types";
 
 export default function CareerEditor({
   mode,
@@ -45,9 +42,9 @@ export default function CareerEditor({
   const [cohortYear, setCohortYear] = useState(
     String(version?.cohortYear ?? new Date().getFullYear()),
   );
-  const cohortAlreadyRegistered = mode === "version" && career?.curriculumVersions.some(
+  const cohortAlreadyRegistered = mode === "version" && Boolean(career?.curriculumVersions.some(
     (plan) => curriculumCohortYears(plan).includes(Number(cohortYear)),
-  );
+  ));
   const [courseId, setCourseId] = useState("");
   const [courseName, setCourseName] = useState("");
   const [termNumber, setTermNumber] = useState("1");
@@ -57,7 +54,7 @@ export default function CareerEditor({
     Number.isInteger(selectedTerm) &&
     selectedTerm >= 1 &&
     selectedTerm <= 20 &&
-    (courseId !== newCourseOption || Boolean(courseName.trim()));
+    (courseId !== NEW_COURSE_OPTION || Boolean(courseName.trim()));
   const [courses, setCourses] = useState<SelectedCourse[]>(
     () =>
       version?.courses.map(({ courseId, termNumber }) => ({
@@ -65,7 +62,7 @@ export default function CareerEditor({
         termNumber,
       })) ?? [],
   );
-  const [curriculumSource, setCurriculumSource] = useState<"manual" | "csv" | "existing">(
+  const [curriculumSource, setCurriculumSource] = useState<CurriculumSource>(
     "manual",
   );
   const [existingVersionId, setExistingVersionId] = useState("");
@@ -123,7 +120,7 @@ export default function CareerEditor({
 
   const addCourse = () => {
     if (!canAddCourse) return;
-    const selection = courseId === newCourseOption
+    const selection = courseId === NEW_COURSE_OPTION
       ? { courseName: courseName.trim(), termNumber: selectedTerm }
       : { courseId, termNumber: selectedTerm };
     setCourses((current) => [...current, selection]);
@@ -313,187 +310,36 @@ export default function CareerEditor({
         {(mode === "create" || mode === "edit") && (
           <DepartmentField value={departmentId} onChange={setDepartmentId} disabled={saving} />
         )}
-        {mode !== "edit" && (
-          <>
-            {mode !== "version-edit" && (
-              <FormField
-                id={`${id}-cohort`}
-                label={t("cohortYear")}
-                error={cohortAlreadyRegistered ? t("cohortAlreadyRegistered") : undefined}
-              >
-                {(attributes) => (
-                  <Input
-                    {...attributes}
-                    required
-                    type="number"
-                    min={1900}
-                    max={2200}
-                    value={cohortYear}
-                    onChange={(event) => setCohortYear(event.target.value)}
-                  />
-                )}
-              </FormField>
-            )}
-            <fieldset className="space-y-3 rounded-xl border border-border p-4">
-              <legend className="px-1 text-sm font-bold">
-                {t("curriculumCourses")}
-              </legend>
-              {(mode === "create" || (mode === "version" && Boolean(career?.curriculumVersions.length))) && (
-                <div
-                  className="flex flex-wrap gap-2"
-                  role="group"
-                  aria-label={t("curriculumSource")}
-                >
-                  <Button
-                    aria-pressed={curriculumSource === "manual"}
-                    onClick={() => {
-                      setCurriculumSource("manual");
-                      setError(null);
-                    }}
-                    variant="secondary"
-                    className="aria-pressed:border-primary aria-pressed:bg-selection"
-                  >
-                    {t(mode === "version" ? "newCurriculumOption" : "manualEntry")}
-                  </Button>
-                  {mode === "version" ? (
-                    <Button
-                      aria-pressed={curriculumSource === "existing"}
-                      onClick={() => setCurriculumSource("existing")}
-                      variant="secondary"
-                      className="aria-pressed:border-primary aria-pressed:bg-selection"
-                    >
-                      {t("useExistingCurriculum")}
-                    </Button>
-                  ) : (
-                    <Button
-                      aria-pressed={curriculumSource === "csv"}
-                      onClick={() => {
-                        setCurriculumSource("csv");
-                        setError(null);
-                      }}
-                      variant="secondary"
-                      className="aria-pressed:border-primary aria-pressed:bg-selection"
-                    >
-                      <Upload aria-hidden="true" className="size-4" />
-                      {t("importCsvOption")}
-                    </Button>
-                  )}
-                </div>
-              )}
-              {curriculumSource === "existing" ? (
-                <>
-                  <label className="block text-sm font-semibold">
-                    {t("existingCurriculum")}
-                    <Select
-                      required
-                      value={existingVersionId}
-                      onChange={(event) => setExistingVersionId(event.target.value)}
-                      className="mt-1"
-                    >
-                      <option value="">{t("selectExistingCurriculum")}</option>
-                      {career?.curriculumVersions.map(({ id, cohortYear: year }) => (
-                        <option key={id} value={id}>{t("planYear", { year })}</option>
-                      ))}
-                    </Select>
-                  </label>
-                  {existingVersion && <CurriculumPreview version={existingVersion} />}
-                </>
-              ) : mode === "create" && curriculumSource === "csv" ? (
-                <div className="space-y-3">
-                  <FileDropzone onFileDrop={(file) => void readCsv(file)}>
-                    <label className="block text-sm font-semibold">
-                      {t("csvFile")}
-                      <Input
-                        type="file"
-                        accept=".csv,text/csv"
-                        onChange={(event) =>
-                          void readCsv(event.target.files?.[0])
-                        }
-                        className="mt-1 file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-xs file:font-bold"
-                      />
-                    </label>
-                  </FileDropzone>
-                  <CurriculumImportPreview fileName={csvFileName} courses={csvCourses} />
-                </div>
-              ) : (
-                <>
-                  <div className="grid items-end gap-2 sm:grid-cols-[1fr_120px_auto]">
-                    <label className={`text-xs font-semibold text-muted-foreground ${courseId === newCourseOption ? "sm:col-span-3" : ""}`}>
-                      {t("courseField")}
-                      <Select
-                        value={courseId}
-                        onChange={(event) => {
-                          setCourseId(event.target.value);
-                          setCourseName("");
-                        }}
-                        className="mt-1"
-                      >
-                        <option value="">{t("selectCourse")}</option>
-                        <option value={newCourseOption}>{t("newCourseOption")}</option>
-                        {courseOptions.map((course) => (
-                          <option key={course.id} value={course.id}>
-                            {course.code ? `${course.code} · ` : ""}
-                            {course.name}
-                          </option>
-                        ))}
-                      </Select>
-                    </label>
-                    {courseId === newCourseOption && (
-                      <label className="block text-xs font-semibold text-muted-foreground">
-                        {t("newCourseName")}
-                        <Input
-                          value={courseName}
-                          onChange={(event) => setCourseName(event.target.value)}
-                          maxLength={200}
-                          aria-describedby="new-curriculum-course-hint"
-                          className="mt-1"
-                        />
-                      </label>
-                    )}
-                    <label className="text-xs font-semibold text-muted-foreground">
-                      {t("termNumber")}
-                      <Input
-                        type="number"
-                        min={1}
-                        max={20}
-                        value={termNumber}
-                        onChange={(event) => setTermNumber(event.target.value)}
-                        className="mt-1"
-                      />
-                    </label>
-                    <Button
-                      onClick={addCourse}
-                      disabled={!canAddCourse}
-                      variant="secondary"
-                    >
-                      <Plus aria-hidden="true" className="size-4" />
-                      {t("addCourse")}
-                    </Button>
-                  </div>
-                  {courseId === newCourseOption && (
-                    <p id="new-curriculum-course-hint" className="text-xs text-muted-foreground">
-                      {t("newCourseHint")}
-                    </p>
-                  )}
-                  <CurriculumCourseList
-                    courses={courses}
-                    courseOptions={courseOptions}
-                    onRemove={(index) =>
-                      setCourses((current) => current.filter((_, itemIndex) => itemIndex !== index))
-                    }
-                  />
-                  {courseOptions.length === 0 && (
-                    <p className="text-xs text-muted-foreground">
-                      {t("courseCatalogEmpty")}
-                    </p>
-                  )}
-                </>
-              )}
-              <CurriculumImportStatus status={job?.status} />
-            </fieldset>
-          </>
-        )}
-        {error && (
+        <CareerCurriculumFields
+          mode={mode}
+          career={career}
+          courseOptions={courseOptions}
+          cohortYear={cohortYear}
+          setCohortYear={setCohortYear}
+          cohortAlreadyRegistered={cohortAlreadyRegistered}
+          source={curriculumSource}
+          setSource={setCurriculumSource}
+          existingVersionId={existingVersionId}
+          setExistingVersionId={setExistingVersionId}
+          existingVersion={existingVersion}
+          csvFileName={csvFileName}
+          csvCourses={csvCourses}
+          onReadCsv={readCsv}
+          onClearError={() => setError(null)}
+          courseId={courseId}
+          setCourseId={setCourseId}
+          courseName={courseName}
+          setCourseName={setCourseName}
+          termNumber={termNumber}
+          setTermNumber={setTermNumber}
+          canAddCourse={canAddCourse}
+          onAddCourse={addCourse}
+          courses={courses}
+          onRemoveCourse={(index) =>
+            setCourses((current) => current.filter((_, itemIndex) => itemIndex !== index))
+          }
+          importStatus={job?.status}
+        />        {error && (
           <p
             role="alert"
             className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive"

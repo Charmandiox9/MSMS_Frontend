@@ -8,7 +8,7 @@ import {
   FileText,
   Inbox,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { useActiveRole } from "@/context/ActiveRoleContext";
 import { apiFetch } from "@/lib/api";
@@ -25,6 +25,7 @@ import Modal from "@/components/ui/Modal";
 import FilterTabs from "@/components/ui/FilterTabs";
 import { Panel, SummaryCard } from "./JustificationPanels";
 import { useInboxAutoRefresh } from "./hooks/useInboxAutoRefresh";
+import { formatJustificationDate } from "./justification-date";
 import type {
   Justification,
   JustificationInboxEntry,
@@ -35,25 +36,9 @@ import type {
 const STATUS_ORDER: JustificationStatus[] = ["PENDING", "ACCEPTED", "REJECTED"];
 const PAGE_SIZE = 5;
 
-function formatDate(value: string): string {
-  try {
-    const [y, m, d] = value.slice(0, 10).split("-").map(Number);
-    const date = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
-    const formatted = new Intl.DateTimeFormat("es-CL", {
-      weekday: "short",
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-      timeZone: "UTC",
-    }).format(date);
-    return formatted.charAt(0).toUpperCase() + formatted.slice(1);
-  } catch {
-    return value;
-  }
-}
-
 export default function JustificationsPage() {
   const t = useTranslations("JustificationsPage");
+  const locale = useLocale();
   const { activeRole } = useActiveRole();
 
   const [inbox, setInbox] = useState<JustificationInboxEntry[]>([]);
@@ -276,7 +261,7 @@ export default function JustificationsPage() {
                 )}
                 <span>{entry.studentEmail}</span>
                 <span>·</span>
-                <span>{formatDate(entry.absenceDate)}</span>
+                <span>{formatJustificationDate(entry.absenceDate, locale)}</span>
                 {entry.blocks && entry.blocks.length > 0 && (
                   <>
                     <span>·</span>
@@ -351,7 +336,7 @@ export default function JustificationsPage() {
                     )}
                     <span>{item.studentEmail}</span>
                     <span>·</span>
-                    <span>{formatDate(item.absenceDate)}</span>
+                    <span>{formatJustificationDate(item.absenceDate, locale)}</span>
                     {item.blocks && item.blocks.length > 0 && (
                       <>
                         <span>·</span>
