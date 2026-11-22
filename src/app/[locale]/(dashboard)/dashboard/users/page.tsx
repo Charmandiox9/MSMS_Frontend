@@ -4,60 +4,26 @@ import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import {
-  Search,
   Users,
-  ChevronLeft,
-  ChevronRight,
   ShieldCheck,
   UserRound,
   Power,
   Trash2,
-  Check,
-  Plus,
-  Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import { PageSkeleton, TableSkeleton } from "@/components/ui/LoadingSkeletons";
 import { useActiveRole } from "@/context/ActiveRoleContext";
 import Modal from "@/components/ui/Modal";
-import PreloadedUsersPanel, {
-  type UserRole,
-} from "@/components/dashboard/users/PreloadedUsersPanel";
-
-type Role = UserRole;
-type User = {
-  id: string;
-  name: string;
-  email: string;
-  avatarUrl: string | null;
-  isActive: boolean;
-  roles: Role[];
-};
-type UserPage = {
-  items: User[];
-  roles: Role[];
-  total: number;
-  page: number;
-  pageSize: number;
-  totalPages: number;
-};
-
-const ROLE_PRIORITY: Record<string, number> = {
-  SYSTEM_ADMIN: 1,
-  ACADEMIC_SECRETARY: 2,
-  TEACHING_SUPPORT_COORDINATOR: 3,
-  ACADEMIC_PROCESS_ANALYST: 4,
-};
-
-function sortRoles(roles: Role[]): Role[] {
-  return [...roles].sort((a, b) => {
-    const prioA = ROLE_PRIORITY[a.code] ?? 99;
-    const prioB = ROLE_PRIORITY[b.code] ?? 99;
-    if (prioA !== prioB) return prioA - prioB;
-    return a.name.localeCompare(b.name);
-  });
-}
+import PreloadedUsersPanel from "@/components/dashboard/users/PreloadedUsersPanel";
+import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
+import Button from "@/components/ui/Button";
+import FormField from "@/components/ui/FormField";
+import { Select } from "@/components/ui/FormControls";
+import PaginationControls from "@/components/ui/PaginationControls";
+import SearchField from "@/components/ui/SearchField";
+import UserRolesDialog from "./UserRolesDialog";
+import { sortRoles, type Role, type User, type UserPage } from "./users";
 
 function getRoleBadgeStyle(roleCode: string) {
   switch (roleCode) {
@@ -296,55 +262,46 @@ export default function UsersPage() {
 
   return (
     <section className="space-y-5">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-primary">
-            {t("eyebrow")}
+      <DashboardPageHeader
+        eyebrow={t("eyebrow")}
+        title={t("title")}
+        subtitle={t("subtitle")}
+        actions={(
+          <p className="flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
+            <Users className="size-4 text-primary" aria-hidden="true" />
+            {t("count", { count: data?.total ?? 0 })}
           </p>
-          <h1 className="text-3xl font-black tracking-tight text-foreground">
-            {t("title")}
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            {t("subtitle")}
-          </p>
-        </div>
-        <div className="flex items-center gap-2 rounded-2xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
-          <Users className="h-4 w-4 text-primary" />
-          <span>{t("count", { count: data?.total ?? 0 })}</span>
-        </div>
-      </header>
+        )}
+      />
 
-      <div className="grid gap-3 rounded-3xl border border-border bg-card p-4 shadow-sm sm:grid-cols-[minmax(0,1fr)_minmax(220px,280px)]">
-        <label className="relative block">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <input
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setPage(1);
-            }}
-            placeholder={t("search")}
-            aria-label={t("search")}
-            className="h-10 w-full rounded-xl border border-border bg-background pl-10 pr-4 text-sm text-foreground outline-none transition focus:border-focus focus:ring-2 focus:ring-focus/20"
-          />
-        </label>
-        <select
-          value={roleFilter}
-          onChange={(event) => {
-            setRoleFilter(event.target.value);
+      <div className="grid gap-4 rounded-2xl border border-border bg-card p-4 sm:grid-cols-2">
+        <SearchField
+          label={t("search")}
+          value={search}
+          onChange={(value) => {
+            setSearch(value);
             setPage(1);
           }}
-          aria-label={t("filterRole")}
-          className="h-10 rounded-xl border border-border bg-background px-4 text-sm text-foreground outline-none focus:border-focus focus:ring-2 focus:ring-focus/20"
-        >
-          <option value="">{t("allRoles")}</option>
-          {data?.roles &&
-            sortRoles(data.roles).map((role) => (
-              <option key={role.id} value={role.code}>
-                {role.name}
-              </option>
-            ))}
-        </select>
+        />
+        <FormField id="users-role" label={t("filterRole")}>
+          {(field) => (
+            <Select
+              {...field}
+              value={roleFilter}
+              onChange={(event) => {
+                setRoleFilter(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">{t("allRoles")}</option>
+              {sortRoles(data?.roles ?? []).map((role) => (
+                <option key={role.id} value={role.code}>
+                  {role.name}
+                </option>
+              ))}
+            </Select>
+          )}
+        </FormField>
       </div>
 
       <PreloadedUsersPanel roles={data?.roles ?? []} />
@@ -376,7 +333,7 @@ export default function UsersPage() {
           </div>
         ) : (
           <>
-            <div className="hidden grid-cols-[minmax(220px,1.2fr)_minmax(220px,1.4fr)_minmax(180px,auto)] gap-4 border-b border-border bg-muted/40 px-5 py-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground md:grid">
+            <div className="hidden grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_minmax(0,1fr)] gap-4 border-b border-border bg-muted/40 px-5 py-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground lg:grid">
               <span>{t("userColumn")}</span>
               <span>{t("rolesColumn")}</span>
               <span>{t("actionsColumn")}</span>
@@ -385,7 +342,7 @@ export default function UsersPage() {
               {data.items.map((user) => (
                 <li
                   key={user.id}
-                  className="grid gap-x-4 gap-y-3 px-4 py-3.5 md:grid-cols-[minmax(220px,1.2fr)_minmax(220px,1.4fr)_minmax(180px,auto)] md:items-center md:px-5"
+                  className="grid gap-x-4 gap-y-3 px-4 py-3.5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_minmax(0,1fr)] lg:items-center lg:px-5"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-primary/10 text-primary">
@@ -438,16 +395,16 @@ export default function UsersPage() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
+                    <Button
+                      variant="secondary"
                       onClick={() => setRoleTarget(user)}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-xs font-bold text-primary transition hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                     >
-                      <ShieldCheck className="h-4 w-4" />
-                      <span>{t("manageRoles")}</span>
-                    </button>
-                    <button
-                      type="button"
+                      <ShieldCheck aria-hidden="true" />
+                      {t("manageRoles")}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="icon"
                       disabled={accountBusy !== null || busy !== null}
                       onClick={() => void setUserActive(user)}
                       aria-label={t(
@@ -458,196 +415,79 @@ export default function UsersPage() {
                         user.isActive ? "deactivateUser" : "activateUser",
                         { user: user.name },
                       )}
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-50"
                     >
-                      <Power className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
+                      <Power aria-hidden="true" />
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="icon"
                       disabled={accountBusy !== null || busy !== null}
                       onClick={() => setDeleteTarget(user)}
                       aria-label={t("deleteUser", { user: user.name })}
                       title={t("deleteUser", { user: user.name })}
-                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-danger/30 text-danger transition-colors hover:bg-danger-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-50"
+                      className="text-danger not-disabled:hover:bg-danger-surface"
                     >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                      <Trash2 aria-hidden="true" />
+                    </Button>
                   </div>
                 </li>
               ))}
             </ul>
-            <footer className="flex flex-col gap-3 border-t border-border bg-muted/20 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs text-muted-foreground">
-                {t("pagination", {
-                  page: data.page,
-                  totalPages: Math.max(1, data.totalPages),
-                  total: data.total,
-                })}
-              </p>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={page <= 1}
-                  onClick={() => setPage((current) => current - 1)}
-                  aria-label={t("previous")}
-                  className="rounded-xl border border-border p-2 text-foreground hover:bg-muted disabled:opacity-40"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-                <span className="min-w-8 text-center text-sm font-semibold text-foreground">
-                  {data.page}
-                </span>
-                <button
-                  type="button"
-                  disabled={page >= data.totalPages}
-                  onClick={() => setPage((current) => current + 1)}
-                  aria-label={t("next")}
-                  className="rounded-xl border border-border p-2 text-foreground hover:bg-muted disabled:opacity-40"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
-            </footer>
+            <PaginationControls
+              page={data.page}
+              totalPages={Math.max(1, data.totalPages)}
+              variant="tableFooter"
+              showSinglePage
+              onPageChange={setPage}
+              summary={t("pagination", {
+                page: data.page,
+                totalPages: Math.max(1, data.totalPages),
+                total: data.total,
+              })}
+            />
           </>
         )}
       </div>
 
       {roleTarget && (
-        <Modal
-          isOpen={Boolean(roleTarget)}
+        <UserRolesDialog
+          user={roleTarget}
+          roles={data?.roles ?? []}
+          busy={busy}
+          accountBusy={accountBusy !== null}
+          onChange={(role, assign) => void mutateRole(roleTarget, role, assign)}
           onClose={() => setRoleTarget(null)}
-          size="lg"
-          eyebrow={t("eyebrow")}
-          title={t("manageRolesTitle", { user: roleTarget.name })}
-          closeLabel={t("close")}
-        >
-          <div className="space-y-6">
-            <div className="flex items-center justify-between rounded-2xl border border-border bg-muted/40 p-4">
-              <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl bg-primary/10 text-primary">
-                  {roleTarget.avatarUrl ? (
-                    <Image
-                      src={roleTarget.avatarUrl}
-                      alt=""
-                      width={48}
-                      height={48}
-                      unoptimized
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <UserRound className="h-6 w-6" />
-                  )}
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-foreground">
-                    {roleTarget.name}
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    {roleTarget.email}
-                  </p>
-                </div>
-              </div>
-              <div className="text-right">
-                <span className="inline-block rounded-xl border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">
-                  {t("rolesCount", { count: roleTarget.roles.length })}
-                </span>
-              </div>
-            </div>
-
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              {t("manageRolesSubtitle")}
-            </p>
-
-            <div className="space-y-2.5">
-              {data &&
-                sortRoles(data.roles).map((role) => {
-                  const isAssigned = roleTarget.roles.some(
-                    (assigned) => assigned.id === role.id,
-                  );
-                  const isRoleBusy = busy === `${roleTarget.id}:${role.id}`;
-
-                  return (
-                    <div
-                      key={role.id}
-                      className="flex items-center justify-between rounded-2xl border border-border bg-card p-3.5 transition hover:border-primary/40 hover:bg-muted/20"
-                    >
-                      <div className="flex items-center gap-3 min-w-0 pr-3">
-                        <div
-                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${isAssigned ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}
-                        >
-                          <ShieldCheck className="h-4 w-4" />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-bold text-foreground">
-                            {role.name}
-                          </p>
-                          <p className="truncate text-xs text-muted-foreground">
-                            {role.description || role.code}
-                          </p>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        disabled={isRoleBusy || accountBusy !== null}
-                        onClick={() =>
-                          void mutateRole(roleTarget, role, !isAssigned)
-                        }
-                        className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 shrink-0 ${
-                          isAssigned
-                            ? "border border-border bg-card text-muted-foreground hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive focus-visible:ring-destructive"
-                            : "border border-primary/30 bg-primary px-4 text-primary-foreground shadow-sm hover:opacity-90 focus-visible:ring-focus"
-                        }`}
-                      >
-                        {isRoleBusy ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : isAssigned ? (
-                          <>
-                            <Check className="h-3.5 w-3.5 text-success" />
-                            <span>{t("roleAssigned")}</span>
-                          </>
-                        ) : (
-                          <>
-                            <Plus className="h-3.5 w-3.5" />
-                            <span>{t("assign")}</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  );
-                })}
-            </div>
-          </div>
-        </Modal>
+        />
       )}
 
       {deleteTarget && (
         <Modal
           isOpen={Boolean(deleteTarget)}
-          onClose={() => setDeleteTarget(null)}
+          onClose={() => { if (!accountBusy) setDeleteTarget(null); }}
+          closeOnEscape={!accountBusy}
+          closeOnBackdropClick={!accountBusy}
           size="md"
           title={t("deleteDialog.title")}
           closeLabel={t("deleteDialog.cancel")}
           footer={
             <>
-              <button
-                type="button"
+              <Button
+                variant="secondary"
                 disabled={accountBusy !== null}
                 onClick={() => setDeleteTarget(null)}
-                className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-foreground transition hover:bg-muted disabled:opacity-50"
               >
                 {t("deleteDialog.cancel")}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="danger"
                 disabled={accountBusy !== null}
+                loading={accountBusy === deleteTarget.id}
                 onClick={() => void permanentlyDeleteUser()}
-                className="rounded-xl bg-destructive px-4 py-2.5 text-sm font-bold text-destructive-foreground transition hover:opacity-90 disabled:opacity-50"
               >
                 {accountBusy === deleteTarget.id
                   ? t("deleteDialog.deleting")
                   : t("deleteDialog.confirm")}
-              </button>
+              </Button>
             </>
           }
         >

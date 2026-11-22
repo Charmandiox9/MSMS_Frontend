@@ -5,11 +5,8 @@ import {
   AlertCircle,
   Check,
   Clock3,
-  Expand,
   FileText,
   Inbox,
-  X,
-  type LucideIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -24,6 +21,9 @@ import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
 import JustificationStatusBadge from "@/components/dashboard/justifications/JustificationStatusBadge";
 import JustificationDetailModal from "@/components/dashboard/justifications/JustificationDetailModal";
 import PaginationControls from "@/components/ui/PaginationControls";
+import Modal from "@/components/ui/Modal";
+import FilterTabs from "@/components/ui/FilterTabs";
+import { Panel, SummaryCard } from "./JustificationPanels";
 import { useInboxAutoRefresh } from "./hooks/useInboxAutoRefresh";
 import type {
   Justification,
@@ -299,26 +299,22 @@ export default function JustificationsPage() {
 
   const historyContent = (
     <>
-      <div className="mb-4 flex shrink-0 flex-wrap gap-2">
-        {["ALL", ...STATUS_ORDER].map((value) => (
-          <button
-            key={value}
-            type="button"
-            onClick={() => {
-              setFilter(value as "ALL" | JustificationStatus);
-              setHistoryPage(1);
-            }}
-            className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
-              filter === value
-                ? "bg-primary text-primary-foreground"
-                : "bg-muted text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {value === "ALL"
-              ? t("filters.all")
-              : t(`statuses.${value.toLowerCase()}` as Parameters<typeof t>[0])}
-          </button>
-        ))}
+      <div className="mb-4">
+        <FilterTabs<"ALL" | JustificationStatus>
+          label={t("history.statusFilter")}
+          value={filter}
+          options={[
+            { value: "ALL", label: t("filters.all") },
+            ...STATUS_ORDER.map((value) => ({
+              value,
+              label: t(`statuses.${value.toLowerCase()}`),
+            })),
+          ]}
+          onChange={(value) => {
+            setFilter(value);
+            setHistoryPage(1);
+          }}
+        />
       </div>
 
       {loading ? (
@@ -373,6 +369,30 @@ export default function JustificationsPage() {
         </div>
       )}
     </>
+  );
+
+  const incomingDescription = `${t("incoming.subtitle")} ${t("incoming.autoRefresh")}`;
+  const incomingPagination = (
+    !loading &&
+    incomingPages > 1 && (
+      <PaginationControls
+        page={currentIncomingPage}
+        totalPages={incomingPages}
+        totalItems={inbox.length}
+        onPageChange={setIncomingPage}
+      />
+    )
+  );
+  const historyPagination = (
+    !loading &&
+    historyPages > 1 && (
+      <PaginationControls
+        page={currentHistoryPage}
+        totalPages={historyPages}
+        totalItems={filteredHistory.length}
+        onPageChange={setHistoryPage}
+      />
+    )
   );
 
   return (
@@ -438,20 +458,10 @@ export default function JustificationsPage() {
       <section className="grid gap-6 xl:grid-cols-2">
         <Panel
           title={t("incoming.title")}
-          subtitle={`${t("incoming.subtitle")} ${t("incoming.autoRefresh")}`}
+          subtitle={incomingDescription}
           expandLabel={t("expand")}
           onExpand={() => setExpandedPanel("incoming")}
-          footer={
-            !loading &&
-            incomingPages > 1 && (
-              <PaginationControls
-                page={currentIncomingPage}
-                totalPages={incomingPages}
-                totalItems={inbox.length}
-                onPageChange={setIncomingPage}
-              />
-            )
-          }
+          footer={incomingPagination}
         >
           {incomingContent}
         </Panel>
@@ -461,76 +471,24 @@ export default function JustificationsPage() {
           subtitle={t("history.subtitle")}
           expandLabel={t("expand")}
           onExpand={() => setExpandedPanel("history")}
-          footer={
-            !loading &&
-            historyPages > 1 && (
-              <PaginationControls
-                page={currentHistoryPage}
-                totalPages={historyPages}
-                totalItems={filteredHistory.length}
-                onPageChange={setHistoryPage}
-              />
-            )
-          }
+          footer={historyPagination}
         >
           {historyContent}
         </Panel>
       </section>
 
-      {expandedPanel && (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-overlay p-4 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
+      {expandedPanel && !selected && (
+        <Modal
+          isOpen
+          size="6xl"
+          title={t(expandedPanel === "incoming" ? "incoming.title" : "history.title")}
+          description={expandedPanel === "incoming" ? incomingDescription : t("history.subtitle")}
+          closeLabel={t("detail.close")}
+          onClose={() => setExpandedPanel(null)}
+          footer={expandedPanel === "incoming" ? incomingPagination : historyPagination}
         >
-          <div className="w-full max-w-5xl">
-            <Panel
-              title={
-                expandedPanel === "incoming"
-                  ? t("incoming.title")
-                  : t("history.title")
-              }
-              subtitle={
-                expandedPanel === "incoming"
-                  ? `${t("incoming.subtitle")} ${t("incoming.autoRefresh")}`
-                  : t("history.subtitle")
-              }
-              expanded
-              closeLabel={t("detail.close")}
-              onClose={() => setExpandedPanel(null)}
-              footer={
-                !loading &&
-                (expandedPanel === "incoming" ? incomingPages : historyPages) >
-                  1 && (
-                  <PaginationControls
-                    page={
-                      expandedPanel === "incoming"
-                        ? currentIncomingPage
-                        : currentHistoryPage
-                    }
-                    totalPages={
-                      expandedPanel === "incoming"
-                        ? incomingPages
-                        : historyPages
-                    }
-                    totalItems={
-                      expandedPanel === "incoming"
-                        ? inbox.length
-                        : filteredHistory.length
-                    }
-                    onPageChange={
-                      expandedPanel === "incoming"
-                        ? setIncomingPage
-                        : setHistoryPage
-                    }
-                  />
-                )
-              }
-            >
-              {expandedPanel === "incoming" ? incomingContent : historyContent}
-            </Panel>
-          </div>
-        </div>
+          {expandedPanel === "incoming" ? incomingContent : historyContent}
+        </Modal>
       )}
 
       <JustificationDetailModal
@@ -543,103 +501,5 @@ export default function JustificationsPage() {
         isProcessing={isProcessing}
       />
     </div>
-  );
-}
-
-function SummaryCard({
-  icon: Icon,
-  label,
-  value,
-  tone,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: number;
-  tone: "cyan" | "amber" | "green";
-}) {
-  const toneClasses = {
-    cyan: "bg-info-surface text-info",
-    amber: "bg-warning-surface text-warning",
-    green: "bg-success-surface text-success",
-  };
-
-  return (
-    <div className="rounded-3xl border border-border bg-card p-5 shadow-sm">
-      <div
-        className={`mb-4 flex h-10 w-10 items-center justify-center rounded-2xl ${toneClasses[tone]}`}
-      >
-        <Icon className="h-5 w-5" />
-      </div>
-      <p className="text-sm font-medium text-muted-foreground">{label}</p>
-      <p className="mt-1 text-3xl font-black text-foreground">{value}</p>
-    </div>
-  );
-}
-
-function Panel({
-  title,
-  subtitle,
-  children,
-  footer,
-  expanded = false,
-  expandLabel,
-  closeLabel,
-  onExpand,
-  onClose,
-}: {
-  title: string;
-  subtitle: string;
-  children: React.ReactNode;
-  footer?: React.ReactNode;
-  expanded?: boolean;
-  expandLabel?: string;
-  closeLabel?: string;
-  onExpand?: () => void;
-  onClose?: () => void;
-}) {
-  return (
-    <section
-      className={`flex flex-col rounded-3xl border border-border bg-card p-5 shadow-sm md:p-6 ${
-        expanded ? "h-[min(85vh,54rem)]" : "min-h-[28rem]"
-      }`}
-    >
-      <div className="mb-5 flex shrink-0 items-start justify-between gap-4">
-        <div>
-          <h2 className="text-lg font-bold text-foreground">{title}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
-        </div>
-        {onExpand && (
-          <button
-            type="button"
-            onClick={onExpand}
-            aria-label={expandLabel}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border text-muted-foreground transition hover:border-primary/50 hover:bg-muted hover:text-foreground"
-          >
-            <Expand className="h-4 w-4" />
-          </button>
-        )}
-        {onClose && (
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={closeLabel}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border text-muted-foreground transition hover:border-primary/50 hover:bg-muted hover:text-foreground"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        )}
-      </div>
-      <div
-        data-lenis-prevent
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1"
-      >
-        {children}
-      </div>
-      {footer && (
-        <div className="mt-4 shrink-0 border-t border-border pt-4">
-          {footer}
-        </div>
-      )}
-    </section>
   );
 }

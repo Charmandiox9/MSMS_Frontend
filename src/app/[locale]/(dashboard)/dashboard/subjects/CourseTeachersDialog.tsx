@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import Button from "@/components/ui/Button";
 import FormModal from "@/components/ui/FormModal";
 import { FormSkeleton } from "@/components/ui/LoadingSkeletons";
 import AcademicSelectionList from "@/components/dashboard/academic/AcademicSelectionList";
@@ -102,46 +103,40 @@ export default function CourseTeachersDialog({
       closeOnBackdropClick={!saving}
       footer={
         <>
-          <button
-            type="button"
+          <Button
+            variant="secondary"
             disabled={saving}
             data-modal-dismiss
             onClick={onClose}
-            className="rounded-xl border border-border px-4 py-2 text-sm font-bold disabled:opacity-50"
           >
             {t("cancel")}
-          </button>
-          <button
-            type="button"
-            disabled={saving || !data?.catalog.semester}
+          </Button>
+          <Button
+            loading={saving}
+            disabled={!data?.catalog.semester}
             onClick={() => void save()}
-            className="rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground disabled:opacity-50"
           >
             {t(saving ? "saving" : "saveLinks")}
-          </button>
+          </Button>
         </>
       }
     >
       <div className="space-y-4">
         {error && (
-          <p
-            role="alert"
-            className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive"
-          >
-            {error}
+          <div className="space-y-2 rounded-lg bg-danger-surface p-3 text-sm text-danger">
+            <p role="alert">{error}</p>
             {!data && (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
                 onClick={() => {
                   setError(null);
                   setRetry((value) => value + 1);
                 }}
-                className="ml-3 underline"
               >
                 {t("retry")}
-              </button>
+              </Button>
             )}
-          </p>
+          </div>
         )}
         {!data ? (
           !error && <FormSkeleton label={t("loading")} />

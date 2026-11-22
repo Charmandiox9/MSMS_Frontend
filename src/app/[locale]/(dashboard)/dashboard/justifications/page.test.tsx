@@ -37,6 +37,7 @@ describe("JustificationsPage (coordinación de apoyo docente)", () => {
     renderAs(<JustificationsPage />, [...COORDINATOR]);
     expect(await screen.findByText("Ana Soto")).toBeDefined();
     expect(await screen.findByText("Beto Díaz")).toBeDefined();
+    expect(screen.getByRole("navigation", { name: "Filtrar por estado" })).toBeDefined();
   });
   beforeEach(() => {
     localStorage.clear();
@@ -226,6 +227,16 @@ describe("JustificationsPage (coordinación de apoyo docente)", () => {
       target: { value: "  Documento ilegible  " },
     });
     fireEvent.click(reject);
+
+    expect(
+      await within(dialog()).findByText(
+        "Esta decisión rechazará la justificación y quedará registrada en el expediente.",
+      ),
+    ).toBeDefined();
+    expect(api.calls("PATCH /justifications/j-1/decision")).toHaveLength(0);
+    fireEvent.click(
+      within(dialog()).getByRole("button", { name: "Confirmar rechazo" }),
+    );
 
     await waitFor(() =>
       expect(api.calls("PATCH /justifications/j-1/decision")).toHaveLength(1),

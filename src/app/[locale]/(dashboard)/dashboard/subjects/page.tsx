@@ -3,100 +3,31 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  Search,
   UserRound,
-  UsersRound,
   Plus,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import Modal from "@/components/ui/Modal";
+import Button from "@/components/ui/Button";
+import { buttonStyles } from "@/components/ui/button-styles";
+import FormField from "@/components/ui/FormField";
+import { Select } from "@/components/ui/FormControls";
+import PaginationControls from "@/components/ui/PaginationControls";
+import SearchField from "@/components/ui/SearchField";
 import { useActiveRole } from "@/context/ActiveRoleContext";
 import { PageSkeleton, TableSkeleton } from "@/components/ui/LoadingSkeletons";
 import { apiFetch } from "@/lib/api";
 import { createCsv } from "@/lib/csv";
-import { fetchAllTeachers } from "@/lib/teachers";
-import AcademicImportButton, {
-  academicPrimaryActionClass,
-  academicSecondaryActionClass,
-} from "@/components/dashboard/academic/AcademicImportButton";
+import AcademicImportButton from "@/components/dashboard/academic/AcademicImportButton";
 import AcademicCsvImportDialog from "@/components/dashboard/academic/AcademicCsvImportDialog";
 import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
 
 import EditSubjectDialog from "./EditSubjectDialog";
 import CourseTeachersDialog from "./CourseTeachersDialog";
+import ScheduleModal from "./ScheduleModal";
+import { fetchSchedules, groupSubjects, SCHEDULE_DAYS, type ScheduleRow, type Subject } from "./subject-schedules";
 import { Link } from "@/i18n/routing";
 
-type Instructor = { id: string; name: string; email: string };
-type CareerTag = { id: string; code: string; name: string };
-type ScheduleRow = {
-  id: string;
-  nrc: string;
-  day: string;
-  block: string;
-  course: {
-    code: string | null;
-    name: string;
-    curriculumCourses?: { curriculumVersion: { career: CareerTag } }[];
-  };
-  semester: { name: string };
-  teachers: Instructor[];
-  kind?: "COURSE" | "ASSISTANTSHIP";
-  assistantshipNrc?: string | null;
-  assistant?: { name: string; email: string };
-  location?: string | null;
-  startsOn?: string;
-  endsOn?: string | null;
-  startsAtMinute?: number;
-  endsAtMinute?: number;
-};
-type Subject = {
-  nrc: string;
-  name: string;
-  entries: ScheduleRow[];
-  semester: string;
-  teachers: Instructor[];
-  careers: CareerTag[];
-};
-
-/** Horarios del semestre activo con los profesores asignados a cada NRC. */
-async function fetchSchedules(): Promise<ScheduleRow[]> {
-  const [schedules, teachers] = await Promise.all([
-    apiFetch<Omit<ScheduleRow, "teachers">[]>("/academic/courses"),
-    fetchAllTeachers(),
-  ]);
-  const instructorsByNrc = new Map<string, Instructor[]>();
-  for (const teacher of teachers) {
-    for (const assignment of teacher.assignments) {
-      const instructors = instructorsByNrc.get(assignment.nrc) ?? [];
-      if (!instructors.some((instructor) => instructor.id === teacher.id)) {
-        instructors.push({
-          id: teacher.id,
-          name: teacher.name,
-          email: teacher.email,
-        });
-      }
-      instructorsByNrc.set(assignment.nrc, instructors);
-    }
-  }
-  return schedules.map((schedule) => ({
-    ...schedule,
-    teachers: instructorsByNrc.get(schedule.nrc) ?? [],
-  }));
-}
-
-const days = [
-  "Lunes",
-  "Martes",
-  "Miércoles",
-  "Jueves",
-  "Viernes",
-  "Sábado",
-  "Domingo",
-] as const;
-const blocks = ["A", "B", "C", "C2", "D", "E", "F", "G", "H"] as const;
 const PAGE_SIZE = 10;
 
 export default function SubjectsPage() {
@@ -166,27 +97,7 @@ export default function SubjectsPage() {
     };
   }, [canRead, loadErrorMessage, reloadKey]);
 
-  const allSubjects = useMemo(() => {
-    const grouped = new Map<string, Subject>();
-    for (const row of rows) {
-      const current = grouped.get(row.nrc) ?? {
-        nrc: row.nrc,
-        name: row.course.name,
-        entries: [],
-        semester: row.semester.name,
-        teachers: row.teachers,
-        careers: [],
-      };
-      current.entries.push(row);
-      for (const item of row.course.curriculumCourses ?? []) {
-        if (!current.careers.some((career) => career.id === item.curriculumVersion.career.id)) {
-          current.careers.push(item.curriculumVersion.career);
-        }
-      }
-      grouped.set(row.nrc, current);
-    }
-    return [...grouped.values()].sort((a, b) => a.name.localeCompare(b.name));
-  }, [rows]);
+  const allSubjects = useMemo(() => groupSubjects(rows), [rows]);
 
   const subjects = useMemo(
     () =>
@@ -235,14 +146,10 @@ export default function SubjectsPage() {
         actions={
           <>
             {canManage && (
-              <button
-                type="button"
-                onClick={() => setCreating(true)}
-                className={academicPrimaryActionClass}
-              >
+              <Button onClick={() => setCreating(true)}>
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 {t("create")}
-              </button>
+              </Button>
             )}
             {canManage && (
               <AcademicImportButton
@@ -250,15 +157,14 @@ export default function SubjectsPage() {
                 onClick={() => setCsvImportOpen(true)}
               />
             )}
-            <button
-              type="button"
+            <Button
+              variant="secondary"
               onClick={() => setAllScheduleOpen(true)}
               disabled={rows.length === 0}
-              className={academicSecondaryActionClass}
             >
-              <CalendarDays className="h-4 w-4" />
+              <CalendarDays className="h-4 w-4" aria-hidden="true" />
               {t("viewAllSchedule")}
-            </button>
+            </Button>
           </>
         }
       />
@@ -284,40 +190,35 @@ export default function SubjectsPage() {
               </p>
             )}
           </div>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <label className="relative block w-full sm:w-64 md:w-80">
-              <span className="sr-only">{t("search")}</span>
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <input
-                type="search"
-                value={search}
-                onChange={(event) => {
-                  setSearch(event.target.value);
-                  setPage(1);
-                }}
-                placeholder={t("search")}
-                className="h-10 w-full rounded-xl border border-border bg-background pl-9 pr-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
-              />
-            </label>
-            <label className="block w-full sm:w-48">
-              <span className="sr-only">{t("filterDay")}</span>
-              <select
-                value={selectedDay}
-                onChange={(event) => {
-                  setSelectedDay(event.target.value);
-                  setPage(1);
-                }}
-                aria-label={t("filterDay")}
-                className="h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
-              >
-                <option value="">{t("allDays")}</option>
-                {days.map((day) => (
-                  <option key={day} value={day}>
-                    {t(`days.${day}`)}
-                  </option>
-                ))}
-              </select>
-            </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <SearchField
+              label={t("searchLabel")}
+              value={search}
+              onChange={(value) => {
+                setSearch(value);
+                setPage(1);
+              }}
+              placeholder={t("search")}
+            />
+            <FormField id="subjects-day" label={t("filterDay")}>
+              {(field) => (
+                <Select
+                  {...field}
+                  value={selectedDay}
+                  onChange={(event) => {
+                    setSelectedDay(event.target.value);
+                    setPage(1);
+                  }}
+                >
+                  <option value="">{t("allDays")}</option>
+                  {SCHEDULE_DAYS.map((day) => (
+                    <option key={day} value={day}>
+                      {t(`days.${day}`)}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </FormField>
           </div>
         </div>
       </section>
@@ -331,7 +232,7 @@ export default function SubjectsPage() {
       ) : (
         <>
           <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
-            <div className="hidden grid-cols-[minmax(180px,1.1fr)_minmax(160px,1fr)_minmax(240px,1.5fr)_auto] gap-4 border-b border-border bg-muted/40 px-5 py-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground md:grid">
+            <div className="hidden grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1.5fr)] gap-4 border-b border-border bg-muted/40 px-5 py-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground lg:grid">
               <span>{t("subjectColumn")}</span>
               <span>{t("teacherColumn")}</span>
               <span>{t("scheduleColumn")}</span>
@@ -345,7 +246,7 @@ export default function SubjectsPage() {
                 return (
                   <li
                     key={subject.nrc}
-                    className="grid gap-2.5 px-4 py-3 md:grid-cols-[minmax(180px,1.1fr)_minmax(160px,1fr)_minmax(240px,1.5fr)_auto] md:items-center md:gap-4 md:px-5"
+                    className="grid gap-2.5 px-4 py-3 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1.5fr)] lg:items-center lg:gap-4 lg:px-5"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -355,7 +256,7 @@ export default function SubjectsPage() {
                         <p className="text-[10px] font-bold uppercase tracking-wide text-primary">
                           {t("nrcLabel")} {subject.nrc}
                         </p>
-                        <h2 className="truncate text-sm font-semibold text-foreground">
+                        <h2 className="text-sm font-semibold text-foreground wrap-anywhere">
                           {subject.name}
                         </h2>
                         {subject.careers.length > 0 && (
@@ -369,12 +270,12 @@ export default function SubjectsPage() {
                         )}
                       </div>
                     </div>
-                    <div className="flex min-w-0 items-start gap-1.5 pl-11 text-xs text-muted-foreground md:pl-0">
+                    <div className="flex min-w-0 items-start gap-1.5 pl-11 text-xs text-muted-foreground lg:pl-0">
                       <UserRound className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                      <div>
+                      <div className="min-w-0">
                         {subject.teachers.length > 0 ? (
                           subject.teachers.map((teacher) => (
-                            <p key={teacher.id} className="truncate">
+                            <p key={teacher.id} className="wrap-anywhere">
                               {teacher.name}
                             </p>
                           ))
@@ -383,8 +284,8 @@ export default function SubjectsPage() {
                         )}
                       </div>
                     </div>
-                    <div className="flex min-w-0 flex-wrap items-center gap-1.5 pl-11 md:pl-0">
-                      <span className="text-[10px] font-bold uppercase text-muted-foreground md:hidden">
+                    <div className="flex min-w-0 flex-wrap items-center gap-1.5 pl-11 lg:pl-0">
+                      <span className="text-[10px] font-bold uppercase text-muted-foreground lg:hidden">
                         {t("scheduleColumn")}:
                       </span>
                       {visibleEntries.map((entry) => (
@@ -403,69 +304,38 @@ export default function SubjectsPage() {
                     <div className="flex flex-wrap gap-2">
                       <Link
                         href={`/dashboard/students?nrc=${encodeURIComponent(subject.nrc)}`}
-                        className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border px-3 py-2 text-xs font-bold text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary"
+                        className={buttonStyles("secondary")}
                       >
                         {t("viewStudents")}
                       </Link>
                       {canManage && (
                         <>
-                          <button
-                            type="button"
-                            onClick={() => setEditing(subject)}
-                            className="min-h-10 rounded-xl border border-border px-3 py-2 text-xs font-bold text-foreground hover:bg-muted"
-                          >
+                          <Button variant="secondary" onClick={() => setEditing(subject)}>
                             {t("edit")}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setManagingTeachers(subject)}
-                            className="min-h-10 rounded-xl border border-primary/30 px-3 py-2 text-xs font-bold text-primary hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                          >
+                          </Button>
+                          <Button variant="secondary" onClick={() => setManagingTeachers(subject)}>
                             {t("manageTeachers")}
-                          </button>
+                          </Button>
                         </>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => setSelectedNrc(subject.nrc)}
-                        className="min-h-10 rounded-xl border border-primary/30 px-3 py-2 text-xs font-bold text-primary transition hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                      >
+                      <Button variant="secondary" onClick={() => setSelectedNrc(subject.nrc)}>
                         {t("viewSchedule")}
-                      </button>
+                      </Button>
                     </div>
                   </li>
                 );
               })}
             </ul>
           </section>
-          <footer className="flex flex-col gap-3 rounded-2xl border border-border bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-xs text-muted-foreground">
-              {t("pagination", { page, totalPages, total: subjects.length })}
-            </p>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={page <= 1}
-                onClick={() => setPage((current) => current - 1)}
-                aria-label={t("previous")}
-                className="rounded-xl border border-border p-2 text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <span className="min-w-8 text-center text-sm font-semibold tabular-nums text-foreground">
-                {page}
-              </span>
-              <button
-                type="button"
-                disabled={page >= totalPages}
-                onClick={() => setPage((current) => current + 1)}
-                aria-label={t("next")}
-                className="rounded-xl border border-border p-2 text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-          </footer>
+          <PaginationControls
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            summary={t("pagination", { page, totalPages, total: subjects.length })}
+            variant="tableFooter"
+            className="rounded-xl border border-border bg-card"
+            showSinglePage
+          />
         </>
       )}
 
@@ -529,212 +399,22 @@ export default function SubjectsPage() {
         />
       )}
       {selected && (
-        <ScheduleDialog
-          subject={selected}
-          t={t}
+        <ScheduleModal
+          title={selected.name}
+          eyebrow={t("subjectScheduleContext", { nrc: selected.nrc, semester: selected.semester })}
+          teachers={selected.teachers}
+          entries={selected.entries}
           onClose={() => setSelectedNrc(null)}
         />
       )}
       {allScheduleOpen && (
-        <AllSchedulesDialog
+        <ScheduleModal
+          title={t("allScheduleTitle")}
+          description={t("allScheduleDescription")}
           entries={rows}
-          t={t}
           onClose={() => setAllScheduleOpen(false)}
         />
       )}
     </div>
-  );
-}
-
-function ScheduleDialog({
-  subject,
-  t,
-  onClose,
-}: {
-  subject: Subject;
-  t: (key: string) => string;
-  onClose: () => void;
-}) {
-  return (
-    <ScheduleModal
-      title={`NRC ${subject.nrc} · ${subject.semester}`}
-      subtitle={subject.name}
-      teachers={subject.teachers}
-      entries={subject.entries}
-      t={t}
-      onClose={onClose}
-    />
-  );
-}
-
-function AllSchedulesDialog({
-  entries,
-  t,
-  onClose,
-}: {
-  entries: ScheduleRow[];
-  t: (key: string) => string;
-  onClose: () => void;
-}) {
-  return (
-    <ScheduleModal
-      title={t("allScheduleTitle")}
-      subtitle={t("allScheduleDescription")}
-      teachers={[]}
-      entries={entries}
-      t={t}
-      onClose={onClose}
-    />
-  );
-}
-
-function ScheduleModal({
-  title,
-  subtitle,
-  teachers,
-  entries,
-  t,
-  onClose,
-}: {
-  title: string;
-  subtitle: string;
-  teachers: Instructor[];
-  entries: ScheduleRow[];
-  t: (key: string) => string;
-  onClose: () => void;
-}) {
-  const bySlot = new Map<string, ScheduleRow[]>();
-  const historicalEntries = entries.filter(
-    (entry) => !blocks.some((block) => block === entry.block),
-  );
-  const time = (minute: number | undefined) =>
-    minute === undefined
-      ? "—"
-      : `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
-  for (const entry of entries) {
-    const key = `${entry.day}|${entry.block}`;
-    bySlot.set(key, [...(bySlot.get(key) ?? []), entry]);
-  }
-
-  const headerTitle = (
-    <div>
-      <span>{subtitle}</span>
-      {teachers.length > 0 && (
-        <p className="mt-1 flex items-center gap-1.5 text-sm font-normal text-muted-foreground">
-          <UsersRound className="h-4 w-4" />
-          {teachers.map((teacher) => teacher.name).join(", ")}
-        </p>
-      )}
-      {teachers.length === 0 && entries.length === 0 && (
-        <p className="mt-1 text-sm font-normal text-muted-foreground">
-          {t("noScheduleEntries")}
-        </p>
-      )}
-    </div>
-  );
-
-  return (
-    <Modal
-      isOpen={true}
-      onClose={onClose}
-      eyebrow={title}
-      title={headerTitle}
-      closeLabel={t("close")}
-      size="6xl"
-    >
-      {!!historicalEntries.length && (
-        <section className="mb-4 rounded-2xl border border-border bg-muted/30 p-4">
-          <p className="text-sm font-semibold text-foreground">
-            {t("otherSchedules")}
-          </p>
-          <ul className="mt-2 space-y-2 text-xs text-muted-foreground">
-            {historicalEntries.map((entry) => (
-              <li key={entry.id}>
-                {entry.course.name} · {t(`days.${entry.day}`)} ·{" "}
-                {time(entry.startsAtMinute)}–{time(entry.endsAtMinute)} ·{" "}
-                {entry.assistant?.name} · NRC{" "}
-                {entry.assistantshipNrc ?? entry.nrc}
-                {entry.location && ` · ${entry.location}`}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <div className="overflow-auto">
-        <div className="min-w-[900px] overflow-hidden rounded-2xl border border-border">
-          <div className="grid grid-cols-[150px_repeat(7,minmax(125px,1fr))] bg-primary/10 text-xs font-black text-foreground">
-            <div className="p-3">{t("block")}</div>
-            {days.map((day) => (
-              <div key={day} className="border-l border-border p-3 text-center">
-                {t(`days.${day}`)}
-              </div>
-            ))}
-          </div>
-          {blocks.map((block) => (
-            <div
-              key={block}
-              className="grid grid-cols-[150px_repeat(7,minmax(125px,1fr))] border-t border-border"
-            >
-              <div className="bg-muted/40 p-3 text-xs font-bold text-muted-foreground">
-                {t(`blocks.${block}`)}
-              </div>
-              {days.map((day) => {
-                const slotEntries = bySlot.get(`${day}|${block}`) ?? [];
-                return (
-                  <div
-                    key={day}
-                    className={`min-h-16 space-y-1 border-l border-border p-1.5 ${
-                      slotEntries.length > 0 ? "bg-primary/10" : "bg-background"
-                    }`}
-                  >
-                    {slotEntries.map((entry) => (
-                      <article
-                        key={entry.id}
-                        className="rounded-lg border border-primary/30 bg-card p-2 shadow-sm"
-                      >
-                        <div className="flex items-start justify-between gap-1.5">
-                          <p className="min-w-0 text-xs font-black text-primary">
-                            {entry.course.name}
-                          </p>
-                          {entry.kind === "ASSISTANTSHIP" && (
-                            <span
-                              aria-label={t("assistantship")}
-                              title={t("assistantship")}
-                              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-secondary/15 text-[10px] font-black text-primary"
-                            >
-                              {t("assistantshipMarker")}
-                            </span>
-                          )}
-                        </div>
-                        <p className="mt-0.5 text-[10px] text-muted-foreground">
-                          NRC{" "}
-                          {entry.kind === "ASSISTANTSHIP"
-                            ? (entry.assistantshipNrc ?? entry.nrc)
-                            : entry.nrc}
-                        </p>
-                        <p className="mt-0.5 text-[10px] text-muted-foreground">
-                          {entry.kind === "ASSISTANTSHIP"
-                            ? (entry.assistant?.name ?? "—")
-                            : entry.teachers.length
-                              ? entry.teachers
-                                  .map((teacher) => teacher.name)
-                                  .join(", ")
-                              : t("noTeacher")}
-                        </p>
-                        {entry.location && (
-                          <p className="mt-0.5 text-[10px] text-muted-foreground">
-                            {t("room")}: {entry.location}
-                          </p>
-                        )}
-                      </article>
-                    ))}
-                  </div>
-                );
-              })}
-            </div>
-          ))}
-        </div>
-      </div>
-    </Modal>
   );
 }

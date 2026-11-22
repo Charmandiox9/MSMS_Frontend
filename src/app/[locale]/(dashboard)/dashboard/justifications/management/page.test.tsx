@@ -132,10 +132,10 @@ describe('JustificationsManagementPage (histórico para secretaría)', () => {
     renderAs(<JustificationsManagementPage />, [...SECRETARY]);
     await waitFor(() => expect(tableRows()).toHaveLength(3));
 
-    fireEvent.change(screen.getByLabelText('Todos los motivos'), { target: { value: 'MEDICAL' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Motivo' }), { target: { value: 'MEDICAL' } });
     expect(tableRows()).toHaveLength(2);
 
-    fireEvent.change(screen.getByLabelText('Todos los estados'), { target: { value: 'ACCEPTED' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Estado' }), { target: { value: 'ACCEPTED' } });
     expect(tableRows()).toHaveLength(1);
     expect(within(tableRows()[0]).getByText('Física II')).toBeDefined();
     expect(metric('Total recibidas')).toBe('1');
@@ -143,7 +143,7 @@ describe('JustificationsManagementPage (histórico para secretaría)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
     expect(tableRows()).toHaveLength(3);
 
-    fireEvent.change(screen.getByPlaceholderText('Buscar por alumno, asignatura o NRC…'), {
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar justificaciones' }), {
       target: { value: '  3333 ' },
     });
     expect(tableRows()).toHaveLength(1);
