@@ -1,4 +1,6 @@
 "use client";
+import Button from "@/components/ui/Button";
+import { Select } from "@/components/ui/FormControls";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -19,10 +21,8 @@ import DepartmentField from "../DepartmentField";
 import RepositoryFields from "./RepositoryFields";
 import RepositoryParticipants from "./RepositoryParticipants";
 import {
-  fieldClass,
   fieldsPayload,
   initialValues,
-  primaryButton,
   secondaryButton,
 } from "./repository-fields";
 
@@ -183,9 +183,9 @@ export default function RepositoryEditor({
             </legend>
             <label className="text-sm font-medium">
               {t("fields.projectId")}
-              <select
+              <Select
                 value={projectId}
-                className={fieldClass}
+                className="mt-2"
                 onChange={(event) => setProjectId(event.target.value)}
               >
                 <option value="">{t("noProject")}</option>
@@ -201,7 +201,7 @@ export default function RepositoryEditor({
                     {project.title}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <p className="mt-2 text-xs text-muted-foreground">
               {t("projectHint")}
@@ -216,22 +216,21 @@ export default function RepositoryEditor({
           onChange={setParticipants}
         />
         <div className="sticky bottom-0 flex justify-end gap-3 border-t border-border bg-card py-4">
-          <button
+          <Button
             type="button"
             disabled={saving}
-            className={secondaryButton}
+            variant="secondary"
             data-modal-dismiss
             onClick={onClose}
           >
             {t("cancel")}
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
             disabled={saving || loading || !!loadError}
-            className={primaryButton}
           >
             {t(saving ? "saving" : "save")}
-          </button>
+          </Button>
         </div>
       </form>
     </FormModal>

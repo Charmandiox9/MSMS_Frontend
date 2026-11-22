@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import FileDropzone from "@/components/ui/FileDropzone";
 import FormModal from "@/components/ui/FormModal";
-import { primaryButton, secondaryButton } from "./repository-fields";
+import Button from "@/components/ui/Button";
 import AcademicImportButton from "@/components/dashboard/academic/AcademicImportButton";
 
 type Preview = {
@@ -371,14 +371,14 @@ export default function AcademicExcelImport({
                     </label>
                   ))}
                 {kind === "hourly" && hasMissingEmail && (
-                  <button
+                  <Button
                     type="button"
-                    className={secondaryButton}
+                    variant="secondary"
                     disabled={busy}
                     onClick={() => void reviewTeacherEmails()}
                   >
                     {t("reviewTeacherEmails")}
-                  </button>
+                  </Button>
                 )}
                 {[...preview.errors, ...preview.duplicates]
                   .slice(0, 30)
@@ -401,23 +401,22 @@ export default function AcademicExcelImport({
               </div>
             )}
             <div className="flex justify-end gap-3">
-              <button
+              <Button
                 type="button"
-                className={secondaryButton}
+                variant="secondary"
                 disabled={busy}
                 data-modal-dismiss
                 onClick={() => setOpen(false)}
               >
                 {t("cancel")}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                className={primaryButton}
                 disabled={!canConfirm}
                 onClick={() => void importFile()}
               >
                 {confirmLabel}
-              </button>
+              </Button>
             </div>
           </div>
         </FormModal>

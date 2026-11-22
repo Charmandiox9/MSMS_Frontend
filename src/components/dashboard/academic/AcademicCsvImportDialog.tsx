@@ -1,14 +1,11 @@
 "use client";
 
+import Button from "@/components/ui/Button";
 import { useState, type ReactNode } from "react";
 import { Download } from "lucide-react";
 import FileDropzone from "@/components/ui/FileDropzone";
 import FormModal from "@/components/ui/FormModal";
 import { downloadCsv } from "@/lib/csv";
-import {
-  academicPrimaryActionClass,
-  academicSecondaryActionClass,
-} from "./AcademicImportButton";
 
 export interface AcademicCsvTemplate {
   fileName: string;
@@ -103,23 +100,22 @@ export default function AcademicCsvImportDialog<TResult>({
       closeOnBackdropClick={!submitting}
       footer={
         <>
-          <button
+          <Button
             type="button"
             disabled={submitting}
             data-modal-dismiss
             onClick={onClose}
-            className={academicSecondaryActionClass}
+            variant="secondary"
           >
             {cancelLabel}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             disabled={!file || !canImport || submitting}
             onClick={() => void submit()}
-            className={academicPrimaryActionClass}
           >
             {submitting ? submittingLabel : submitLabel}
-          </button>
+          </Button>
         </>
       }
     >
@@ -147,15 +143,15 @@ export default function AcademicCsvImportDialog<TResult>({
               {format}
             </code>
           </div>
-          <button
+          <Button
             type="button"
             disabled={submitting}
             onClick={() => downloadCsv(template.fileName, template.content)}
-            className={academicSecondaryActionClass}
+            variant="secondary"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
             {downloadLabel}
-          </button>
+          </Button>
         </section>
         <FileDropzone
           disabled={submitting || !canImport}

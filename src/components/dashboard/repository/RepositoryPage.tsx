@@ -1,4 +1,6 @@
 "use client";
+import Button from "@/components/ui/Button";
+import { Select } from "@/components/ui/FormControls";
 import { useEffect, useRef, useState } from "react";
 import { ApolloClient, HttpLink, InMemoryCache } from "@apollo/client";
 import type { DocumentNode } from "graphql";
@@ -28,10 +30,8 @@ import RepositoryEditor from "./RepositoryEditor";
 import RepositoryDetails from "./RepositoryDetails";
 import AcademicExcelImport from "./AcademicExcelImport";
 import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
-import { academicPrimaryActionClass } from "@/components/dashboard/academic/AcademicImportButton";
 import {
   fieldClass,
-  primaryButton,
   secondaryButton,
 } from "./repository-fields";
 import {
@@ -246,14 +246,13 @@ export default function RepositoryPage({ kind }: { kind: RepositoryKind }) {
         badge={<Icon className="h-7 w-7 text-primary" aria-hidden="true" />}
         actions={
           <>
-          <button
+          <Button
             type="button"
-            className={academicPrimaryActionClass}
             onClick={() => setDialog({ mode: "create" })}
           >
             <Plus className="h-4 w-4" />
             {t(`${kind}.create`)}
-          </button>
+          </Button>
           {kind === "projects" && (
             <AcademicExcelImport
               kind="projects"
@@ -287,8 +286,8 @@ export default function RepositoryPage({ kind }: { kind: RepositoryKind }) {
           <>
             <label className="text-xs font-medium text-muted-foreground">
               {t("fields.status")}
-              <select
-                className={fieldClass}
+              <Select
+                className="mt-2"
                 value={status}
                 onChange={(event) => {
                   setStatus(event.target.value);
@@ -302,7 +301,7 @@ export default function RepositoryPage({ kind }: { kind: RepositoryKind }) {
                     {t(`statuses.${value}`)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="text-xs font-medium text-muted-foreground">
               {t("fields.reportingYear")}
@@ -323,8 +322,8 @@ export default function RepositoryPage({ kind }: { kind: RepositoryKind }) {
         )}
         <label className="text-xs font-medium text-muted-foreground">
           {t("sortBy")}
-          <select
-            className={fieldClass}
+          <Select
+            className="mt-2"
             value={sortBy}
             onChange={(event) => {
               setSortBy(event.target.value);
@@ -338,12 +337,12 @@ export default function RepositoryPage({ kind }: { kind: RepositoryKind }) {
             ).map((value) => (
               <option key={value} value={value}>{t(`sortFields.${value}`)}</option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className="text-xs font-medium text-muted-foreground">
           {t("sortOrder")}
-          <select
-            className={fieldClass}
+          <Select
+            className="mt-2"
             value={sortOrder}
             onChange={(event) => {
               setSortOrder(event.target.value as "asc" | "desc");
@@ -353,7 +352,7 @@ export default function RepositoryPage({ kind }: { kind: RepositoryKind }) {
           >
             <option value="desc">{t("descending")}</option>
             <option value="asc">{t("ascending")}</option>
-          </select>
+          </Select>
         </label>
       </div>
       {error ? (
@@ -434,30 +433,30 @@ export default function RepositoryPage({ kind }: { kind: RepositoryKind }) {
                   </p>
                 </div>
                 <div className="flex shrink-0 gap-2">
-                  <button
+                  <Button
                     type="button"
                     disabled={busy}
-                    className={secondaryButton}
+                    variant="secondary"
                     aria-label={t("viewRecord", { title: row.title })}
                     onClick={() => void open("details", row)}
                   >
                     <Eye className="h-4 w-4" />
                     <span className="sr-only lg:not-sr-only">{t("view")}</span>
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
                     disabled={busy}
-                    className={secondaryButton}
+                    variant="secondary"
                     aria-label={t("editRecord", { title: row.title })}
                     onClick={() => void open("edit", row)}
                   >
                     <Pencil className="h-4 w-4" />
                     <span className="sr-only lg:not-sr-only">{t("edit")}</span>
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
                     disabled={busy}
-                    className={`${secondaryButton} text-danger`}
+                    variant="secondary" className="text-danger"
                     aria-label={t("deleteRecord", { title: row.title })}
                     onClick={() => void open("delete", row)}
                   >
@@ -465,7 +464,7 @@ export default function RepositoryPage({ kind }: { kind: RepositoryKind }) {
                     <span className="sr-only lg:not-sr-only">
                       {t("delete")}
                     </span>
-                  </button>
+                  </Button>
                 </div>
               </li>
             ))}
@@ -516,22 +515,22 @@ export default function RepositoryPage({ kind }: { kind: RepositoryKind }) {
           closeLabel={t("close")}
         >
           <div className="flex justify-end gap-3">
-            <button
+            <Button
               type="button"
               disabled={busy}
-              className={secondaryButton}
+              variant="secondary"
               onClick={() => setDialog(null)}
             >
               {t("cancel")}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               disabled={busy}
-              className={`${primaryButton} bg-danger text-destructive-foreground`}
+              variant="danger"
               onClick={() => void remove()}
             >
               {t(busy ? "deleting" : "confirmDelete")}
-            </button>
+            </Button>
           </div>
         </Modal>
       )}

@@ -6,7 +6,6 @@ import {
   useState,
   type FormEvent,
   type MouseEvent,
-  type Ref,
 } from "react";
 import {
   Check,
@@ -17,6 +16,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import FormModal from "@/components/ui/FormModal";
+import { SelectField, TextAreaField, TextField } from "./TitulationFormFields";
 import TitulationStudentPicker from "./TitulationStudentPicker";
 import {
   academicPrimaryActionClass,
@@ -106,188 +106,6 @@ function initialValues(
     actaStatus: process.actaStatus,
     evaluationsStatus: process.evaluationsStatus,
   };
-}
-
-function TextField({
-  id,
-  label,
-  value,
-  onChange,
-  required = false,
-  type = "text",
-  autoComplete = "off",
-  maxLength,
-  pattern,
-  inputMode,
-  help,
-  error,
-  optionalLabel,
-  onBlur,
-  inputRef,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  required?: boolean;
-  type?: "text" | "email" | "tel" | "date";
-  autoComplete?: string;
-  maxLength?: number;
-  pattern?: string;
-  inputMode?: "text" | "email" | "tel" | "numeric" | "decimal";
-  help?: string;
-  error?: string | null;
-  optionalLabel: string;
-  onBlur?: (input: HTMLInputElement) => void;
-  inputRef?: Ref<HTMLInputElement>;
-}) {
-  const helpId = help ? `${id}-help` : undefined;
-  const errorId = error ? `${id}-error` : undefined;
-  const describedBy = [helpId, errorId].filter(Boolean).join(" ") || undefined;
-
-  return (
-    <div className="min-w-0">
-      <label
-        htmlFor={id}
-        className="block text-sm font-semibold text-foreground"
-      >
-        {label}{" "}
-        {required ? (
-          <span aria-hidden="true" className="text-danger">
-            *
-          </span>
-        ) : (
-          <span className="font-normal text-muted-foreground">
-            ({optionalLabel})
-          </span>
-        )}
-      </label>
-      <input
-        id={id}
-        name={id}
-        ref={inputRef}
-        type={type}
-        autoComplete={autoComplete}
-        maxLength={maxLength}
-        pattern={pattern}
-        inputMode={inputMode}
-        required={required}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        onBlur={(event) => onBlur?.(event.currentTarget)}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy}
-        className="mt-1.5 min-h-11 w-full rounded-xl border border-border bg-background px-3 py-2 text-base font-normal text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-      />
-      {help && (
-        <p
-          id={helpId}
-          className="mt-1.5 text-sm font-normal leading-relaxed text-muted-foreground"
-        >
-          {help}
-        </p>
-      )}
-      {error && (
-        <p id={errorId} className="mt-1.5 text-sm text-danger">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function TextAreaField({
-  id,
-  label,
-  value,
-  onChange,
-  maxLength,
-  help,
-  optionalLabel,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  maxLength: number;
-  help: string;
-  optionalLabel: string;
-}) {
-  const helpId = `${id}-help`;
-
-  return (
-    <div className="min-w-0">
-      <label
-        htmlFor={id}
-        className="block text-sm font-semibold text-foreground"
-      >
-        {label}{" "}
-        <span className="font-normal text-muted-foreground">
-          ({optionalLabel})
-        </span>
-      </label>
-      <textarea
-        id={id}
-        name={id}
-        rows={4}
-        maxLength={maxLength}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        aria-describedby={helpId}
-        className="mt-1.5 min-h-28 w-full resize-y rounded-xl border border-border bg-background px-3 py-2 text-base font-normal leading-relaxed text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-      />
-      <p
-        id={helpId}
-        className="mt-1.5 text-sm font-normal leading-relaxed text-muted-foreground"
-      >
-        {help}
-      </p>
-    </div>
-  );
-}
-
-function SelectField<T extends string>({
-  id,
-  label,
-  value,
-  options,
-  translate,
-  onChange,
-  optionalLabel,
-}: {
-  id: string;
-  label: string;
-  value: T;
-  options: readonly T[];
-  translate: (value: T) => string;
-  onChange: (value: T) => void;
-  optionalLabel?: string;
-}) {
-  return (
-    <label
-      htmlFor={id}
-      className="block min-w-0 text-sm font-semibold text-foreground"
-    >
-      {label}{" "}
-      {optionalLabel && (
-        <span className="font-normal text-muted-foreground">
-          ({optionalLabel})
-        </span>
-      )}
-      <select
-        id={id}
-        value={value}
-        onChange={(event) => onChange(event.target.value as T)}
-        className="mt-1.5 min-h-11 w-full rounded-xl border border-border bg-background px-3 py-2 text-base font-normal text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-      >
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {translate(option)}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
 }
 
 export default function TitulationProcessForm({

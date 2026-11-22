@@ -1,5 +1,7 @@
 "use client";
 
+import { Input, controlClass } from "@/components/ui/FormControls";
+import Button from "@/components/ui/Button";
 import EmailInput from "@/components/ui/EmailInput";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
@@ -17,8 +19,7 @@ import HourlyContractsEditor from "./HourlyContractsEditor";
 import type { HourlyContractInput } from "@/types/hourly-payments";
 import { formatChileanRut, normalizeChileanRut } from "@/lib/chilean-rut";
 
-const fieldClass =
-  "mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30";
+const fieldClass = "mt-2 " + controlClass;
 
 export default function TeacherDialog({
   teacher,
@@ -142,16 +143,16 @@ export default function TeacherDialog({
       closeOnBackdropClick={!saving}
       footer={
         <>
-          <button
+          <Button
             type="button"
             disabled={saving}
             data-modal-dismiss
             onClick={onClose}
-            className="rounded-xl border border-border px-4 py-2 text-sm font-bold disabled:opacity-50"
+            variant="secondary"
           >
             {t("cancel")}
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
             form="teacher-editor"
             disabled={
@@ -159,10 +160,10 @@ export default function TeacherDialog({
               !catalog ||
               (hourlyEnabled && (!hourlyReady || !profile.rut.trim()))
             }
-            className="rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground disabled:opacity-50"
+            loading={saving}
           >
             {t(saving ? "saving" : "saveTeacher")}
-          </button>
+          </Button>
         </>
       }
     >
@@ -174,12 +175,11 @@ export default function TeacherDialog({
         <fieldset disabled={saving} className="grid gap-4 sm:grid-cols-2">
           <label className="text-sm font-semibold sm:col-span-2">
             {t("name")}
-            <input
+            <Input
               required
               maxLength={200}
               value={name}
-              onChange={(event) => setName(event.target.value)}
-              className={fieldClass}
+              onChange={(event) => setName(event.target.value)} className="mt-2"
             />
           </label>
           <label className="text-sm font-semibold">
@@ -188,17 +188,15 @@ export default function TeacherDialog({
               required
               maxLength={254}
               value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              className={fieldClass}
+              onChange={(event) => setEmail(event.target.value)} className="mt-2"
             />
           </label>
           <label className="text-sm font-semibold">
             {t("employeeCode")}
-            <input
+            <Input
               maxLength={50}
               value={employeeCode}
-              onChange={(event) => setEmployeeCode(event.target.value)}
-              className={fieldClass}
+              onChange={(event) => setEmployeeCode(event.target.value)} className="mt-2"
             />
           </label>
           <TeacherProfileFields

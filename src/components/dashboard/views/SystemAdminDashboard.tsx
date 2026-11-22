@@ -1,5 +1,6 @@
 "use client";
 
+import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
 import {
   Shield,
   ShieldAlert,
@@ -19,12 +20,7 @@ export default function SystemAdminDashboard() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-black tracking-tight text-foreground md:text-3xl">
-          {t("title")}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t("subtitle")}</p>
-      </div>
+      <DashboardPageHeader title={t("title")} subtitle={t("subtitle")} />
 
       <RoleDashboardStats
         endpoint="/dashboard/system-admin"

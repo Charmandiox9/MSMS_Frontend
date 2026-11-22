@@ -1,6 +1,6 @@
+import Button from "@/components/ui/Button";
 import type { ReactNode } from "react";
 import Modal from "@/components/ui/Modal";
-import { academicSecondaryActionClass } from "./academicActionStyles";
 
 export interface AcademicDetailField {
   label: string;
@@ -29,13 +29,13 @@ export default function AcademicDetailsDialog({
       closeLabel={closeLabel}
       onClose={onClose}
       footer={
-        <button
+        <Button
           type="button"
           onClick={onClose}
-          className={academicSecondaryActionClass}
+          variant="secondary"
         >
           {closeLabel}
-        </button>
+        </Button>
       }
     >
       <dl className="grid gap-3 sm:grid-cols-2">
