@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import {
   MetricsSkeleton,
   PageSkeleton,
@@ -14,7 +14,6 @@ import {
   Download,
   DollarSign,
   Plus,
-  Search,
   UsersRound,
 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
@@ -25,11 +24,14 @@ import {
   HISTORY,
   OPTIONS,
   ASSISTANTSHIP_BUDGET,
-  type AssistantshipState,
   type Filters,
   type Assistantship,
 } from "../graphql";
-import { buttonClass, Field, inputClass, primaryClass } from "./controls";
+import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
+import Button from "@/components/ui/Button";
+import PaginationControls from "@/components/ui/PaginationControls";
+import AssistantshipHistoryFilters from "./AssistantshipHistoryFilters";
+import { downloadAssistantshipHistory } from "../assistantship-history-csv";
 import AssistantshipsTable from "./AssistantshipsTable";
 import AssistantshipDetailModal from "./AssistantshipDetailModal";
 import RegisterAssistantshipDialog from "./RegisterAssistantshipDialog";
@@ -85,6 +87,7 @@ export function AssistantshipsWorkspace({
   readOnly?: boolean;
 }) {
   const t = useTranslations("AssistantshipsPage");
+  const historyHeadingId = useId();
   const [filters, setFilters] = useState<Filters>({
     search: "",
     page: 1,
@@ -145,115 +148,37 @@ export function AssistantshipsWorkspace({
   };
 
   const exportHistoryCsv = () => {
-    if (!page?.items?.length) return;
-    const headers = [
-      t("table.assistant"),
-      t("form.studentEmail"),
-      t("form.studentCode"),
-      t("table.course"),
-      "Código Asignatura",
-      "NRC Asignatura",
-      t("form.assistantshipNrc"),
-      t("filters.teacher"),
-      t("filters.semester"),
-      t("form.approvedOn"),
-      t("form.startsOn"),
-      t("form.endsOn"),
-      t("form.hours"),
-      t("tariffs.selected"),
-      t("tariffs.estimatedTotal"),
-      t("filters.state"),
-      t("table.schedule"),
-    ];
-
-    const formatSchedule = (item: Assistantship) => {
-      if (!item.schedules.length) return t("table.noSchedule");
-      return item.schedules
-        .map((s) => {
-          const dayName = t(`days.${s.weekday}`);
-          const block = options.data?.assistantshipOptions.blocks.find(
-            (b) =>
-              b.startsAtMinute === s.startsAtMinute &&
-              b.endsAtMinute === s.endsAtMinute,
-          )?.code;
-          const blockStr = block ? `${block} · ` : "";
-          const start = `${String(Math.floor(s.startsAtMinute / 60)).padStart(2, "0")}:${String(s.startsAtMinute % 60).padStart(2, "0")}`;
-          const end = `${String(Math.floor(s.endsAtMinute / 60)).padStart(2, "0")}:${String(s.endsAtMinute % 60).padStart(2, "0")}`;
-          const loc = s.location ? ` (${s.location})` : "";
-          return `${dayName} ${blockStr}${start}-${end}${loc}`;
-        })
-        .join(" | ");
-    };
-
-    const rows = page.items.map((item) => [
-      `"${(item.assistantName || "").replace(/"/g, '""')}"`,
-      `"${(item.assistantEmail || "").replace(/"/g, '""')}"`,
-      `"${(item.studentCode || "").replace(/"/g, '""')}"`,
-      `"${(item.courseName || "").replace(/"/g, '""')}"`,
-      `"${(item.courseCode || "").replace(/"/g, '""')}"`,
-      `"${item.nrc}"`,
-      `"${item.assistantshipNrc || ""}"`,
-      `"${(item.teacherName || "").replace(/"/g, '""')}"`,
-      `"${(item.semesterName || "").replace(/"/g, '""')}"`,
-      `"${item.approvedOn || ""}"`,
-      `"${item.startsOn || ""}"`,
-      `"${item.endsOn || ""}"`,
-      item.weeklyHours !== null ? `${item.weeklyHours}` : "",
-      `"${(item.tariffName || "").replace(/"/g, '""')}"`,
-      item.estimatedAmountClp !== null ? `${item.estimatedAmountClp}` : "",
-      `"${t(`states.${item.state}`)}"`,
-      `"${formatSchedule(item).replace(/"/g, '""')}"`,
-    ]);
-
-    const csvContent =
-      "\uFEFF" +
-      [headers.join(";"), ...rows.map((row) => row.join(";"))].join("\r\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    const dateStr = new Date().toISOString().split("T")[0];
-    link.download = `historial_ayudantias_fcm_${dateStr}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    if (!page?.items.length) return;
+    downloadAssistantshipHistory(
+      page.items,
+      options.data?.assistantshipOptions.blocks ?? [],
+      t,
+    );
     toast.success(t("history.exportSuccess"));
   };
 
   return (
-    <section className="space-y-6">
-      <header className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">
-            {t("eyebrow")}
-          </p>
-          <h1 className="mt-2 text-3xl font-black tracking-tight text-foreground">
-            {t("title")}
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            {t("subtitle")}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          {!readOnly && (
-            <button type="button" className={buttonClass} onClick={() => setApplicationsOpen(true)}>
+    <section className="min-w-0 space-y-6">
+      <DashboardPageHeader
+        eyebrow={t("eyebrow")}
+        title={t("title")}
+        subtitle={t("subtitle")}
+        actions={readOnly ? undefined : (
+          <>
+            <Button variant="secondary" onClick={() => setApplicationsOpen(true)}>
               <ClipboardList aria-hidden="true" className="size-4" />
               {applicationsText("title")}
-            </button>
-          )}
-          {!readOnly && budgetSemesterId && (
-            <button
-              type="button"
-              className={buttonClass}
-              onClick={() => setTariffSemesterId(budgetSemesterId)}
-            >
-              <DollarSign className="h-4 w-4" aria-hidden="true" />
-              {t("tariffs.configure")}
-            </button>
-          )}
-          {!readOnly && (
-            <button
-              type="button"
-              className={primaryClass}
+            </Button>
+            {budgetSemesterId && (
+              <Button
+                variant="secondary"
+                onClick={() => setTariffSemesterId(budgetSemesterId)}
+              >
+                <DollarSign className="size-4" aria-hidden="true" />
+                {t("tariffs.configure")}
+              </Button>
+            )}
+            <Button
               disabled={!options.data || failed}
               onClick={() => {
                 setEditing(null);
@@ -261,22 +186,12 @@ export function AssistantshipsWorkspace({
                 setDialogOpen(true);
               }}
             >
-              <Plus className="h-4 w-4" aria-hidden="true" />
+              <Plus className="size-4" aria-hidden="true" />
               {t("register")}
-            </button>
-          )}
-          <button
-            type="button"
-            className="btn-cta-secondary"
-            disabled={!page?.items?.length}
-            onClick={exportHistoryCsv}
-            title={t("history.export")}
-          >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            {t("history.export")}
-          </button>
-        </div>
-      </header>
+            </Button>
+          </>
+        )}
+      />
 
       {busy ? (
         <MetricsSkeleton
@@ -333,103 +248,44 @@ export function AssistantshipsWorkspace({
       })()}
       {budgetSemesterId && assistantshipBudget.error ? <p role="alert" className="text-sm text-destructive">{t("budget.loadError")}</p> : null}
 
-      <section className="overflow-hidden rounded-3xl border border-border bg-card">
+      <section
+        className="overflow-hidden rounded-3xl border border-border bg-card"
+        aria-labelledby={historyHeadingId}
+      >
         <div className="space-y-5 border-b border-border p-5">
-          <div>
-            <h2 className="text-lg font-bold text-foreground">
-              {t("history.title")}
-            </h2>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {t("history.subtitle")}
-            </p>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(240px,2fr)_1fr_1fr_1fr]">
-            <Field label={t("filters.search")} htmlFor="assistantship-search">
-              <div className="relative">
-                <Search
-                  className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <input
-                  id="assistantship-search"
-                  type="search"
-                  className={`${inputClass} pl-9`}
-                  value={search}
-                  placeholder={t("filters.searchPlaceholder")}
-                  onChange={(event) => setSearch(event.target.value)}
-                />
-              </div>
-            </Field>
-            <Field
-              label={t("filters.semester")}
-              htmlFor="assistantship-semester"
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0">
+              <h2 id={historyHeadingId} className="text-lg font-bold text-foreground">
+                {t("history.title")}
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {t("history.subtitle")}
+              </p>
+            </div>
+            <Button
+              variant="secondary"
+              disabled={busy || failed || !page?.items.length}
+              onClick={exportHistoryCsv}
             >
-              <select
-                id="assistantship-semester"
-                className={inputClass}
-                value={filters.semesterId ?? ""}
-                onChange={(event) =>
-                  update({ semesterId: event.target.value || undefined })
-                }
-              >
-                <option value="">{t("filters.allSemesters")}</option>
-                {options.data?.assistantshipOptions.semesters.map(
-                  (semester) => (
-                    <option key={semester.id} value={semester.id}>
-                      {semester.name}
-                    </option>
-                  ),
-                )}
-              </select>
-            </Field>
-            <Field label={t("filters.teacher")} htmlFor="assistantship-teacher">
-              <select
-                id="assistantship-teacher"
-                className={inputClass}
-                value={filters.teacherId ?? ""}
-                onChange={(event) =>
-                  update({ teacherId: event.target.value || undefined })
-                }
-              >
-                <option value="">{t("filters.allTeachers")}</option>
-                {options.data?.assistantshipOptions.teachers.map((teacher) => (
-                  <option key={teacher.id} value={teacher.id}>
-                    {teacher.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label={t("filters.state")} htmlFor="assistantship-state">
-              <select
-                id="assistantship-state"
-                className={inputClass}
-                value={filters.state ?? ""}
-                onChange={(event) =>
-                  update({
-                    state: (event.target.value || undefined) as
-                      AssistantshipState | undefined,
-                  })
-                }
-              >
-                <option value="">{t("filters.allStates")}</option>
-                {(["ACTIVE", "SCHEDULED", "COMPLETED"] as const).map(
-                  (state) => (
-                    <option key={state} value={state}>
-                      {t(`states.${state}`)}
-                    </option>
-                  ),
-                )}
-              </select>
-            </Field>
+              <Download className="size-4" aria-hidden="true" />
+              {t("history.export")}
+            </Button>
           </div>
+          <AssistantshipHistoryFilters
+            search={search}
+            filters={filters}
+            options={options.data?.assistantshipOptions}
+            onSearchChange={setSearch}
+            onFilterChange={update}
+          />
         </div>
 
         {failed ? (
           <div role="alert" className="space-y-3 p-10 text-center">
             <p className="text-sm text-danger">{t("errors.load")}</p>
-            <button type="button" className={buttonClass} onClick={retry}>
+            <Button variant="secondary" onClick={retry}>
               {t("retry")}
-            </button>
+            </Button>
           </div>
         ) : busy ? (
           <TableSkeleton
@@ -455,43 +311,20 @@ export function AssistantshipsWorkspace({
                     }
               }
             />
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-4">
-              <p className="text-xs tabular-nums text-muted-foreground">
-                {t("pagination.summary", {
-                  page: page.page,
-                  pages: page.totalPages,
-                  count: page.total,
-                })}
-              </p>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  className={buttonClass}
-                  disabled={page.page <= 1}
-                  onClick={() =>
-                    setFilters((current) => ({
-                      ...current,
-                      page: page.page - 1,
-                    }))
-                  }
-                >
-                  {t("pagination.previous")}
-                </button>
-                <button
-                  type="button"
-                  className={buttonClass}
-                  disabled={page.page >= page.totalPages}
-                  onClick={() =>
-                    setFilters((current) => ({
-                      ...current,
-                      page: page.page + 1,
-                    }))
-                  }
-                >
-                  {t("pagination.next")}
-                </button>
-              </div>
-            </div>
+            <PaginationControls
+              page={page.page}
+              totalPages={page.totalPages}
+              onPageChange={(nextPage) =>
+                setFilters((current) => ({ ...current, page: nextPage }))
+              }
+              summary={t("pagination.summary", {
+                page: page.page,
+                pages: page.totalPages,
+                count: page.total,
+              })}
+              variant="tableFooter"
+              showSinglePage
+            />
           </>
         ) : (
           <div role="status" className="px-6 py-16 text-center">
@@ -503,18 +336,18 @@ export function AssistantshipsWorkspace({
               {t("history.empty")}
             </p>
             <p className="mx-auto mt-2 max-w-md text-xs text-muted-foreground">
-              {t("history.emptyDescription")}
+              {t(readOnly ? "history.emptyReadOnly" : "history.emptyDescription")}
             </p>
-            <button
-              type="button"
-              className={`${buttonClass} mt-5`}
+            <Button
+              variant="secondary"
+              className="mt-4"
               onClick={() => {
                 setSearch("");
                 setFilters({ search: "", page: 1, pageSize: 20 });
               }}
             >
               {t("filters.clear")}
-            </button>
+            </Button>
           </div>
         )}
       </section>

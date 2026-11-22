@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import Modal from "@/components/ui/Modal";
+import FormModal from "@/components/ui/FormModal";
+import Skeleton from "@/components/ui/Skeleton";
+import { SkeletonStatus } from "@/components/ui/LoadingSkeletons";
 import { apiFetch } from "@/lib/api";
 import {
   applicationEndpoint,
@@ -11,7 +13,9 @@ import {
   type ApplicationPage,
   type ApplicationStatus,
 } from "../applications";
-import { buttonClass, inputClass } from "./controls";
+import Button from "@/components/ui/Button";
+import { Select } from "@/components/ui/FormControls";
+import FormField from "@/components/ui/FormField";
 import AssistantshipApplicationReview from "./AssistantshipApplicationReview";
 
 export default function AssistantshipApplicationsDialog({
@@ -29,7 +33,10 @@ export default function AssistantshipApplicationsDialog({
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [formRevision, setFormRevision] = useState(0);
   const [loadKey, setLoadKey] = useState(0);
+  const [savedApplication, setSavedApplication] =
+    useState<ApplicationDetail | null>(null);
   const [result, setResult] = useState<ApplicationPage | "error" | null>(null);
 
   useEffect(() => {
@@ -55,13 +62,15 @@ export default function AssistantshipApplicationsDialog({
   }
 
   return (
-    <Modal
+    <FormModal
+      key={`${selectedId ?? "applications"}-${formRevision}`}
       isOpen
       title={t(selectedId ? "detailTitle" : "title")}
       size="4xl"
       closeLabel={t("close")}
       closeOnEscape={!busy}
       closeOnBackdropClick={!busy}
+      showCloseButton={!busy}
       onClose={() => {
         if (!busy) onClose();
       }}
@@ -72,7 +81,13 @@ export default function AssistantshipApplicationsDialog({
           id={selectedId}
           onBack={() => {
             setSelectedId(null);
+            setSavedApplication(null);
             setResult(null);
+          }}
+          savedApplication={savedApplication}
+          onSaved={(application) => {
+            setSavedApplication(application);
+            setFormRevision((revision) => revision + 1);
           }}
           onBusy={setBusy}
           canComplete={canComplete}
@@ -80,47 +95,51 @@ export default function AssistantshipApplicationsDialog({
         />
       ) : (
         <div className="space-y-4">
-          <label className="block max-w-xs space-y-1 text-sm font-semibold">
-            <span>{t("filter")}</span>
-            <select
-              className={inputClass}
-              value={status}
-              onChange={(event) => {
-                const selection = applicationStatuses.find(
-                  (value) => value === event.target.value,
-                );
-                if (!selection) return;
-                setStatus(selection);
-                goToPage(1);
-              }}
-            >
-              {applicationStatuses.map((value) => (
-                <option key={value} value={value}>
-                  {t(`filters.${value}`)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <FormField id="application-status" label={t("filter")} className="max-w-xs">
+            {(field) => (
+              <Select
+                {...field}
+                value={status}
+                onChange={(event) => {
+                  const selection = applicationStatuses.find(
+                    (value) => value === event.target.value,
+                  );
+                  if (!selection) return;
+                  setStatus(selection);
+                  goToPage(1);
+                }}
+              >
+                {applicationStatuses.map((value) => (
+                  <option key={value} value={value}>
+                    {t(`filters.${value}`)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </FormField>
           {result === null ? (
-            <p role="status" className="py-5 text-sm text-muted-foreground">
-              {t("loading")}
-            </p>
+            <SkeletonStatus label={t("loading")}>
+              <ul className="space-y-2" aria-hidden="true">
+                <li><Skeleton className="h-16 w-full rounded-xl" /></li>
+                <li><Skeleton className="h-16 w-full rounded-xl" /></li>
+                <li><Skeleton className="h-16 w-full rounded-xl" /></li>
+              </ul>
+            </SkeletonStatus>
           ) : result === "error" ? (
             <div
               role="alert"
               className="flex flex-wrap items-center gap-2 text-sm text-destructive"
             >
               {t("loadError")}
-              <button
-                type="button"
-                className={buttonClass}
+              <Button
+                variant="secondary"
                 onClick={() => {
                   setResult(null);
                   setLoadKey((key) => key + 1);
                 }}
               >
                 {t("retry")}
-              </button>
+              </Button>
             </div>
           ) : (
             <>
@@ -132,10 +151,13 @@ export default function AssistantshipApplicationsDialog({
                 <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
                   {result.items.map((item) => (
                     <li key={item.id}>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedId(item.id)}
-                        className="flex min-h-12 w-full flex-wrap items-center justify-between gap-2 px-4 py-3 text-start hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+                      <Button
+                        variant="tertiary"
+                        onClick={() => {
+                          setSavedApplication(null);
+                          setSelectedId(item.id);
+                        }}
+                        className="flex w-full flex-wrap justify-between rounded-none py-3 text-start focus-visible:-outline-offset-2"
                       >
                         <span className="min-w-0">
                           <span className="block wrap-anywhere text-sm font-bold">
@@ -160,38 +182,36 @@ export default function AssistantshipApplicationsDialog({
                             timeZone: "America/Santiago",
                           })}
                         </span>
-                      </button>
+                      </Button>
                     </li>
                   ))}
                 </ul>
               )}
               {(page > 1 || result.hasMore) && (
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    className={buttonClass}
+                  <Button
+                    variant="secondary"
                     disabled={page === 1}
                     onClick={() => goToPage(page - 1)}
                   >
                     {t("previous")}
-                  </button>
+                  </Button>
                   <span className="text-sm text-muted-foreground">
                     {t("page", { page })}
                   </span>
-                  <button
-                    type="button"
-                    className={buttonClass}
+                  <Button
+                    variant="secondary"
                     disabled={!result.hasMore}
                     onClick={() => goToPage(page + 1)}
                   >
                     {t("next")}
-                  </button>
+                  </Button>
                 </div>
               )}
             </>
           )}
         </div>
       )}
-    </Modal>
+    </FormModal>
   );
 }

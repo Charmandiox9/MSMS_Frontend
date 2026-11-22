@@ -87,6 +87,20 @@ it.each([
     if (notify) fireEvent.click(checkbox);
     fireEvent.click(screen.getByRole("button", { name: "Guardar decisión" }));
 
+    if (decision === "REJECTED") {
+      expect(
+        await screen.findByText(
+          "Confirma el rechazo de esta postulación. La decisión quedará registrada y no podrá editarse desde esta ventana.",
+        ),
+      ).toBeDefined();
+      expect(
+        api.calls(`PATCH ${applicationEndpoint}/app-1/decision`),
+      ).toHaveLength(0);
+      fireEvent.click(
+        screen.getByRole("button", { name: "Confirmar rechazo" }),
+      );
+    }
+
     expect(await screen.findByText(new RegExp(message))).toBeDefined();
     expect(
       api.calls(`PATCH ${applicationEndpoint}/app-1/decision`)[0].body,

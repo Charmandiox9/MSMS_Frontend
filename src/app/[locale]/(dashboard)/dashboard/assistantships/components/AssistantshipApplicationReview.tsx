@@ -7,19 +7,27 @@ import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import { Link } from "@/i18n/routing";
+import Skeleton from "@/components/ui/Skeleton";
+import { SkeletonStatus } from "@/components/ui/LoadingSkeletons";
 import { applicationEndpoint, type ApplicationDetail } from "../applications";
-import { buttonClass, inputClass, primaryClass } from "./controls";
+import Button from "@/components/ui/Button";
+import { Select, Textarea } from "@/components/ui/FormControls";
+import FormField from "@/components/ui/FormField";
 
 export default function AssistantshipApplicationReview({
   id,
+  savedApplication,
   onBack,
   onBusy,
+  onSaved,
   onComplete,
   canComplete,
 }: {
   id: string;
+  savedApplication: ApplicationDetail | null;
   onBack: () => void;
   onBusy: (busy: boolean) => void;
+  onSaved: (application: ApplicationDetail) => void;
   onComplete: (application: ApplicationDetail) => void;
   canComplete: boolean;
 }) {
@@ -29,15 +37,22 @@ export default function AssistantshipApplicationReview({
   const backButton = useRef<HTMLButtonElement>(null);
   const [application, setApplication] = useState<
     ApplicationDetail | "error" | null
-  >(null);
+  >(savedApplication?.id === id ? savedApplication : null);
   const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [hasChanges, setHasChanges] = useState(false);
+  const [confirmingBack, setConfirmingBack] = useState(false);
+  const [decision, setDecision] = useState<"" | "APPROVED" | "REJECTED">("");
+  const [notify, setNotify] = useState(false);
+  const [reviewNote, setReviewNote] = useState("");
+  const [confirmingRejection, setConfirmingRejection] = useState(false);
 
   useEffect(() => {
     backButton.current?.focus();
   }, []);
 
   useEffect(() => {
+    if (savedApplication?.id === id) return;
     let current = true;
     apiFetch<ApplicationDetail>(`${applicationEndpoint}/${id}`)
       .then((data) => {
@@ -49,19 +64,15 @@ export default function AssistantshipApplicationReview({
     return () => {
       current = false;
     };
-  }, [id, attempt]);
+  }, [id, attempt, savedApplication]);
 
   function retry() {
     setApplication(null);
     setAttempt((value) => value + 1);
   }
 
-  async function decide(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function saveDecision(status: "APPROVED" | "REJECTED") {
     if (saving) return;
-    const fields = new FormData(event.currentTarget);
-    const status = fields.get("decision");
-    if (status !== "APPROVED" && status !== "REJECTED") return;
     setSaving(true);
     onBusy(true);
     const operation = apiFetch<ApplicationDetail>(
@@ -70,8 +81,8 @@ export default function AssistantshipApplicationReview({
         method: "PATCH",
         body: JSON.stringify({
           status,
-          notify: fields.get("notify") === "on",
-          reviewNote: fields.get("reviewNote"),
+          notify,
+          reviewNote,
         }),
       },
     );
@@ -86,13 +97,25 @@ export default function AssistantshipApplicationReview({
         ),
     });
     try {
-      setApplication(await operation);
+      const updatedApplication = await operation;
+      setApplication(updatedApplication);
+      onSaved(updatedApplication);
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) retry();
     } finally {
       setSaving(false);
       onBusy(false);
     }
+  }
+
+  function decide(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving || !decision) return;
+    if (decision === "REJECTED") {
+      setConfirmingRejection(true);
+      return;
+    }
+    void saveDecision(decision);
   }
 
   const date = (value: string) =>
@@ -104,20 +127,54 @@ export default function AssistantshipApplicationReview({
 
   return (
     <div className="space-y-5">
-      <button
+      <Button
         ref={backButton}
-        type="button"
+        variant="secondary"
         disabled={saving}
-        onClick={onBack}
-        className={buttonClass}
+        onClick={() => {
+          if (hasChanges) setConfirmingBack(true);
+          else onBack();
+        }}
       >
         <ArrowLeft aria-hidden="true" className="size-4" />
         {t("back")}
-      </button>
+      </Button>
+      {confirmingBack && (
+        <div
+          role="alert"
+          className="flex flex-col gap-3 rounded-xl border border-warning/30 bg-warning-surface p-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <p className="text-sm text-foreground">
+            {t("unsavedReviewDescription")}
+          </p>
+          <div className="flex flex-wrap gap-2 sm:shrink-0">
+            <Button
+              variant="secondary"
+              onClick={() => setConfirmingBack(false)}
+            >
+              {t("continueReview")}
+            </Button>
+            <Button
+              variant="danger"
+              onClick={onBack}
+            >
+              {t("discardAndBack")}
+            </Button>
+          </div>
+        </div>
+      )}
       {application === null && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {t("loading")}
-        </p>
+        <SkeletonStatus label={t("loading")}>
+          <div className="space-y-4" aria-hidden="true">
+            <Skeleton className="h-16 w-full rounded-xl" />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Skeleton className="h-12 w-full rounded-xl" />
+              <Skeleton className="h-12 w-full rounded-xl" />
+              <Skeleton className="h-12 w-full rounded-xl" />
+              <Skeleton className="h-12 w-full rounded-xl" />
+            </div>
+          </div>
+        </SkeletonStatus>
       )}
       {application === "error" && (
         <div
@@ -125,9 +182,9 @@ export default function AssistantshipApplicationReview({
           className="flex flex-wrap items-center gap-2 text-sm text-destructive"
         >
           {t("loadError")}
-          <button type="button" className={buttonClass} onClick={retry}>
+          <Button variant="secondary" onClick={retry}>
             {t("retry")}
-          </button>
+          </Button>
         </div>
       )}
       {detail && (
@@ -193,56 +250,89 @@ export default function AssistantshipApplicationReview({
               aria-busy={saving}
               className="space-y-3 rounded-xl border border-border p-4"
             >
-              <div className="space-y-1">
-                <label
-                  htmlFor={`${formId}-decision`}
-                  className="text-sm font-semibold"
-                >
-                  {t("decision")}
-                </label>
-                <select
-                  id={`${formId}-decision`}
-                  name="decision"
-                  required
-                  disabled={saving}
-                  defaultValue=""
-                  className={inputClass}
-                >
-                  <option value="" disabled>
-                    {t("chooseDecision")}
-                  </option>
-                  <option value="APPROVED">{t("approve")}</option>
-                  <option value="REJECTED">{t("reject")}</option>
-                </select>
-              </div>
-              <div className="space-y-1">
-                <label
-                  htmlFor={`${formId}-note`}
-                  className="text-sm font-semibold"
-                >
-                  {t("reviewNote")}
-                </label>
-                <textarea
-                  id={`${formId}-note`}
-                  name="reviewNote"
-                  rows={3}
-                  maxLength={1000}
-                  disabled={saving}
-                  className={inputClass}
-                />
-              </div>
+              <FormField id={`${formId}-decision`} label={t("decision")}>
+                {(field) => (
+                  <Select
+                    {...field}
+                    name="decision"
+                    required
+                    disabled={saving}
+                    value={decision}
+                    onChange={(event) => {
+                      setDecision(event.target.value as "" | "APPROVED" | "REJECTED");
+                      setHasChanges(true);
+                      setConfirmingRejection(false);
+                    }}
+                  >
+                    <option value="" disabled>{t("chooseDecision")}</option>
+                    <option value="APPROVED">{t("approve")}</option>
+                    <option value="REJECTED">{t("reject")}</option>
+                  </Select>
+                )}
+              </FormField>
+              <FormField id={`${formId}-note`} label={t("reviewNote")}>
+                {(field) => (
+                  <Textarea
+                    {...field}
+                    name="reviewNote"
+                    rows={3}
+                    maxLength={1000}
+                    disabled={saving}
+                    value={reviewNote}
+                    onChange={(event) => {
+                      setReviewNote(event.target.value);
+                      setHasChanges(true);
+                      setConfirmingRejection(false);
+                    }}
+                  />
+                )}
+              </FormField>
               <label className="flex min-h-11 items-center gap-2 text-sm">
                 <input
                   type="checkbox"
                   name="notify"
                   disabled={saving}
+                  checked={notify}
+                  onChange={(event) => {
+                    setNotify(event.target.checked);
+                    setHasChanges(true);
+                  }}
                   className="size-4 shrink-0 accent-primary"
                 />
                 {t("notify")}
               </label>
-              <button type="submit" disabled={saving} className={primaryClass}>
+              {confirmingRejection && (
+                <div
+                  role="alert"
+                  className="space-y-3 rounded-xl border border-danger/30 bg-danger-surface p-4"
+                >
+                  <p className="text-sm text-foreground">
+                    {t("confirmRejectionDescription")}
+                  </p>
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <Button
+                      variant="secondary"
+                      onClick={() => setConfirmingRejection(false)}
+                    >
+                      {t("continueReview")}
+                    </Button>
+                    <Button
+                      variant="danger"
+                      disabled={saving}
+                      onClick={() => void saveDecision("REJECTED")}
+                    >
+                      {t("confirmReject")}
+                    </Button>
+                  </div>
+                </div>
+              )}
+              <Button
+                type="submit"
+                disabled={!decision}
+                loading={saving}
+              >
                 {t(saving ? "saving" : "saveDecision")}
-              </button>
+              </Button>
             </form>
           ) : (
             <div className="space-y-2 rounded-xl border border-border p-4 text-sm">
@@ -267,14 +357,12 @@ export default function AssistantshipApplicationReview({
                     )}
                   </p>
                   {!detail.assistantshipId && (
-                    <button
-                      type="button"
+                    <Button
                       disabled={!canComplete}
                       onClick={() => onComplete(detail)}
-                      className={primaryClass}
                     >
                       {t("complete")}
-                    </button>
+                    </Button>
                   )}
                 </>
               )}

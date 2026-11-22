@@ -2,11 +2,10 @@
 
 import { Eye, Pencil } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
+import Button from "@/components/ui/Button";
+import { formatScheduleTime } from "../assistantship-schedule";
 import type { Assistantship } from "../graphql";
 import type { AssistantshipBlockOption } from "../schema-types";
-
-const time = (minute: number) =>
-  `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
 
 const stateClass = {
   ACTIVE:
@@ -77,13 +76,13 @@ export default function AssistantshipsTable({
             >
               <td className="px-5 py-4">
                 {onView ? (
-                  <button
-                    type="button"
+                  <Button
+                    variant="tertiary"
                     onClick={() => onView(item)}
-                    className="text-left font-semibold text-foreground hover:text-primary transition-colors focus-visible:outline-none focus-visible:underline"
+                    className="justify-start px-0 text-start enabled:hover:bg-transparent enabled:hover:underline"
                   >
                     {item.assistantName}
-                  </button>
+                  </Button>
                 ) : (
                   <p className="font-semibold text-foreground">
                     {item.assistantName}
@@ -139,8 +138,8 @@ export default function AssistantshipsTable({
                               schedule.startsAtMinute,
                               schedule.endsAtMinute,
                             )}
-                            {time(schedule.startsAtMinute)}–
-                            {time(schedule.endsAtMinute)}
+                            {formatScheduleTime(schedule.startsAtMinute)}–
+                            {formatScheduleTime(schedule.endsAtMinute)}
                           </span>
                         </p>
                         {schedule.location && (
@@ -164,26 +163,22 @@ export default function AssistantshipsTable({
                 <td className="px-5 py-4">
                   <div className="flex flex-wrap items-center gap-1.5">
                     {onView && (
-                      <button
-                        type="button"
+                      <Button
+                        variant="secondary"
                         onClick={() => onView(item)}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/10 px-2.5 py-1.5 text-xs font-bold text-primary transition-colors hover:border-primary/50 hover:bg-primary/15 cursor-pointer shadow-2xs active:scale-95"
-                        title={t("detail.viewDetail")}
                       >
                         <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{t("detail.viewDetail")}</span>
-                      </button>
+                      </Button>
                     )}
                     {onEdit && (
-                      <button
-                        type="button"
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/10 px-2.5 py-1.5 text-xs font-bold text-primary hover:bg-primary/20 hover:border-primary/50 transition-all cursor-pointer shadow-2xs active:scale-95"
+                      <Button
+                        variant="secondary"
                         onClick={() => onEdit(item)}
-                        title={t("edit")}
                       >
                         <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{t("edit")}</span>
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </td>

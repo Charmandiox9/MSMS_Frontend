@@ -726,14 +726,17 @@ describe("assistantship management", { timeout: 15000 }, () => {
         </MockedProvider>
       </NextIntlClientProvider>,
     );
-    expect(await screen.findByText("Ana Pérez")).toBeDefined();
-    const exportBtn = screen.getByRole("button", {
+    const history = screen.getByRole("region", { name: "Registro por semestre" });
+    const exportBtn = within(history).getByRole("button", {
       name: "Exportar historial",
-    });
+    }) as HTMLButtonElement;
+    expect(exportBtn.disabled).toBe(true);
+    expect(await within(history).findByText("Ana Pérez")).toBeDefined();
+    expect(exportBtn.disabled).toBe(false);
     fireEvent.click(exportBtn);
 
     expect(createObjectURLMock).toHaveBeenCalled();
-    expect(revokeObjectURLMock).toHaveBeenCalled();
+    await waitFor(() => expect(revokeObjectURLMock).toHaveBeenCalled());
     expect(notifications.success).toHaveBeenCalledWith(
       "Historial exportado correctamente.",
     );
