@@ -4,7 +4,7 @@ import Button from "@/components/ui/Button";
 import { Input, Select, Textarea } from "@/components/ui/FormControls";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ApolloClient, HttpLink, InMemoryCache } from "@apollo/client";
-import { FileText, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Eye, FileText, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { useActiveRole } from "@/context/ActiveRoleContext";
@@ -14,12 +14,13 @@ import DepartmentField from "../DepartmentField";
 import Modal from "@/components/ui/Modal";
 import FormModal from "@/components/ui/FormModal";
 import PaginationControls from "@/components/ui/PaginationControls";
-import { PageSkeleton, TableSkeleton } from "@/components/ui/LoadingSkeletons";
+import { PageSkeleton } from "@/components/ui/LoadingSkeletons";
 import type { ResearchOption, ResearchOutputKind, ResearchOutputRecord } from "@/types/research-output";
 import { fieldClass, secondaryButton } from "./repository-fields";
 import { RESEARCH_OUTPUTS, REPOSITORY_RESEARCH, RESEARCH_OUTPUT_DETAIL } from "./repository-queries";
 import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
 import AcademicExcelImport from "./AcademicExcelImport";
+import RepositoryListSkeleton from "./RepositoryListSkeleton";
 
 type Dialog = { mode: "create" } | { mode: "edit" | "details" | "delete"; row: ResearchOutputRecord } | null;
 const kinds: ResearchOutputKind[] = ["ARTICLE", "BOOK", "BOOK_CHAPTER", "INTELLECTUAL_PROPERTY"];
@@ -167,7 +168,7 @@ export default function ResearchOutputsPage() {
       <label className="text-xs font-medium text-muted-foreground">{common("sortBy")}<Select className="mt-2" value={sortBy} onChange={(e) => { setSortBy(e.target.value); setPage(1); setLoading(true); }}>{["reportingYear", "title", "publicationDate", "createdAt", "kind"].map((value) => <option key={value} value={value}>{t(`sort.${value}`)}</option>)}</Select></label>
       <label className="text-xs font-medium text-muted-foreground">{common("sortOrder")}<Select className="mt-2" value={sortOrder} onChange={(e) => { setSortOrder(e.target.value as "asc" | "desc"); setPage(1); setLoading(true); }}><option value="desc">{common("descending")}</option><option value="asc">{common("ascending")}</option></Select></label>
     </div>
-    {error ? <div role="alert" className="rounded-2xl border border-danger/30 bg-danger-surface p-5"><p className="text-sm">{error}</p><button type="button" className={`${secondaryButton} mt-3`} onClick={refresh}>{common("retry")}</button></div> : loading && !invalidYear ? <TableSkeleton label={common("loading")} /> : visibleRows.length === 0 ? <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center"><FileText className="mx-auto h-9 w-9 text-primary/60" /><h2 className="mt-4 text-lg font-bold">{t(search || researchId || kind || year ? "noMatches" : "empty")}</h2><p className="mt-2 text-sm text-muted-foreground">{t("emptyHint")}</p></div> : <div className="overflow-hidden rounded-2xl border border-border bg-card"><p className="border-b border-border px-5 py-3 text-xs font-semibold text-muted-foreground">{common("total", { count: visibleTotal })}</p><ul className="divide-y divide-border">{visibleRows.map((row) => <li key={row.id} className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><div className="mb-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span className="rounded-full bg-primary/10 px-2 py-1 font-medium text-primary">{t(`kinds.${row.kind}`)}</span><span>{row.reportingYear}</span></div><button type="button" className="text-left text-base font-bold hover:text-primary" disabled={busy} onClick={() => void open("details", row)}>{row.title}</button><p className="mt-1 text-sm text-muted-foreground">{row.research?.title ?? t("unlinkedResearch")}</p><p className="mt-1 text-xs text-muted-foreground">{t("authorCount", { count: row.authors.length })}{row.publicationDate ? ` · ${format.dateTime(new Date(row.publicationDate), { dateStyle: "medium", timeZone: "UTC" })}` : ""}</p></div><div className="flex gap-2"><Button type="button" variant="secondary" aria-label={t("editRecord", { title: row.title })} disabled={busy} onClick={() => void open("edit", row)}><Pencil className="h-4 w-4" /><span className="sr-only lg:not-sr-only">{common("edit")}</span></Button><Button type="button" variant="secondary" className="text-danger" aria-label={t("deleteRecord", { title: row.title })} disabled={busy} onClick={() => void open("delete", row)}><Trash2 className="h-4 w-4" /><span className="sr-only lg:not-sr-only">{common("delete")}</span></Button></div></li>)}</ul></div>}
+    {error ? <div role="alert" className="rounded-2xl border border-danger/30 bg-danger-surface p-5"><p className="text-sm">{error}</p><button type="button" className={`${secondaryButton} mt-3`} onClick={refresh}>{common("retry")}</button></div> : loading && !invalidYear ? <RepositoryListSkeleton label={common("loading")} /> : visibleRows.length === 0 ? <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center"><FileText className="mx-auto h-9 w-9 text-primary/60" /><h2 className="mt-4 text-lg font-bold">{t(search || researchId || kind || year ? "noMatches" : "empty")}</h2><p className="mt-2 text-sm text-muted-foreground">{t("emptyHint")}</p></div> : <div className="overflow-hidden rounded-2xl border border-border bg-card"><p className="border-b border-border px-5 py-3 text-xs font-semibold text-muted-foreground">{common("total", { count: visibleTotal })}</p><ul className="divide-y divide-border">{visibleRows.map((row) => <li key={row.id} className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><div className="mb-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span className="rounded-full bg-primary/10 px-2 py-1 font-medium text-primary">{t(`kinds.${row.kind}`)}</span><span>{row.reportingYear}</span></div><button type="button" className="text-left text-base font-bold hover:text-primary" disabled={busy} onClick={() => void open("details", row)}>{row.title}</button><p className="mt-1 text-sm text-muted-foreground">{row.research?.title ?? t("unlinkedResearch")}</p><p className="mt-1 text-xs text-muted-foreground">{t("authorCount", { count: row.authors.length })}{row.publicationDate ? ` · ${format.dateTime(new Date(row.publicationDate), { dateStyle: "medium", timeZone: "UTC" })}` : ""}</p></div><div className="flex shrink-0 flex-wrap gap-2"><Button type="button" variant="tertiary" aria-label={common("viewRecord", { title: row.title })} disabled={busy} onClick={() => void open("details", row)}><Eye aria-hidden="true" />{common("view")}</Button><Button type="button" variant="secondary" aria-label={common("editRecord", { title: row.title })} disabled={busy} onClick={() => void open("edit", row)}><Pencil aria-hidden="true" />{common("edit")}</Button><Button type="button" variant="danger" aria-label={common("deleteRecord", { title: row.title })} disabled={busy} onClick={() => void open("delete", row)}><Trash2 aria-hidden="true" />{common("delete")}</Button></div></li>)}</ul></div>}
     {!error && !loading && !invalidYear && <PaginationControls page={page} totalPages={totalPages} totalItems={visibleTotal} onPageChange={(next) => { setPage(next); setLoading(true); }} />}
     {(dialog?.mode === "create" || dialog?.mode === "edit") && <OutputEditor record={dialog.mode === "edit" ? dialog.row : null} researches={researches} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); refresh(); }} />}
     {dialog?.mode === "details" && <OutputDetails row={dialog.row} onClose={() => setDialog(null)} onEdit={() => void open("edit", dialog.row)} />}
@@ -288,8 +289,32 @@ function OutputEditor({ record, researches, onClose, onSaved }: { record: Resear
       closeOnEscape={!saving}
       closeOnBackdropClick={!saving}
       closeLabel={common("close")}
+      footer={
+        <>
+          <Button
+            type="button"
+            variant="tertiary"
+            disabled={saving}
+            data-modal-dismiss
+            onClick={onClose}
+          >
+            {common("cancel")}
+          </Button>
+          <Button
+            type="submit"
+            form="research-output-editor"
+            loading={saving}
+          >
+            {common(saving ? "saving" : "save")}
+          </Button>
+        </>
+      }
     >
-      <form onSubmit={(event) => void submit(event)} className="space-y-4">
+      <form
+        id="research-output-editor"
+        onSubmit={(event) => void submit(event)}
+        className="space-y-4"
+      >
       <DepartmentField value={departmentId} onChange={setDepartmentId} disabled={saving} />
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="text-sm font-medium">
@@ -396,20 +421,6 @@ function OutputEditor({ record, researches, onClose, onSaved }: { record: Resear
             {t("authorsPreserved", { count: record.authors.length })}
           </p>
         ) : null}
-        <div className="flex justify-end gap-3 border-t border-border pt-4">
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={saving}
-            data-modal-dismiss
-            onClick={onClose}
-          >
-            {common("cancel")}
-          </Button>
-          <Button type="submit" disabled={saving}>
-            {common(saving ? "saving" : "save")}
-          </Button>
-        </div>
       </form>
     </FormModal>
   );
