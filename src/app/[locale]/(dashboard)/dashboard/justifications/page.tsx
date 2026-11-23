@@ -219,7 +219,7 @@ export default function JustificationsPage() {
   };
 
   if (activeRole === null) {
-    return <PageSkeleton label={t("loading")} />;
+    return <PageSkeleton label={t("loading")} layout="cards" actionCount={1} />;
   }
 
   if (activeRole !== "TEACHING_SUPPORT_COORDINATOR") {

@@ -179,7 +179,7 @@ export default function AcademicReports() {
       setExporting(false);
     }
   };
-  if (!activeRole) return <PageSkeleton label={t("loading")} />;
+  if (!activeRole) return <PageSkeleton label={t("loading")} layout="table" actionCount={1} filterCount={4} filterColumnsClassName="md:grid-cols-4" tableColumns={6} />;
   if (!allowed)
     return (
       <p role="alert" className="py-12 text-muted-foreground">

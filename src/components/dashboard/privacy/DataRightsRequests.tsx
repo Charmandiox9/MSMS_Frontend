@@ -172,7 +172,7 @@ export default function DataRightsRequests() {
     }
   };
 
-  if (activeRole === null) return <PageSkeleton label={t("loading")} />;
+  if (activeRole === null) return <PageSkeleton label={t("loading")} layout="cards" actionCount={0} />;
   const selectedView = activeView ?? (canManageQueue ? "queue" : "new");
   const availableViews: RequestView[] = canManageQueue
     ? ["queue", "new", "mine"]

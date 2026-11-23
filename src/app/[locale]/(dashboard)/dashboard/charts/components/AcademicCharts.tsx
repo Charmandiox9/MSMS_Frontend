@@ -225,7 +225,7 @@ export default function AcademicCharts() {
       ]
     : [];
 
-  if (!activeRole) return <PageSkeleton label={t("loading")} />;
+  if (!activeRole) return <PageSkeleton label={t("loading")} layout="analytics" actionCount={0} />;
   if (!allowed)
     return (
       <p role="alert" className="py-12 text-muted-foreground">

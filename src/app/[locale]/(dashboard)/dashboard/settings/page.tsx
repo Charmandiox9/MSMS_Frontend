@@ -41,7 +41,7 @@ export default function SettingsPage() {
     };
   }, [canManage, reload]);
 
-  if (activeRole === null) return <PageSkeleton />;
+  if (activeRole === null) return <PageSkeleton layout="settings" actionCount={1} />;
   if (!canManage)
     return (
       <p className="py-16 text-center text-sm text-muted-foreground">

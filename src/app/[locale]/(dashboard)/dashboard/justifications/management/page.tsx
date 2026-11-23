@@ -229,7 +229,7 @@ export default function JustificationsManagementPage() {
     Boolean(to);
 
   if (activeRole === null) {
-    return <PageSkeleton label={t("loading")} />;
+    return <PageSkeleton label={t("loading")} layout="justificationHistory" actionCount={0} />;
   }
 
   if (activeRole !== "SYSTEM_ADMIN" && activeRole !== "ACADEMIC_SECRETARY") {
@@ -344,7 +344,7 @@ export default function JustificationsManagementPage() {
       {loading ? (
         <div className="space-y-6">
           <AnalyticsSkeleton label={t("loading")} />
-          <TableSkeleton columns={5} label={t("loading")} />
+          <TableSkeleton columns={7} label={t("loading")} />
         </div>
       ) : filtered.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-border px-4 py-16 text-center text-sm text-muted-foreground">

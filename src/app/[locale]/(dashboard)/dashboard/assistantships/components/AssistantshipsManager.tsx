@@ -6,6 +6,7 @@ import {
   PageSkeleton,
   TableSkeleton,
 } from "@/components/ui/LoadingSkeletons";
+import { AssistantshipBudgetSkeleton } from "@/components/ui/DashboardPageSkeletonSections";
 import { ApolloClient, HttpLink, InMemoryCache } from "@apollo/client";
 import { ApolloProvider, useQuery } from "@apollo/client/react";
 import {
@@ -59,7 +60,7 @@ export default function AssistantshipsManager() {
   const { activeRole } = useActiveRole();
   const [client] = useState(createClient);
 
-  if (!activeRole) return <PageSkeleton label={t("loading")} />;
+  if (!activeRole) return <PageSkeleton label={t("loading")} layout="assistantships" actionCount={3} />;
   if (
     activeRole !== "TEACHING_SUPPORT_COORDINATOR" &&
     activeRole !== "SYSTEM_ADMIN" &&
@@ -223,6 +224,9 @@ export function AssistantshipsWorkspace({
         </div>
       )}
 
+      {budgetSemesterId && assistantshipBudget.loading && !assistantshipBudget.data?.assistantshipBudgetSummary ? (
+        <AssistantshipBudgetSkeleton label={t("loading")} />
+      ) : null}
       {budgetSemesterId && assistantshipBudget.data?.assistantshipBudgetSummary && (() => {
         const budget = assistantshipBudget.data.assistantshipBudgetSummary;
         const progress = Math.min(Math.max(budget.percentage, 0), 100);

@@ -24,7 +24,7 @@ export default function ProfilePage() {
     return () => { active = false; };
   }, []);
 
-  if (loading) return <PageSkeleton label={t('loading')} />;
+  if (loading) return <PageSkeleton label={t('loading')} layout="profile" actionCount={0} />;
 
   return (
     <div className="space-y-8">

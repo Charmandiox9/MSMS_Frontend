@@ -238,7 +238,7 @@ export default function UsersPage() {
     }
   };
 
-  if (activeRole === null) return <PageSkeleton label={t("loading")} />;
+  if (activeRole === null) return <PageSkeleton label={t("loading")} layout="table" actionCount={1} tableColumns={3} />;
   if (!isAdmin)
     return (
       <p className="py-16 text-center text-sm text-muted-foreground">

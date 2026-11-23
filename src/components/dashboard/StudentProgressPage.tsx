@@ -136,7 +136,7 @@ export default function StudentProgressPage({ studentId }: { studentId: string }
     }
   };
 
-  if (loading || !activeRole) return <PageSkeleton label={t("loading")} />;
+  if (loading || !activeRole) return <PageSkeleton label={t("loading")} layout="progress" actionCount={1} />;
   if (error || !progress) {
     return (
       <div role="alert" className="flex flex-wrap items-center gap-2 rounded-xl bg-danger-surface p-4 text-sm text-danger">
