@@ -127,7 +127,7 @@ export default function AssistantshipTariffsDialog({
       closeLabel={modalText("close")}
       footer={
         <Button
-          variant="secondary"
+          variant="tertiary"
           disabled={busy}
           data-modal-dismiss
           onClick={onClose}

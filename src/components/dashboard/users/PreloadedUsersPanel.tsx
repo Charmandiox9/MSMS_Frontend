@@ -270,7 +270,7 @@ export default function PreloadedUsersPanel({
         title={t("preloads.dialogTitle")}
         description={t("preloads.dialogDescription")}
         closeLabel={t("preloads.close")}
-        size="xl"
+        size="2xl"
         footer={
           <>
             <Button
@@ -278,7 +278,7 @@ export default function PreloadedUsersPanel({
               onClick={closePreloadDialog}
               data-modal-dismiss
               disabled={saving}
-              variant="secondary"
+              variant="tertiary"
             >
               {t("preloads.close")}
             </Button>

@@ -7,7 +7,7 @@ import Button from "@/components/ui/Button";
 import FormField from "@/components/ui/FormField";
 import { Input, Select } from "@/components/ui/FormControls";
 import FormModal from "@/components/ui/FormModal";
-import { FormSkeleton } from "@/components/ui/LoadingSkeletons";
+import ScheduleFieldsSkeleton from "./ScheduleFieldsSkeleton";
 import { apiFetch } from "@/lib/api";
 import type { CurrentCourseCatalog } from "@/types/academic";
 
@@ -150,7 +150,7 @@ export default function EditSubjectDialog({
       footer={
         <>
           <Button
-            variant="secondary"
+            variant="tertiary"
             disabled={saving}
             data-modal-dismiss
             onClick={onClose}
@@ -227,7 +227,7 @@ export default function EditSubjectDialog({
           </div>
         )}
         {!options ? (
-          !error && <FormSkeleton label={t("loading")} />
+          !error && <ScheduleFieldsSkeleton label={t("loading")} />
         ) : (
           <fieldset disabled={saving} className="space-y-3">
             <legend className="mb-3 text-sm font-bold">

@@ -88,6 +88,7 @@ export default function DepartmentDialog({
     <Dialog
       isOpen
       title={title}
+      size={deleting ? "md" : "lg"}
       closeLabel={t("close")}
       onClose={() => {
         if (!saving) onClose();
@@ -101,7 +102,7 @@ export default function DepartmentDialog({
             data-modal-dismiss
             disabled={saving}
             onClick={onClose}
-            variant="secondary"
+            variant="tertiary"
           >
             {t("cancel")}
           </Button>

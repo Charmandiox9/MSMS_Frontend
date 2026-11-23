@@ -113,7 +113,7 @@ export default function CurriculumImportDialog({
             data-modal-dismiss
             disabled={saving}
             onClick={onClose}
-            variant="secondary"
+            variant="tertiary"
           >
             {t("cancel")}
           </Button>

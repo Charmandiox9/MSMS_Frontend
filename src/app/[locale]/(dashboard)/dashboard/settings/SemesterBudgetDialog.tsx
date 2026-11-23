@@ -248,7 +248,7 @@ export default function SemesterBudgetDialog({
             onClick={onClose}
             data-modal-dismiss
             disabled={saving}
-            variant="secondary"
+            variant="tertiary"
           >
             {t("cancel")}
           </Button>

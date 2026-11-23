@@ -253,7 +253,7 @@ export default function CareerEditor({
             data-modal-dismiss
             disabled={saving}
             onClick={onClose}
-            variant="secondary"
+            variant="tertiary"
           >
             {t("cancel")}
           </Button>

@@ -105,7 +105,7 @@ export default function AcademicCsvImportDialog<TResult>({
             disabled={submitting}
             data-modal-dismiss
             onClick={onClose}
-            variant="secondary"
+            variant="tertiary"
           >
             {cancelLabel}
           </Button>

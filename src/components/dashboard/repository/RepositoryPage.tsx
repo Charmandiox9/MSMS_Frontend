@@ -20,13 +20,14 @@ import { apiFetch } from "@/lib/api";
 import { resolveApiBaseUrl } from "@/lib/runtime-config";
 import Modal from "@/components/ui/Modal";
 import PaginationControls from "@/components/ui/PaginationControls";
-import { PageSkeleton, TableSkeleton } from "@/components/ui/LoadingSkeletons";
+import { PageSkeleton } from "@/components/ui/LoadingSkeletons";
 import {
   PROJECT_STATUSES,
   type RepositoryKind,
   type RepositoryRecord,
 } from "@/types/academic-repository";
 import RepositoryEditor from "./RepositoryEditor";
+import RepositoryListSkeleton from "./RepositoryListSkeleton";
 import RepositoryDetails from "./RepositoryDetails";
 import AcademicExcelImport from "./AcademicExcelImport";
 import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
@@ -370,7 +371,7 @@ export default function RepositoryPage({ kind }: { kind: RepositoryKind }) {
           </button>
         </div>
       ) : loading ? (
-        <TableSkeleton label={t("loading")} />
+        <RepositoryListSkeleton label={t("loading")} />
       ) : rows.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center">
           <Icon className="mx-auto h-9 w-9 text-primary/60" />
@@ -432,16 +433,16 @@ export default function RepositoryPage({ kind }: { kind: RepositoryKind }) {
                     {t("participantCount", { count: row.participants.length })}
                   </p>
                 </div>
-                <div className="flex shrink-0 gap-2">
+                <div className="flex shrink-0 flex-wrap gap-2">
                   <Button
                     type="button"
                     disabled={busy}
-                    variant="secondary"
+                    variant="tertiary"
                     aria-label={t("viewRecord", { title: row.title })}
                     onClick={() => void open("details", row)}
                   >
-                    <Eye className="h-4 w-4" />
-                    <span className="sr-only lg:not-sr-only">{t("view")}</span>
+                    <Eye aria-hidden="true" />
+                    {t("view")}
                   </Button>
                   <Button
                     type="button"
@@ -450,20 +451,18 @@ export default function RepositoryPage({ kind }: { kind: RepositoryKind }) {
                     aria-label={t("editRecord", { title: row.title })}
                     onClick={() => void open("edit", row)}
                   >
-                    <Pencil className="h-4 w-4" />
-                    <span className="sr-only lg:not-sr-only">{t("edit")}</span>
+                    <Pencil aria-hidden="true" />
+                    {t("edit")}
                   </Button>
                   <Button
                     type="button"
                     disabled={busy}
-                    variant="secondary" className="text-danger"
+                    variant="danger"
                     aria-label={t("deleteRecord", { title: row.title })}
                     onClick={() => void open("delete", row)}
                   >
-                    <Trash2 className="h-4 w-4" />
-                    <span className="sr-only lg:not-sr-only">
-                      {t("delete")}
-                    </span>
+                    <Trash2 aria-hidden="true" />
+                    {t("delete")}
                   </Button>
                 </div>
               </li>

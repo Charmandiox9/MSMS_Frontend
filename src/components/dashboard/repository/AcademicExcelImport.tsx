@@ -403,7 +403,7 @@ export default function AcademicExcelImport({
             <div className="flex justify-end gap-3">
               <Button
                 type="button"
-                variant="secondary"
+                variant="tertiary"
                 disabled={busy}
                 data-modal-dismiss
                 onClick={() => setOpen(false)}

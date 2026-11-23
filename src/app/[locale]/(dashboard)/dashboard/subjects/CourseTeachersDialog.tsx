@@ -5,8 +5,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import Button from "@/components/ui/Button";
 import FormModal from "@/components/ui/FormModal";
-import { FormSkeleton } from "@/components/ui/LoadingSkeletons";
-import AcademicSelectionList from "@/components/dashboard/academic/AcademicSelectionList";
+import AcademicSelectionList, { AcademicSelectionListSkeleton } from "@/components/dashboard/academic/AcademicSelectionList";
 import { apiFetch } from "@/lib/api";
 import { fetchAllTeachers } from "@/lib/teachers";
 import type {
@@ -104,7 +103,7 @@ export default function CourseTeachersDialog({
       footer={
         <>
           <Button
-            variant="secondary"
+            variant="tertiary"
             disabled={saving}
             data-modal-dismiss
             onClick={onClose}
@@ -139,7 +138,7 @@ export default function CourseTeachersDialog({
           </div>
         )}
         {!data ? (
-          !error && <FormSkeleton label={t("loading")} />
+          !error && <AcademicSelectionListSkeleton label={t("loading")} />
         ) : (
           <>
             <p className="text-xs text-muted-foreground">

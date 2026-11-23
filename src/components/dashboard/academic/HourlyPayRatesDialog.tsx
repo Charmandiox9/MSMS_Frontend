@@ -108,7 +108,7 @@ export default function HourlyPayRatesDialog({
             disabled={saving}
             data-modal-dismiss
             onClick={onClose}
-            variant="secondary"
+            variant="tertiary"
           >
             {t("close")}
           </Button>

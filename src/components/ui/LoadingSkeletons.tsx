@@ -160,18 +160,20 @@ export function CardsSkeleton({
   );
 }
 
-export function FormSkeleton({ label }: { label?: string }) {
+export function FormFieldSkeleton({
+  labelWidthClassName = "w-24",
+  controlClassName = "h-11 w-full rounded-xl",
+  className = "",
+}: {
+  labelWidthClassName?: string;
+  controlClassName?: string;
+  className?: string;
+}) {
   return (
-    <SkeletonStatus label={label}>
-      <div className="grid gap-5 sm:grid-cols-2">
-        {Array.from({ length: 4 }, (_, index) => (
-          <div key={index} className="space-y-2">
-            <Skeleton className="h-3 w-24" />
-            <Skeleton className="h-11 w-full rounded-xl" />
-          </div>
-        ))}
-      </div>
-    </SkeletonStatus>
+    <div className={`min-w-0 space-y-2 ${className}`}>
+      <Skeleton className={`h-3 max-w-full ${labelWidthClassName}`} />
+      <Skeleton className={controlClassName} />
+    </div>
   );
 }
 

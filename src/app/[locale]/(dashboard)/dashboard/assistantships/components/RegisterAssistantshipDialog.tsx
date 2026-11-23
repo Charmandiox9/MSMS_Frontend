@@ -228,7 +228,7 @@ export default function RegisterAssistantshipDialog({
       closeOnEscape={!busy}
       closeOnBackdropClick={!busy}
       showCloseButton={!busy}
-      size="full"
+      size="2xl"
       title={t(initialRecord ? "form.editTitle" : "form.title")}
       description={t("form.description")}
       closeLabel={t("form.close")}

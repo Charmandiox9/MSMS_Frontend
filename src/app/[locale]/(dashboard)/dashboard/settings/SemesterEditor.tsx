@@ -71,6 +71,7 @@ export default function SemesterEditor({
       isOpen
       title={t(semester ? "edit" : "activationTitle")}
       description={semester ? undefined : t("activationHint")}
+      size="2xl"
       onClose={() => {
         if (!saving) onClose();
       }}
@@ -84,7 +85,7 @@ export default function SemesterEditor({
             data-modal-dismiss
             onClick={onClose}
             disabled={saving}
-            variant="secondary"
+            variant="tertiary"
           >
             {t("cancel")}
           </Button>

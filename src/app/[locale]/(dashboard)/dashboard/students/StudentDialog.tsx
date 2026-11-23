@@ -7,8 +7,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import FormModal from "@/components/ui/FormModal";
-import { FormSkeleton } from "@/components/ui/LoadingSkeletons";
-import AcademicSelectionList from "@/components/dashboard/academic/AcademicSelectionList";
+import AcademicSelectionList, { AcademicSelectionListSkeleton } from "@/components/dashboard/academic/AcademicSelectionList";
 import { apiFetch } from "@/lib/api";
 import type { Student } from "@/types/students";
 import type { CurrentCourseCatalog } from "@/types/academic";
@@ -191,7 +190,7 @@ export default function StudentDialog({
             disabled={saving}
             data-modal-dismiss
             onClick={onClose}
-            variant="secondary"
+            variant="tertiary"
           >
             {t("cancel")}
           </Button>
@@ -379,7 +378,7 @@ export default function StudentDialog({
           </p>
         )}
         {!catalog ? (
-          !error && <FormSkeleton label={t("loading")} />
+          !error && <AcademicSelectionListSkeleton label={t("loading")} />
         ) : (
           <fieldset disabled={saving} className="space-y-3">
             <legend className="text-sm font-bold">{t("courses")}</legend>

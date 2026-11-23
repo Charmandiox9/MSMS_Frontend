@@ -249,7 +249,7 @@ export default function StudentProgressPage({ studentId }: { studentId: string }
           footer={
             <>
               <Button
-                variant="secondary"
+                variant="tertiary"
                 disabled={saving}
                 data-modal-dismiss
                 onClick={() => setEditorOpen(false)}
