@@ -56,6 +56,10 @@ export default function CurriculumImportDialog({
     setCourses([]);
     setError(null);
     if (!file) return;
+    if (!file.name.toLocaleLowerCase().endsWith(".csv")) {
+      setError(t("csvOnly"));
+      return;
+    }
     try {
       const parsed = parseCurriculumCsv(await file.text());
       if (parsed.length === 0) throw new Error(t("importEmptyFile"));
@@ -166,6 +170,9 @@ export default function CurriculumImportDialog({
             />
           </label>
         </FileDropzone>
+        <p className="text-sm text-muted-foreground">
+          {t("csvAcceptedFormat")}
+        </p>
         <CurriculumImportPreview fileName={fileName} courses={courses} />
         <CurriculumImportStatus status={job?.status} />
         {error && (

@@ -7,7 +7,8 @@
   "FileDropzone": {
     "label": "File upload area",
     "dropInstruction": "Drop a file here or choose it with the file picker.",
-    "dropActive": "Release the file to select it."
+    "dropActive": "Release the file to select it.",
+    "acceptedCsv": "Accepted format: CSV file (.csv), up to {maxFileSize} MB. Use the template to preserve its columns and delimiter."
   },
   "Modal": {
     "close": "Close window"
@@ -530,6 +531,7 @@
     "importSuccess": "{count} schedule rows were imported successfully.",
     "search": "Search by NRC or subject…",
     "searchLabel": "Search subjects",
+    "filtersTitle": "Subject filters",
     "filterDay": "Filter by schedule day",
     "allDays": "All days",
     "subjectColumn": "Subject",
@@ -2226,8 +2228,9 @@
       "description": "Upload the 2025-2026 projects workbook. Review valid rows, errors, and duplicates before confirming.",
       "sourceFile": "Supported source file: {name}",
       "fileLabel": ".xlsx file",
+      "acceptedFile": "Accepted format: Excel workbook (.xlsx), up to 12 MiB.",
       "xlsxOnly": "Select an .xlsx file.",
-      "tooLarge": "The file exceeds the 12 MB limit.",
+      "tooLarge": "The file exceeds the 12 MiB limit.",
       "previewError": "Could not prepare the preview.",
       "importError": "Could not import the projects.",
       "queueSubmitting": "Sending the file to the queue…",
@@ -2619,6 +2622,8 @@
     "importTitle": "Import {name} curriculum",
     "importDescription": "Upload a UTF-8 CSV with the columns nombre_asignatura and semestre. Courses not yet in the catalog will be added.",
     "csvFile": "CSV file",
+    "csvAcceptedFormat": "Accepted format: UTF-8 CSV file (.csv) with the headers nombre_asignatura,semestre.",
+    "csvOnly": "Select a file with the .csv extension.",
     "importPreview": "{file} · {count} courses detected",
     "importMore": "and {count} more",
     "importEmptyFile": "The file contains no courses.",

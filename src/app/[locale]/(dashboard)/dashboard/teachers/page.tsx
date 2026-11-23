@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { toast } from "sonner";
+import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
 import { useActiveRole } from "@/context/ActiveRoleContext";
 import { PageSkeleton, TableSkeleton } from "@/components/ui/LoadingSkeletons";
@@ -23,10 +24,6 @@ import TeacherDialog from "@/components/dashboard/academic/TeacherDialog";
 import HourlyPayRatesDialog from "@/components/dashboard/academic/HourlyPayRatesDialog";
 import AcademicExcelImport from "@/components/dashboard/repository/AcademicExcelImport";
 import AcademicImportButton from "@/components/dashboard/academic/AcademicImportButton";
-import {
-  academicPrimaryActionClass,
-  academicSecondaryActionClass,
-} from "@/components/dashboard/academic/academicActionStyles";
 import AcademicCsvImportDialog from "@/components/dashboard/academic/AcademicCsvImportDialog";
 import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
 import AcademicDetailsDialog from "@/components/dashboard/academic/AcademicDetailsDialog";
@@ -185,7 +182,7 @@ export default function TeachersPage() {
       body: JSON.stringify({ csv }),
     });
 
-  if (activeRole === null) return <PageSkeleton label={t("loading")} />;
+  if (activeRole === null) return <PageSkeleton label={t("loading")} layout="table" actionCount={4} tableColumns={3} tableColumnsAtXl={4} />;
   if (!canRead)
     return (
       <div className="py-16 text-center text-sm text-muted-foreground">
@@ -201,16 +198,6 @@ export default function TeachersPage() {
         subtitle={t("subtitle")}
         actions={
           <>
-            {canManage && (
-              <button
-                type="button"
-                onClick={() => setEditingTeacher(null)}
-                className={academicPrimaryActionClass}
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                {t("create")}
-              </button>
-            )}
             {canManage && (
               <AcademicImportButton
                 label={t("import")}
@@ -229,13 +216,18 @@ export default function TeachersPage() {
               />
             )}
             {canManage && (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
                 onClick={() => setShowPayRates(true)}
-                className={academicSecondaryActionClass}
               >
                 {pay("ratesTitle")}
-              </button>
+              </Button>
+            )}
+            {canManage && (
+              <Button onClick={() => setEditingTeacher(null)}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                {t("create")}
+              </Button>
             )}
           </>
         }
@@ -304,7 +296,7 @@ export default function TeachersPage() {
         </p>
       </section>
       {loading ? (
-        <TableSkeleton columns={3} label={t("loading")} />
+        <TableSkeleton columns={3} xlColumns={4} label={t("loading")} />
       ) : teachers.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-border px-4 py-16 text-center text-sm text-muted-foreground">
           {search.trim() ? t("noMatches") : t("empty")}
@@ -371,28 +363,31 @@ export default function TeachersPage() {
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2 pl-11 md:pl-0 xl:flex-nowrap xl:justify-end">
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
                     onClick={() => setViewingTeacher(teacher)}
                     aria-label={t("viewTeacher", { name: teacher.name })}
-                    className={academicSecondaryActionClass}
                   >
-                    <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Eye className="size-4" aria-hidden="true" />
                     {t("viewDetails")}
-                  </button>
+                  </Button>
                   {canManage && (
                     <>
-                      <button
+                      <Button
                         type="button"
+                        variant="secondary"
+                        className="whitespace-normal"
                         onClick={() => setEditingTeacher(teacher)}
                         aria-label={t("editTeacher", { name: teacher.name })}
-                        className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-primary/30 px-3 py-2 text-sm font-semibold text-primary hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                       >
-                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Pencil className="size-4" aria-hidden="true" />
                         {t("editAndCourses")}
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
+                        variant={teacher.isActive === false ? "secondary" : "danger"}
+                        className="whitespace-normal"
                         onClick={() => setTeacherToToggle(teacher)}
                         aria-label={t(
                           teacher.isActive === false
@@ -400,15 +395,14 @@ export default function TeachersPage() {
                             : "deactivateTeacher",
                           { name: teacher.name },
                         )}
-                        className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border px-3 py-2 text-sm font-semibold text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                       >
-                        <Power className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Power className="size-4" aria-hidden="true" />
                         {t(
                           teacher.isActive === false
                             ? "activate"
                             : "deactivate",
                         )}
-                      </button>
+                      </Button>
                     </>
                   )}
                 </div>
@@ -576,26 +570,27 @@ export default function TeachersPage() {
           closeLabel={t("cancelStatus")}
           footer={
             <>
-              <button
+              <Button
                 type="button"
+                variant="tertiary"
                 disabled={changingStatus}
                 onClick={() => setTeacherToToggle(null)}
-                className={academicSecondaryActionClass}
               >
                 {t("cancelStatus")}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant={teacherToToggle.isActive === false ? "primary" : "danger"}
+                loading={changingStatus}
                 disabled={changingStatus}
                 onClick={() => void toggleTeacherStatus()}
-                className={academicPrimaryActionClass}
               >
                 {t(
                   teacherToToggle.isActive === false
                     ? "activate"
                     : "deactivate",
                 )}
-              </button>
+              </Button>
             </>
           }
         >

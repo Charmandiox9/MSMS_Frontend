@@ -359,12 +359,16 @@ export default function RegisterAssistantshipDialog({
               )}
             </FormField>
             <FormField id="register-tariff" label={t("form.tariff")} description={t("form.tariffBasis")}>
-              {(field) => (
+              {(field) => tariffs.loading ? (
+                <SkeletonStatus label={t("loading")}>
+                  <Skeleton className="h-11 w-full rounded-lg" />
+                </SkeletonStatus>
+              ) : (
                 <Select
                   {...field}
                   value={tariffId}
                   required
-                  disabled={tariffs.loading || !tariffs.data?.assistantshipTariffs.length}
+                  disabled={!tariffs.data?.assistantshipTariffs.length}
                   onChange={(event) => setTariffId(event.target.value)}
                 >
                   <option value="">{t("form.selectTariff")}</option>
@@ -376,11 +380,6 @@ export default function RegisterAssistantshipDialog({
                 </Select>
               )}
             </FormField>
-            {tariffs.loading && (
-              <SkeletonStatus label={t("loading")} className="sm:col-span-2">
-                <Skeleton className="h-11 w-full rounded-xl" />
-              </SkeletonStatus>
-            )}
             {tariffs.error && (
               <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
                 <p role="alert" className="text-sm text-danger">{t("tariffs.loadError")}</p>

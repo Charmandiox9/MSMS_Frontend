@@ -109,6 +109,10 @@ export default function CareerEditor({
     setCsvCourses([]);
     setError(null);
     if (!file) return;
+    if (!file.name.toLocaleLowerCase().endsWith(".csv")) {
+      setError(t("csvOnly"));
+      return;
+    }
     try {
       const parsed = parseCurriculumCsv(await file.text());
       if (parsed.length === 0) throw new Error(t("importEmptyFile"));

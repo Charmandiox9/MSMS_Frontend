@@ -15,7 +15,7 @@ import { Select } from "@/components/ui/FormControls";
 import PaginationControls from "@/components/ui/PaginationControls";
 import SearchField from "@/components/ui/SearchField";
 import { useActiveRole } from "@/context/ActiveRoleContext";
-import { PageSkeleton, TableSkeleton } from "@/components/ui/LoadingSkeletons";
+import { PageSkeleton } from "@/components/ui/LoadingSkeletons";
 import { apiFetch } from "@/lib/api";
 import { createCsv } from "@/lib/csv";
 import AcademicImportButton from "@/components/dashboard/academic/AcademicImportButton";
@@ -25,6 +25,7 @@ import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
 import EditSubjectDialog from "./EditSubjectDialog";
 import CourseTeachersDialog from "./CourseTeachersDialog";
 import ScheduleModal from "./ScheduleModal";
+import SubjectListSkeleton from "./SubjectListSkeleton";
 import { fetchSchedules, groupSubjects, SCHEDULE_DAYS, type ScheduleRow, type Subject } from "./subject-schedules";
 import { Link } from "@/i18n/routing";
 
@@ -125,7 +126,15 @@ export default function SubjectsPage() {
       body: JSON.stringify({ csv }),
     });
 
-  if (activeRole === null) return <PageSkeleton label={t("loading")} />;
+  if (activeRole === null) {
+    return (
+      <PageSkeleton
+        label={t("loading")}
+        layout="subjects"
+        actionCount={3}
+      />
+    );
+  }
   if (!canRead)
     return (
       <div className="py-16 text-center text-sm text-muted-foreground">
@@ -146,12 +155,6 @@ export default function SubjectsPage() {
         actions={
           <>
             {canManage && (
-              <Button onClick={() => setCreating(true)}>
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                {t("create")}
-              </Button>
-            )}
-            {canManage && (
               <AcademicImportButton
                 label={t("import")}
                 onClick={() => setCsvImportOpen(true)}
@@ -165,6 +168,12 @@ export default function SubjectsPage() {
               <CalendarDays className="h-4 w-4" aria-hidden="true" />
               {t("viewAllSchedule")}
             </Button>
+            {canManage && (
+              <Button onClick={() => setCreating(true)}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                {t("create")}
+              </Button>
+            )}
           </>
         }
       />
@@ -179,8 +188,11 @@ export default function SubjectsPage() {
       )}
 
       <section className="rounded-3xl border border-border bg-card p-4 shadow-sm md:p-5">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div className="min-w-0">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0 space-y-1">
+            <h2 className="text-sm font-semibold text-foreground">
+              {t("filtersTitle")}
+            </h2>
             {rows[0] && (
               <p className="text-xs font-medium text-muted-foreground">
                 {t("semester")}:{" "}
@@ -190,7 +202,7 @@ export default function SubjectsPage() {
               </p>
             )}
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:w-2/3">
             <SearchField
               label={t("searchLabel")}
               value={search}
@@ -224,7 +236,7 @@ export default function SubjectsPage() {
       </section>
 
       {loading ? (
-        <TableSkeleton columns={4} label={t("loading")} />
+        <SubjectListSkeleton label={t("loading")} />
       ) : subjects.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-border px-4 py-16 text-center text-sm text-muted-foreground">
           {rows.length === 0 ? t("empty") : t("noMatches")}
@@ -308,6 +320,9 @@ export default function SubjectsPage() {
                       >
                         {t("viewStudents")}
                       </Link>
+                      <Button variant="secondary" onClick={() => setSelectedNrc(subject.nrc)}>
+                        {t("viewSchedule")}
+                      </Button>
                       {canManage && (
                         <>
                           <Button variant="secondary" onClick={() => setEditing(subject)}>
@@ -318,9 +333,6 @@ export default function SubjectsPage() {
                           </Button>
                         </>
                       )}
-                      <Button variant="secondary" onClick={() => setSelectedNrc(subject.nrc)}>
-                        {t("viewSchedule")}
-                      </Button>
                     </div>
                   </li>
                 );

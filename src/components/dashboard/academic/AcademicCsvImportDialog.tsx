@@ -2,6 +2,7 @@
 
 import Button from "@/components/ui/Button";
 import { useState, type ReactNode } from "react";
+import { useFormatter, useTranslations } from "next-intl";
 import { Download } from "lucide-react";
 import FileDropzone from "@/components/ui/FileDropzone";
 import FormModal from "@/components/ui/FormModal";
@@ -62,6 +63,24 @@ export default function AcademicCsvImportDialog<TResult>({
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const formatText = useTranslations("FileDropzone");
+  const formatter = useFormatter();
+  const maxFileSizeMb = formatter.number(maxFileSizeBytes / 1_000_000, {
+    maximumFractionDigits: 1,
+  });
+
+  const selectFile = (selectedFile: File | undefined) => {
+    setFile(selectedFile ?? null);
+    if (selectedFile && !selectedFile.name.toLocaleLowerCase().endsWith(".csv")) {
+      setError(fileTypeError);
+      return;
+    }
+    if (selectedFile && selectedFile.size > maxFileSizeBytes) {
+      setError(fileSizeError);
+      return;
+    }
+    setError(null);
+  };
 
   const submit = async () => {
     if (!file || !canImport || submitting) return;
@@ -111,7 +130,7 @@ export default function AcademicCsvImportDialog<TResult>({
           </Button>
           <Button
             type="button"
-            disabled={!file || !canImport || submitting}
+            disabled={!file || !canImport || submitting || Boolean(error)}
             onClick={() => void submit()}
           >
             {submitting ? submittingLabel : submitLabel}
@@ -153,12 +172,12 @@ export default function AcademicCsvImportDialog<TResult>({
             {downloadLabel}
           </Button>
         </section>
+        <p className="text-sm text-muted-foreground">
+          {formatText("acceptedCsv", { maxFileSize: maxFileSizeMb })}
+        </p>
         <FileDropzone
           disabled={submitting || !canImport}
-          onFileDrop={(selectedFile) => {
-            setFile(selectedFile);
-            setError(null);
-          }}
+          onFileDrop={selectFile}
         >
           <label className="block text-sm font-semibold text-foreground">
             {fileLabel}
@@ -166,10 +185,7 @@ export default function AcademicCsvImportDialog<TResult>({
               type="file"
               accept=".csv,text/csv"
               disabled={submitting || !canImport}
-              onChange={(event) => {
-                setFile(event.target.files?.[0] ?? null);
-                setError(null);
-              }}
+              onChange={(event) => selectFile(event.target.files?.[0])}
               className="mt-2 block min-h-11 w-full rounded-xl border border-border bg-background p-2 text-sm text-foreground file:mr-3 file:min-h-8 file:rounded-lg file:border-0 file:bg-primary/10 file:px-3 file:py-1 file:font-semibold file:text-primary disabled:opacity-60"
             />
             {file && (

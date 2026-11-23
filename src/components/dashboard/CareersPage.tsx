@@ -3,12 +3,12 @@
 import Button from "@/components/ui/Button";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Plus, Pencil, BookOpen, GraduationCap, Upload } from "lucide-react";
+import { Plus, Pencil, BookOpen, GraduationCap, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useActiveRole } from "@/context/ActiveRoleContext";
 import { apiFetch } from "@/lib/api";
-import { PageSkeleton } from "@/components/ui/LoadingSkeletons";
 import { curriculumCohortYears, type Career, type CourseOption } from "@/types/careers";
+import CareerCatalogSkeleton from "./CareerCatalogSkeleton";
 import CurriculumViewer from "./CurriculumViewer";
 import CareerDeleteDialog from "./CareerDeleteDialog";
 import CareerEditor, { type EditorMode } from "./CareerEditor";
@@ -83,12 +83,14 @@ export default function CareersPage() {
     }
   };
 
-  if (!activeRole || loading) return <PageSkeleton label={t("loading")} />;
+  if (!activeRole || loading) {
+    return <CareerCatalogSkeleton label={t("loading")} canManage={canManage} />;
+  }
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
+      <header className="flex flex-wrap items-end gap-4">
+        <div className="min-w-0 flex-1">
           <h2 className="text-xl font-bold tracking-tight text-foreground">{t("sectionTitle")}</h2>
           <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
             {t("subtitle")}
@@ -97,7 +99,7 @@ export default function CareersPage() {
         {canManage && (
           <Button
             onClick={() => setEditor({ mode: "create", career: null })}
-            className="self-start sm:self-auto"
+            className="ms-auto"
           >
             <Plus aria-hidden="true" className="size-4" />
             {t("create")}
@@ -149,7 +151,7 @@ export default function CareersPage() {
                   </p>
                 </div>
                 {canManage && (
-                  <div className="flex gap-2">
+                  <div className="ms-auto flex flex-wrap justify-end gap-2">
                     <Button
                       onClick={() => setEditor({ mode: "edit", career })}
                       variant="secondary"
@@ -226,7 +228,7 @@ export default function CareersPage() {
                 })}
               </div>
               {canManage && (
-                <div className="mt-4 flex flex-wrap gap-2">
+                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
                   <Button
                     onClick={() => setEditor({ mode: "version", career })}
                     variant="secondary"
@@ -234,19 +236,20 @@ export default function CareersPage() {
                     {t("addVersion")}
                   </Button>
                   <Button
-                    onClick={() => setDeleting(career)}
-                    variant="tertiary"
-                    className="text-danger"
-                    aria-label={t("deleteTitle", { name: career.name })}
-                  >
-                    {t("delete")}
-                  </Button>
-                  <Button
                     onClick={() => setImportCareer(career)}
                     variant="secondary"
                   >
                     <Upload aria-hidden="true" className="size-4" />
                     {t("import")}
+                  </Button>
+                  <Button
+                    onClick={() => setDeleting(career)}
+                    variant="danger"
+                    className="ms-auto"
+                    aria-label={t("deleteTitle", { name: career.name })}
+                  >
+                    <Trash2 aria-hidden="true" />
+                    {t("delete")}
                   </Button>
                 </div>
               )}

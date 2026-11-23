@@ -53,7 +53,7 @@ export default function RegistrationAcademicFields({
       <legend className="text-base font-semibold text-foreground">
         {t("form.academicSection")}
       </legend>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <FormField id="register-semester" label={t("form.semester")}>
           {(field) => (
             <Select
@@ -94,27 +94,33 @@ export default function RegistrationAcademicFields({
           label={t(historical ? "form.historicalCourse" : "form.course")}
         >
           {(field) => (
-            <Select
-              {...field}
-              required
-              value={courseId}
-              disabled={loading || failed || (historical && !selection.careerId)}
-              onChange={(event) => courseChange(event.target.value)}
-            >
-              <option value="">{t("form.selectCourse")}</option>
-              {historical
-                ? selection.courses.map((course) => (
-                    <option key={course.id} value={course.id}>
-                      {course.name}
-                      {course.code ? ` · ${course.code}` : ""}
-                    </option>
-                  ))
-                : selection.assignments.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.courseName} · {t("nrc", { nrc: item.nrc })} · {item.teacherName}
-                    </option>
-                  ))}
-            </Select>
+            loading ? (
+              <SkeletonStatus label={t("loading")}>
+                <Skeleton className="h-11 w-full rounded-lg" />
+              </SkeletonStatus>
+            ) : (
+              <Select
+                {...field}
+                required
+                value={courseId}
+                disabled={failed || (historical && !selection.careerId)}
+                onChange={(event) => courseChange(event.target.value)}
+              >
+                <option value="">{t("form.selectCourse")}</option>
+                {historical
+                  ? selection.courses.map((course) => (
+                      <option key={course.id} value={course.id}>
+                        {course.name}
+                        {course.code ? ` · ${course.code}` : ""}
+                      </option>
+                    ))
+                  : selection.assignments.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.courseName} · {t("nrc", { nrc: item.nrc })} · {item.teacherName}
+                      </option>
+                    ))}
+              </Select>
+            )
           )}
         </FormField>
         {historical && (
@@ -125,11 +131,6 @@ export default function RegistrationAcademicFields({
           </FormField>
         )}
       </div>
-      {loading && (
-        <SkeletonStatus label={t("loading")}>
-          <Skeleton className="h-11 w-full rounded-xl" />
-        </SkeletonStatus>
-      )}
       {failed ? (
         <div className="flex flex-wrap items-center gap-2">
           <p role="alert" className="text-sm text-danger">{t("errors.load")}</p>

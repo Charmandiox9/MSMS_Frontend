@@ -14,7 +14,7 @@ import {
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import FormModal from "@/components/ui/FormModal";
-import { CardsSkeleton } from "@/components/ui/LoadingSkeletons";
+import PreloadedUsersSkeleton from "./PreloadedUsersSkeleton";
 
 export type UserRole = {
   id: string;
@@ -164,7 +164,7 @@ export default function PreloadedUsersPanel({
       className="space-y-4 rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6"
       aria-labelledby="preloaded-users-heading"
     >
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <header className="flex flex-wrap items-start gap-4">
         <div>
           <h2
             id="preloaded-users-heading"
@@ -176,18 +176,17 @@ export default function PreloadedUsersPanel({
             {t("preloads.description")}
           </p>
         </div>
-        <button
-          type="button"
+        <Button
+          className="ms-auto"
           onClick={() => {
             resetForm();
             setDialogOpen(true);
           }}
           disabled={roles.length === 0}
-          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <Plus className="h-4 w-4" />
+          <Plus className="h-4 w-4" aria-hidden="true" />
           {t("preloads.createButton")}
-        </button>
+        </Button>
       </header>
 
       {error && (
@@ -200,7 +199,7 @@ export default function PreloadedUsersPanel({
       )}
 
       {loading ? (
-        <CardsSkeleton count={2} label={t("preloads.loading")} />
+        <PreloadedUsersSkeleton label={t("preloads.loading")} />
       ) : error ? null : preloads.length === 0 ? (
         <div className="flex items-start gap-3 rounded-2xl border border-dashed border-border bg-muted/20 px-4 py-5">
           <Mail className="mt-0.5 h-4 w-4 shrink-0 text-primary" />

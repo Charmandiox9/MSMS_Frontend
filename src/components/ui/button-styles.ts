@@ -3,7 +3,7 @@ import { twMerge } from "tailwind-merge";
 const variants = {
   primary: "border-transparent bg-primary text-primary-foreground not-disabled:hover:opacity-90 not-disabled:active:opacity-80",
   secondary: "border-control bg-card text-foreground not-disabled:hover:bg-muted not-disabled:active:bg-selection",
-  tertiary: "border-transparent text-foreground not-disabled:hover:bg-muted not-disabled:active:bg-selection",
+  tertiary: "border-transparent text-primary not-disabled:hover:bg-muted not-disabled:active:bg-selection",
   danger: "border-transparent bg-danger text-destructive-foreground not-disabled:hover:opacity-90 not-disabled:active:opacity-80",
 } as const;
 

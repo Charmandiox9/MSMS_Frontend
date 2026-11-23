@@ -18,7 +18,10 @@ describe('DashboardPageHeader component', () => {
     expect(screen.getByText('Gestión de Datos')).toBeDefined();
     expect(screen.getByText('Descripción de la sección')).toBeDefined();
     expect(screen.getByTestId('status-badge')).toBeDefined();
-    expect(screen.getByRole('button', { name: 'Nuevo Registro' })).toBeDefined();
+    const action = screen.getByRole('button', { name: 'Nuevo Registro' });
+    expect(action).toBeDefined();
+    expect(action.parentElement?.className).toContain('ms-auto');
+    expect(action.parentElement?.className).toContain('justify-end');
   });
 
   it('renders correctly with only title', () => {

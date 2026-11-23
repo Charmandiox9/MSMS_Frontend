@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { PageSkeleton } from "@/components/ui/LoadingSkeletons";
+import Button from "@/components/ui/Button";
+import { SkeletonStatus } from "@/components/ui/LoadingSkeletons";
+import Skeleton from "@/components/ui/Skeleton";
 import { useActiveRole } from "@/context/ActiveRoleContext";
 import { apiFetch } from "@/lib/api";
 import DepartmentDialog, {
@@ -38,7 +40,7 @@ export default function DepartmentsPanel() {
 
   return (
     <section className="space-y-4" aria-labelledby="departments-heading">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      <header className="flex flex-wrap items-end gap-3">
         <div>
           <h2
             id="departments-heading"
@@ -49,33 +51,33 @@ export default function DepartmentsPanel() {
           <p className="mt-1 text-sm text-muted-foreground">{t("subtitle")}</p>
         </div>
         {canManage && (
-          <button
-            type="button"
+          <Button
             onClick={() => setAction({ type: "create" })}
-            className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="ms-auto"
           >
             <Plus aria-hidden="true" className="h-4 w-4" />
             {t("create")}
-          </button>
+          </Button>
         )}
       </header>
-      {result === null && <PageSkeleton label={t("loading")} />}
+      {result === null && (
+        <DepartmentListSkeleton label={t("loading")} showActions={canManage} />
+      )}
       {result === "error" && (
         <div
           role="alert"
           className="rounded-xl border border-destructive/30 p-4 text-sm text-destructive"
         >
           {t("loadError")}{" "}
-          <button
-            type="button"
-            className="min-h-12 underline"
+          <Button
+            variant="secondary"
             onClick={() => {
               setResult(null);
               reload();
             }}
           >
             {t("retry")}
-          </button>
+          </Button>
         </div>
       )}
       {Array.isArray(result) &&
@@ -115,23 +117,21 @@ export default function DepartmentsPanel() {
                   </p>
                 </div>
                 {canManage && (
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      className="min-h-12 rounded-lg border border-border px-3 text-sm font-semibold hover:bg-muted"
+                  <div className="ms-auto flex flex-wrap justify-end gap-2">
+                    <Button
+                      variant="secondary"
                       onClick={() => setAction({ type: "edit", department })}
                       aria-label={t("editTitle", { name: department.name })}
                     >
                       {t("edit")}
-                    </button>
-                    <button
-                      type="button"
-                      className="min-h-12 rounded-lg border border-destructive/30 px-3 text-sm font-semibold text-destructive hover:bg-destructive/10"
+                    </Button>
+                    <Button
+                      variant="danger"
                       onClick={() => setAction({ type: "delete", department })}
                       aria-label={t("deleteTitle", { name: department.name })}
                     >
                       {t("delete")}
-                    </button>
+                    </Button>
                   </div>
                 )}
               </li>
@@ -149,5 +149,41 @@ export default function DepartmentsPanel() {
         />
       )}
     </section>
+  );
+}
+
+function DepartmentListSkeleton({
+  label,
+  showActions,
+}: {
+  label: string;
+  showActions: boolean;
+}) {
+  return (
+    <SkeletonStatus label={label}>
+      <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+        {Array.from({ length: 4 }, (_, index) => (
+          <li
+            key={index}
+            className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 p-4 sm:p-5"
+          >
+            <div className="min-w-0 flex-1 basis-56 space-y-2">
+              <div className="flex items-center gap-2">
+                <Skeleton className="h-5 w-48 max-w-full" />
+                <Skeleton className="h-4 w-12" />
+              </div>
+              <Skeleton className="h-4 w-2/3 max-w-full" />
+              <Skeleton className="h-3 w-40 max-w-full" />
+            </div>
+            {showActions && (
+              <div className="ms-auto flex gap-2">
+                <Skeleton className="h-11 w-24 rounded-lg" />
+                <Skeleton className="h-11 w-24 rounded-lg" />
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </SkeletonStatus>
   );
 }

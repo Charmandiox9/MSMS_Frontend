@@ -266,6 +266,9 @@ export default function AcademicExcelImport({
             <p className="rounded-xl bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
               {t("sourceFile", { name: sourceFileName })}
             </p>
+            <p className="text-sm text-muted-foreground">
+              {t("acceptedFile")}
+            </p>
             <FileDropzone
               disabled={busy}
               onFileDrop={(file) => void chooseFile(file)}

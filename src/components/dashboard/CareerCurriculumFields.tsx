@@ -169,6 +169,9 @@ export default function CareerCurriculumFields({
                 />
               </label>
             </FileDropzone>
+            <p className="text-sm text-muted-foreground">
+              {t("csvAcceptedFormat")}
+            </p>
             <CurriculumImportPreview fileName={csvFileName} courses={csvCourses} />
           </div>
         ) : (

@@ -39,6 +39,7 @@ describe('detalles GraphQL de resultados académicos', () => {
       await screen.findByText(record.title);
       const viewButton = screen.getByRole('button', { name: 'Ver ' + record.title });
       expect(viewButton.textContent).toContain('Ver');
+      expect(viewButton.className).toContain('border-control');
       expect(screen.getByRole('button', { name: 'Editar ' + record.title }).textContent).toContain('Editar');
       expect(screen.getByRole('button', { name: 'Eliminar ' + record.title }).textContent).toContain('Eliminar');
       fireEvent.click(screen.getByRole('button', { name: `Ver ${record.title}` }));

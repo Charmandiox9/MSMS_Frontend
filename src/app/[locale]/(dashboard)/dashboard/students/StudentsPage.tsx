@@ -21,6 +21,7 @@ import { curriculumCohortYears, type CareerOption } from "@/types/careers";
 import type { PaginatedResponse } from "@/types/pagination";
 import type { CurrentCourseCatalog } from "@/types/academic";
 import { Link } from "@/i18n/routing";
+import Button from "@/components/ui/Button";
 import StudentDialog from "./StudentDialog";
 import ImportStudentsDialog from "./ImportStudentsDialog";
 import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
@@ -28,10 +29,7 @@ import AcademicDetailsDialog from "@/components/dashboard/academic/AcademicDetai
 import AcademicImportButton from "@/components/dashboard/academic/AcademicImportButton";
 import TitulationOutcomeBadge from "@/components/dashboard/titulation/TitulationOutcomeBadge";
 import StatusBadge from "@/components/ui/StatusBadge";
-import {
-  academicPrimaryActionClass,
-  academicSecondaryActionClass,
-} from "@/components/dashboard/academic/academicActionStyles";
+import { academicSecondaryActionClass } from "@/components/dashboard/academic/academicActionStyles";
 
 const studentListGridColumns =
   "md:grid-cols-[minmax(220px,1.4fr)_minmax(200px,1.1fr)_minmax(280px,1.4fr)]";
@@ -138,7 +136,7 @@ export default function StudentsPage({
     setLoading(true);
     setReload((value) => value + 1);
   };
-  if (!activeRole) return <PageSkeleton label={t("loading")} />;
+  if (!activeRole) return <PageSkeleton label={t("loading")} layout="table" actionCount={2} filterCount={6} filterColumnsClassName="xl:grid-cols-3" tableColumns={3} />;
   const cohortOptions = [
     ...new Set(
       careerOptions
@@ -172,18 +170,14 @@ export default function StudentsPage({
         actions={
           canManage ? (
             <>
-              <button
-                type="button"
-                onClick={() => setEditor(null)}
-                className={academicPrimaryActionClass}
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                {t("create")}
-              </button>
               <AcademicImportButton
                 label={t("import")}
                 onClick={() => setImportOpen(true)}
               />
+              <Button onClick={() => setEditor(null)}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                {t("create")}
+              </Button>
             </>
           ) : null
         }

@@ -7,7 +7,8 @@
   "FileDropzone": {
     "label": "Zona para cargar archivos",
     "dropInstruction": "Arrastra el archivo aquí o selecciónalo con el control.",
-    "dropActive": "Suelta el archivo para seleccionarlo."
+    "dropActive": "Suelta el archivo para seleccionarlo.",
+    "acceptedCsv": "Formato aceptado: archivo CSV (.csv), hasta {maxFileSize} MB. Usa la plantilla para conservar las columnas y el separador."
   },
   "Modal": {
     "close": "Cerrar ventana"
@@ -530,6 +531,7 @@
     "importSuccess": "Se importaron {count} horarios correctamente.",
     "search": "Buscar por NRC o asignatura…",
     "searchLabel": "Buscar asignaturas",
+    "filtersTitle": "Filtros de asignaturas",
     "filterDay": "Filtrar por día del horario",
     "allDays": "Todos los días",
     "subjectColumn": "Asignatura",
@@ -2306,8 +2308,9 @@
       "description": "Carga la planilla de proyectos 2025-2026. Revisa las filas válidas, errores y duplicados antes de confirmar.",
       "sourceFile": "Archivo fuente admitido: {name}",
       "fileLabel": "Archivo .xlsx",
+      "acceptedFile": "Formato aceptado: archivo Excel .xlsx, máximo 12 MiB.",
       "xlsxOnly": "Selecciona un archivo .xlsx.",
-      "tooLarge": "El archivo supera el límite de 12 MB.",
+      "tooLarge": "El archivo supera el límite de 12 MiB.",
       "previewError": "No se pudo preparar la vista previa.",
       "importError": "No se pudieron importar los proyectos.",
       "queueSubmitting": "Enviando el archivo a la cola…",
@@ -2619,6 +2622,8 @@
     "importTitle": "Importar malla de {name}",
     "importDescription": "Sube un CSV UTF-8 con las columnas nombre_asignatura y semestre. Las asignaturas que aún no existan se agregarán al catálogo.",
     "csvFile": "Archivo CSV",
+    "csvAcceptedFormat": "Formato aceptado: archivo CSV (.csv) en UTF-8 con encabezados nombre_asignatura,semestre.",
+    "csvOnly": "Selecciona un archivo con extensión .csv.",
     "importPreview": "{file} · {count} asignaturas detectadas",
     "importMore": "y {count} más",
     "importEmptyFile": "El archivo no contiene asignaturas.",

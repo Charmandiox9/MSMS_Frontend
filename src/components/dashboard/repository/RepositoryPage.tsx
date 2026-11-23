@@ -230,7 +230,7 @@ export default function RepositoryPage({ kind }: { kind: RepositoryKind }) {
       setBusy(false);
     }
   };
-  if (activeRole === null) return <PageSkeleton label={t("loading")} />;
+  if (activeRole === null) return <PageSkeleton label={t("loading")} layout="repository" actionCount={kind === "projects" ? 2 : 1} filterCount={kind === "projects" ? 5 : 3} />;
   if (!allowed)
     return (
       <p className="py-16 text-center text-sm text-muted-foreground">
@@ -247,13 +247,6 @@ export default function RepositoryPage({ kind }: { kind: RepositoryKind }) {
         badge={<Icon className="h-7 w-7 text-primary" aria-hidden="true" />}
         actions={
           <>
-          <Button
-            type="button"
-            onClick={() => setDialog({ mode: "create" })}
-          >
-            <Plus className="h-4 w-4" />
-            {t(`${kind}.create`)}
-          </Button>
           {kind === "projects" && (
             <AcademicExcelImport
               kind="projects"
@@ -261,6 +254,13 @@ export default function RepositoryPage({ kind }: { kind: RepositoryKind }) {
               onImported={refresh}
             />
           )}
+          <Button
+            type="button"
+            onClick={() => setDialog({ mode: "create" })}
+          >
+            <Plus className="h-4 w-4" />
+            {t(`${kind}.create`)}
+          </Button>
           </>
         }
       />

@@ -394,6 +394,7 @@ describe("assistantship management", { timeout: 15000 }, () => {
                 query: CAREER_COURSES,
                 variables: { careerId: "career" },
               },
+              delay: 100,
               result: {
                 data: {
                   assistantshipCareerCourses: [
@@ -417,14 +418,29 @@ describe("assistantship management", { timeout: 15000 }, () => {
         </MockedProvider>
       </NextIntlClientProvider>,
     );
+    const academicFields = screen.getByRole("group", {
+      name: "Semestre y asignatura",
+    });
+    const academicGrid = academicFields.querySelector(".grid");
+    expect(academicGrid?.className).toContain("sm:grid-cols-2");
+    expect(academicGrid?.className).not.toContain("xl:grid-cols-4");
     fireEvent.change(
       screen.getByLabelText("Buscar estudiante por nombre, RUT o correo"),
       {
         target: { value: "12345678-9" },
       },
     );
-    fireEvent.click(await screen.findByRole("button", { name: /Ana Pérez/ }));
-    await screen.findByRole("option", { name: /Biología marina · BIO101/ });
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Ana Pérez/ }, { timeout: 5000 }),
+    );
+    expect(academicFields.querySelector("#register-assignment")).toBeNull();
+    expect(academicFields.querySelector('[role="status"]')).not.toBeNull();
+    await screen.findByRole(
+      "option",
+      { name: /Biología marina · BIO101/ },
+      { timeout: 5000 },
+    );
+    expect(academicFields.querySelector("#register-assignment")).not.toBeNull();
     fireEvent.change(screen.getByLabelText("Asignatura de la carrera"), {
       target: { value: "course" },
     });
