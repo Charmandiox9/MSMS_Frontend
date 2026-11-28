@@ -164,7 +164,8 @@ export function AssistantshipsWorkspace({
         eyebrow={t("eyebrow")}
         title={t("title")}
         subtitle={t("subtitle")}
-        actions={readOnly ? undefined : (
+        actions={
+          readOnly ? undefined : (
           <>
             <Button variant="secondary" onClick={() => setApplicationsOpen(true)}>
               <ClipboardList aria-hidden="true" className="size-4" />
@@ -191,7 +192,8 @@ export function AssistantshipsWorkspace({
               {t("register")}
             </Button>
           </>
-        )}
+          )
+        }
       />
 
       {busy ? (

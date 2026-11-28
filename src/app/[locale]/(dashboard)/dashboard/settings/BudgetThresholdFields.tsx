@@ -99,8 +99,8 @@ export default function BudgetThresholdFields({
               onClick={() =>
                 onChange(thresholds.filter((_, itemIndex) => itemIndex !== index))
               }
-              variant="tertiary"
-              className="justify-self-start text-danger"
+              variant="danger"
+              className="justify-self-start"
             >
               {t("remove")}
             </Button>

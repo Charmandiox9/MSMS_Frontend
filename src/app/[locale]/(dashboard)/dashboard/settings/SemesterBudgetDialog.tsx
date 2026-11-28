@@ -3,23 +3,24 @@
 import Button from "@/components/ui/Button";
 import { Input } from "@/components/ui/FormControls";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import FormModal from "@/components/ui/FormModal";
 import Skeleton from "@/components/ui/Skeleton";
 import { SkeletonStatus } from "@/components/ui/LoadingSkeletons";
 import BudgetThresholdFields, { type BudgetThreshold, type BudgetRoleOption } from "./BudgetThresholdFields";
+import BudgetAllocationFields from "./BudgetAllocationFields";
+import {
+  BUDGET_CATEGORY_CODES,
+  BUDGET_CATEGORY_LABELS,
+  type BudgetAllocation,
+  type BudgetCategoryCode,
+} from "./budget-types";
 import { apiFetch } from "@/lib/api";
 
-type Allocation = {
-  code?: "HOURLY_TEACHERS" | "ASSISTANTSHIPS" | null;
-  name: string;
-  amountClp: number;
-};
 export type BudgetData = {
   totalAmountClp: number;
-  allocations: Allocation[];
+  allocations: BudgetAllocation[];
   thresholds: BudgetThreshold[];
   roleOptions: BudgetRoleOption[];
 };
@@ -49,18 +50,11 @@ function defaultBudget(data: BudgetData, t: ReturnType<typeof useTranslations>):
     ...data,
     allocations: data.allocations.length
       ? data.allocations
-      : [
-          {
-            code: "HOURLY_TEACHERS",
-            name: t("defaultTeacher"),
-            amountClp: 0,
-          },
-          {
-            code: "ASSISTANTSHIPS",
-            name: t("defaultAssistantship"),
-            amountClp: 0,
-          },
-        ],
+      : BUDGET_CATEGORY_CODES.map((code) => ({
+          code,
+          name: t(BUDGET_CATEGORY_LABELS[code]),
+          amountClp: 0,
+        })),
     thresholds: data.thresholds.length
       ? data.thresholds
       : [
@@ -121,7 +115,10 @@ export default function SemesterBudgetDialog({
     [locale],
   );
 
-  const updateAllocation = (index: number, changes: Partial<Allocation>) =>
+  const updateAllocation = (
+    index: number,
+    changes: Partial<BudgetAllocation>,
+  ) =>
     setBudget((current) =>
       current
         ? {
@@ -132,6 +129,43 @@ export default function SemesterBudgetDialog({
           }
         : current,
     );
+
+  const addAllocation = (code: BudgetCategoryCode | null) => {
+    setError("");
+    setBudget((current) => {
+      if (
+        !current ||
+        (code && current.allocations.some((allocation) => allocation.code === code))
+      ) {
+        return current;
+      }
+      return {
+        ...current,
+        allocations: [
+          ...current.allocations,
+          {
+            code,
+            name: code ? t(BUDGET_CATEGORY_LABELS[code]) : "",
+            amountClp: 0,
+          },
+        ],
+      };
+    });
+  };
+
+  const removeAllocation = (index: number) => {
+    setError("");
+    setBudget((current) =>
+      current
+        ? {
+            ...current,
+            allocations: current.allocations.filter(
+              (_, itemIndex) => itemIndex !== index,
+            ),
+          }
+        : current,
+    );
+  };
 
   const save = async () => {
     if (!budget || saving) return;
@@ -274,17 +308,17 @@ export default function SemesterBudgetDialog({
       ) : error && !budget ? (
         <div role="alert" className="space-y-3 text-sm text-danger">
           <p>{error}</p>
-          <button
+          <Button
             type="button"
+            variant="secondary"
             onClick={() => {
               setLoading(true);
               setError("");
               setLoadAttempt((attempt) => attempt + 1);
             }}
-            className="min-h-11 rounded-xl border border-border px-4 font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
             {t("retry")}
-          </button>
+          </Button>
         </div>
       ) : budget ? (
         <form
@@ -343,81 +377,24 @@ export default function SemesterBudgetDialog({
                 })}
               </p>
             </header>
-            {budget.allocations.map((item, index) => (
-              <div
-                key={`${item.code ?? "custom"}-${index}`}
-                className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(10rem,0.7fr)_auto] sm:items-end"
-              >
-                <label
-                  htmlFor={`budget-category-${index}`}
-                  className="text-sm font-semibold text-foreground"
-                >
-                  {t("category")}
-                  <Input
-                    id={`budget-category-${index}`} className="mt-2"
-                    maxLength={80}
-                    value={item.name}
-                    onChange={(event) => {
-                      setError("");
-                      updateAllocation(index, { name: event.target.value });
-                    }}
-                  />
-                </label>
-                <label
-                  htmlFor={`budget-amount-${index}`}
-                  className="text-sm font-semibold text-foreground"
-                >
-                  {t("amount")}
-                  <Input
-                    id={`budget-amount-${index}`} className="mt-2"
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    value={formatClp(Number(item.amountClp) || 0, locale)}
-                    onChange={(event) => {
-                      setError("");
-                      updateAllocation(index, {
-                        amountClp: Math.min(
-                          parseClp(event.target.value),
-                          MAX_CLP,
-                        ),
-                      });
-                    }}
-                  />
-                </label>
-                <button
-                  type="button"
-                  aria-label={t("removeCategory")}
-                  onClick={() =>
-                    setBudget({
-                      ...budget,
-                      allocations: budget.allocations.filter(
-                        (_, itemIndex) => itemIndex !== index,
-                      ),
-                    })
-                  }
-                  className="mt-1 inline-flex min-h-11 min-w-11 items-center justify-center justify-self-start rounded-xl text-danger hover:bg-danger-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:justify-self-end"
-                >
-                  <Trash2 size={18} aria-hidden="true" />
-                </button>
-              </div>
-            ))}
-            <button
-              type="button"
-              onClick={() =>
-                setBudget({
-                  ...budget,
-                  allocations: [
-                    ...budget.allocations,
-                    { name: "", amountClp: 0 },
-                  ],
-                })
-              }
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-primary hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-            >
-              <Plus size={16} aria-hidden="true" />
-              {t("addCategory")}
-            </button>
+            <BudgetAllocationFields
+              allocations={budget.allocations}
+              formatAmount={(value) => formatClp(value, locale)}
+              onUpdate={(index, changes) => {
+                setError("");
+                updateAllocation(
+                  index,
+                  changes.amountClp === undefined
+                    ? changes
+                    : {
+                        ...changes,
+                        amountClp: Math.min(changes.amountClp, MAX_CLP),
+                      },
+                );
+              }}
+              onRemove={removeAllocation}
+              onAdd={addAllocation}
+            />
           </section>
 
           <BudgetThresholdFields
