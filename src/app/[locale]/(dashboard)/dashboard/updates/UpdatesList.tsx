@@ -4,6 +4,10 @@ import { useDeferredValue, useState } from "react";
 import { useQuery } from "@apollo/client/react";
 import { ArrowUpRight, BookOpen, FileText, Video } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import Button from "@/components/ui/Button";
+import { Input, Select } from "@/components/ui/FormControls";
+import { SkeletonStatus } from "@/components/ui/BasicSkeletons";
+import Skeleton from "@/components/ui/Skeleton";
 import PaginationControls from "@/components/ui/PaginationControls";
 import { Link } from "@/i18n/routing";
 import { createApiGraphqlClient } from "@/lib/graphql-client";
@@ -11,11 +15,9 @@ import { useActiveRole } from "@/context/ActiveRoleContext";
 import { EditorialDate } from "@/features/editorial/EditorialContent";
 import { FEATURED, PUBLICATIONS } from "@/features/editorial/graphql";
 import {
-  buttonClass,
   editorialFormats,
   editorialText,
   editorialTopics,
-  fieldClass,
   publicationHref,
   roleHeaders,
 } from "@/features/editorial/presentation";
@@ -122,11 +124,13 @@ function RoleUpdatesList({
   const [page, setPage] = useState(1);
   const query = useDeferredValue(search.trim());
   const showFeatured = kind === "NEWS" && !query && !topic && page === 1;
+  const waitingForRole = role === null;
   const context = { headers: roleHeaders(role) };
   const { data, loading, error, refetch } = useQuery(PUBLICATIONS, {
     client,
     context,
     fetchPolicy: "no-cache",
+    skip: waitingForRole,
     variables: {
       filters: {
         kind,
@@ -138,26 +142,33 @@ function RoleUpdatesList({
       },
     },
   });
-  const { data: featuredData } = useQuery(FEATURED, {
+  const {
+    data: featuredData,
+    loading: featuredLoading,
+  } = useQuery(FEATURED, {
     client,
     context,
     fetchPolicy: "no-cache",
-    skip: !showFeatured,
+    skip: !showFeatured || waitingForRole,
   });
   const featured = showFeatured
     ? featuredData?.editorialFeaturedPublication
     : null;
   const result = data?.editorialPublications;
   return (
-    <section className="space-y-4" aria-busy={loading}>
-      {featured && <PublicationCard item={featured} featured />}
+    <section className="space-y-4" aria-busy={loading || waitingForRole}>
+      {featured ? (
+        <PublicationCard item={featured} featured />
+      ) : showFeatured && featuredLoading ? (
+        <PublicationCardSkeleton featured label={t("loading")} />
+      ) : null}
       <h2 className="text-xl font-bold">
         {t(kind === "NEWS" ? "history" : "guides")}
       </h2>
       <div className="grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-[2fr_1fr_1fr]">
         <label className="space-y-1 text-sm font-medium">
           <span>{t("search")}</span>
-          <input
+          <Input
             type="search"
             maxLength={100}
             value={search}
@@ -165,12 +176,11 @@ function RoleUpdatesList({
               setSearch(event.target.value);
               setPage(1);
             }}
-            className={fieldClass}
           />
         </label>
         <label className="space-y-1 text-sm font-medium">
           <span>{t("module")}</span>
-          <select
+          <Select
             value={topic ?? ""}
             onChange={(event) => {
               setTopic(
@@ -178,7 +188,6 @@ function RoleUpdatesList({
               );
               setPage(1);
             }}
-            className={fieldClass}
           >
             <option value="">{t("allModules")}</option>
             {editorialTopics.map((option) => (
@@ -186,12 +195,12 @@ function RoleUpdatesList({
                 {t(`topic.${option}`)}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         {kind === "GUIDE" && (
           <label className="space-y-1 text-sm font-medium">
             <span>{t("formatLabel")}</span>
-            <select
+            <Select
               value={format ?? ""}
               onChange={(event) => {
                 setFormat(
@@ -201,7 +210,6 @@ function RoleUpdatesList({
                 );
                 setPage(1);
               }}
-              className={fieldClass}
             >
               <option value="">{t("allFormats")}</option>
               {editorialFormats.map((option) => (
@@ -209,30 +217,24 @@ function RoleUpdatesList({
                   {t(`format.${option}`)}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
       </div>
-      {loading ? (
-        <p
-          role="status"
-          className="rounded-xl border border-border bg-card p-5 text-muted-foreground"
-        >
-          {t("loading")}
-        </p>
+      {loading || waitingForRole ? (
+        <PublicationCardsSkeleton kind={kind} label={t("loading")} />
       ) : error ? (
         <div
           role="alert"
           className="space-y-3 rounded-xl border border-border bg-card p-5"
         >
           <p>{t("loadError")}</p>
-          <button
-            type="button"
-            className={buttonClass}
+          <Button
+            variant="secondary"
             onClick={() => void refetch().catch(() => undefined)}
           >
             {t("retry")}
-          </button>
+          </Button>
         </div>
       ) : result?.items.length ? (
         <>
@@ -264,4 +266,52 @@ function RoleUpdatesList({
       )}
     </section>
   );
+}
+
+function PublicationCardsSkeleton({
+  kind,
+  label,
+}: {
+  kind: EditorialKind;
+  label: string;
+}) {
+  return (
+    <SkeletonStatus label={label}>
+      <div className="grid gap-3 md:grid-cols-2">
+        {Array.from({ length: 6 }, (_, index) => (
+          <PublicationCardSkeleton key={index} kind={kind} />
+        ))}
+      </div>
+    </SkeletonStatus>
+  );
+}
+
+function PublicationCardSkeleton({
+  kind = "NEWS",
+  featured = false,
+  label,
+}: {
+  kind?: EditorialKind;
+  featured?: boolean;
+  label?: string;
+}) {
+  const card = (
+    <article
+      aria-hidden="true"
+      className={`min-w-0 space-y-4 rounded-xl border p-5 ${featured ? "border-secondary/35 bg-secondary/8" : "border-border bg-card"}`}
+    >
+      <div className="flex gap-3">
+        <Skeleton className="h-3 w-24" />
+        <Skeleton className="h-3 w-20" />
+      </div>
+      <Skeleton className="h-6 w-4/5 max-w-full" />
+      <div className="space-y-2">
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-2/3 max-w-full" />
+      </div>
+      {kind === "GUIDE" && <Skeleton className="h-4 w-36 max-w-full" />}
+    </article>
+  );
+
+  return label ? <SkeletonStatus label={label}>{card}</SkeletonStatus> : card;
 }

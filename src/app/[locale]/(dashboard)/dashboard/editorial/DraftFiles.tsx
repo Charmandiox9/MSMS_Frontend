@@ -3,16 +3,15 @@
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import Button from "@/components/ui/Button";
+import { Input, Select } from "@/components/ui/FormControls";
+import Modal from "@/components/ui/Modal";
 import {
   reserveEditorialFile,
   transferEditorialFile,
   type Reservation,
 } from "@/features/editorial/files";
-import {
-  buttonClass,
-  fieldClass,
-  fileTypes,
-} from "@/features/editorial/presentation";
+import { fileTypes } from "@/features/editorial/presentation";
 import type {
   EditorialFileKind,
   EditorialFileView,
@@ -45,6 +44,8 @@ export default function DraftFiles({
   const [replacing, setReplacing] = useState<EditorialFileView>();
   const [progress, setProgress] = useState<number>();
   const [failed, setFailed] = useState(false);
+  const [pendingRemoval, setPendingRemoval] =
+    useState<EditorialFileView | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const videos = files.filter((file) => file.kind === "VIDEO");
   const selectedVideo = videos.find((video) => video.id === videoId);
@@ -129,9 +130,9 @@ export default function DraftFiles({
                 {t(`language.${file.language}`)}
               </p>
               <div className="flex gap-2">
-                <button
+                <Button
+                  variant="secondary"
                   type="button"
-                  className={buttonClass}
                   disabled={busy}
                   aria-label={t("admin.replaceNamed", { name: file.fileName })}
                   onClick={() => {
@@ -144,16 +145,16 @@ export default function DraftFiles({
                   }}
                 >
                   {t("admin.replace")}
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="danger"
                   type="button"
-                  className={buttonClass}
                   disabled={busy}
                   aria-label={t("admin.removeNamed", { name: file.fileName })}
-                  onClick={() => remove(file)}
+                  onClick={() => setPendingRemoval(file)}
                 >
                   {t("admin.remove")}
-                </button>
+                </Button>
               </div>
             </li>
           ))}
@@ -163,9 +164,9 @@ export default function DraftFiles({
         <p className="text-sm">
           {t("admin.replacing", { name: replacing.fileName })}{" "}
           {replacing.kind === "VIDEO" && t("admin.replaceVideoHint")}{" "}
-          <button
+          <Button
+            variant="tertiary"
             type="button"
-            className={buttonClass}
             disabled={busy}
             onClick={() => {
               setReplacing(undefined);
@@ -173,14 +174,13 @@ export default function DraftFiles({
             }}
           >
             {t("admin.cancel")}
-          </button>
+          </Button>
         </p>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="space-y-1 text-sm font-medium">
           <span>{t("admin.fileKind")}</span>
-          <select
-            className={fieldClass}
+          <Select
             value={kind}
             disabled={busy || !!replacing}
             onChange={(event) => {
@@ -195,14 +195,13 @@ export default function DraftFiles({
                 {t(`file.${option}`)}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className="space-y-1 text-sm font-medium">
           <span>{t("admin.fileLanguage")}</span>
-          <select
+          <Select
             disabled={busy}
             value={language}
-            className={fieldClass}
             onChange={(event) => {
               setLanguage(event.target.value === "EN" ? "EN" : "ES");
               setReservation(undefined);
@@ -210,15 +209,14 @@ export default function DraftFiles({
           >
             <option value="ES">{t("language.ES")}</option>
             <option value="EN">{t("language.EN")}</option>
-          </select>
+          </Select>
         </label>
         {kind === "CAPTIONS" && (
           <label className="space-y-1 text-sm font-medium sm:col-span-2">
             <span>{t("admin.captionVideo")}</span>
-            <select
+            <Select
               value={selectedVideo?.id ?? ""}
               disabled={busy}
-              className={fieldClass}
               onChange={(event) => {
                 setVideoId(event.target.value);
                 setReservation(undefined);
@@ -230,15 +228,14 @@ export default function DraftFiles({
                   {video.fileName}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
         <label className="space-y-1 text-sm font-medium sm:col-span-2">
           <span>{t("admin.chooseFile")}</span>
-          <input
+          <Input
             ref={fileInput}
             type="file"
-            className={fieldClass}
             disabled={busy}
             accept={fileTypes[kind].accept}
             onChange={(event) => {
@@ -260,9 +257,9 @@ export default function DraftFiles({
           aria-label={t("admin.uploading")}
         />
       )}
-      <button
+      <Button
         type="button"
-        className={buttonClass}
+        loading={busy}
         disabled={
           busy ||
           !upload ||
@@ -272,10 +269,41 @@ export default function DraftFiles({
         onClick={() => void send()}
       >
         {t(failed ? "retry" : "admin.upload")}
-      </button>
+      </Button>
       {files.length >= 24 && !replacing && (
         <p className="text-xs text-muted-foreground">{t("admin.fileLimit")}</p>
       )}
+      <Modal
+        isOpen={pendingRemoval !== null}
+        onClose={() => setPendingRemoval(null)}
+        size="sm"
+        closeLabel={t("admin.cancel")}
+        title={t("admin.confirmRemoveTitle")}
+        description={t("admin.confirmRemoveDescription", {
+          name: pendingRemoval?.fileName ?? "",
+        })}
+        footer={
+          <>
+            <Button
+              variant="tertiary"
+              onClick={() => setPendingRemoval(null)}
+            >
+              {t("admin.cancel")}
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                if (pendingRemoval) remove(pendingRemoval);
+                setPendingRemoval(null);
+              }}
+            >
+              {t("admin.remove")}
+            </Button>
+          </>
+        }
+      >
+        {null}
+      </Modal>
     </section>
   );
 }

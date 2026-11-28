@@ -5,6 +5,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { Download, Play, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "@/i18n/routing";
+import Button from "@/components/ui/Button";
 import { useActiveRole } from "@/context/ActiveRoleContext";
 import { DASHBOARD_SECTIONS, isRouteAllowed } from "@/config/navigation";
 import type {
@@ -14,7 +15,6 @@ import type {
 } from "./schema-types";
 import { editorialFileUrl } from "./files";
 import {
-  buttonClass,
   editorialDestinations,
   editorialText,
   linkClass,
@@ -170,15 +170,15 @@ function EditorialVideo({
               {t("media.error")}
             </p>
           )}
-          <button
+          <Button
             type="button"
-            disabled={busy}
+            variant="secondary"
+            loading={busy}
             onClick={() => void load()}
-            className={buttonClass}
           >
-            <Play size={16} aria-hidden="true" />
+            {!busy && <Play aria-hidden="true" />}
             {t(busy ? "media.loading" : failed ? "retry" : "media.open")}
-          </button>
+          </Button>
         </>
       )}
     </div>
@@ -221,20 +221,21 @@ function EditorialPdf({
     }
   }
   return (
-    <button
+    <Button
       type="button"
-      disabled={busy}
+      variant="secondary"
+      loading={busy}
       onClick={() => void download()}
-      className={`${buttonClass} max-w-full text-start`}
+      className="text-start"
     >
-      <Download size={16} className="shrink-0" aria-hidden="true" />
+      {!busy && <Download aria-hidden="true" />}
       <span className="break-all">
         {t("media.pdf", {
           name: file.fileName,
           language: t(`language.${file.language}`),
         })}
       </span>
-    </button>
+    </Button>
   );
 }
 

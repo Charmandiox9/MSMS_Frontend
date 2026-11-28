@@ -440,6 +440,8 @@
       "replaceNamed": "Reemplazar {name}",
       "remove": "Quitar",
       "removeNamed": "Quitar {name}",
+      "confirmRemoveTitle": "Quitar archivo del borrador",
+      "confirmRemoveDescription": "Se quitará {name} de esta versión cuando guardes el borrador. ¿Quieres continuar?",
       "replacing": "Reemplazando {name}.",
       "replaceVideoHint": "Si tienes subtítulos para la nueva cápsula, puedes agregarlos después de reemplazar el video.",
       "cancel": "Cancelar"
@@ -853,7 +855,8 @@
       "unassigned": "Sin categoría vinculada",
       "estimated": "Compromiso estimado de contratos PH",
       "loading": "Cargando presupuesto…",
-      "error": "No se pudo cargar el presupuesto de profesores por hora."
+      "error": "No se pudo cargar el presupuesto de profesores por hora.",
+      "retry": "Reintentar"
     },
     "subtitle": "Relaciona cada profesor con su correo institucional y los NRC que imparte en el semestre activo.",
     "loading": "Cargando profesores…",
@@ -925,6 +928,7 @@
     "updated": "Se actualizó el semestre {name}.",
     "title": "Semestres y presupuesto",
     "subtitle": "Consulta el período académico vigente y administra su presupuesto.",
+    "loading": "Cargando semestres y presupuesto…",
     "activeTitle": "Semestre activo",
     "noActive": "No hay un semestre activo.",
     "period": "{start} al {end}",

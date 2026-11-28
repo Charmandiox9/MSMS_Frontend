@@ -1,4 +1,6 @@
 import { getTranslations } from "next-intl/server";
+import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
+import { buttonStyles } from "@/components/ui/button-styles";
 import { Link } from "@/i18n/routing";
 import { editorialTopics } from "@/features/editorial/presentation";
 import UpdatesList from "./UpdatesList";
@@ -14,34 +16,21 @@ export default async function UpdatesPage({
   ]);
   const kind = params.tab === "guides" ? "GUIDE" : "NEWS";
   const topic = editorialTopics.find((value) => value === params.topic);
-  const tabClass =
-    "rounded-lg px-4 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
-
   return (
     <div className="space-y-6">
-      <header className="rounded-2xl border border-border bg-card px-5 py-6 shadow-sm sm:px-8">
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-          {t("title")}
-        </h1>
-        <p className="mt-2 max-w-2xl text-muted-foreground">
-          {t("description")}
-        </p>
-      </header>
-      <nav
-        aria-label={t("title")}
-        className="flex w-fit flex-wrap gap-1 rounded-xl border border-border bg-muted/40 p-1"
-      >
+      <DashboardPageHeader title={t("title")} subtitle={t("description")} />
+      <nav aria-label={t("title")} className="flex flex-wrap gap-2">
         <Link
           href="/dashboard/updates"
           aria-current={kind === "NEWS" ? "page" : undefined}
-          className={`${tabClass} ${kind === "NEWS" ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+          className={buttonStyles(kind === "NEWS" ? "primary" : "secondary")}
         >
           {t("news")}
         </Link>
         <Link
           href="/dashboard/updates?tab=guides"
           aria-current={kind === "GUIDE" ? "page" : undefined}
-          className={`${tabClass} ${kind === "GUIDE" ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+          className={buttonStyles(kind === "GUIDE" ? "primary" : "secondary")}
         >
           {t("guides")}
         </Link>

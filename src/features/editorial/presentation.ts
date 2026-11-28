@@ -5,6 +5,8 @@ import type {
   EditorialTopic,
   EditorialRevisionView,
 } from "./schema-types";
+import { controlClass } from "@/components/ui/FormControls";
+import { buttonStyles } from "@/components/ui/button-styles";
 
 export const editorialTopics: EditorialTopic[] = [
   "PLATFORM",
@@ -49,11 +51,10 @@ export const fileTypes: Record<
   CAPTIONS: { accept: ".vtt,text/vtt", maxBytes: 256 * 1024 },
 };
 
-export const fieldClass =
-  "w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
-export const buttonClass =
-  "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-50";
-export const primaryClass = `${buttonClass} border-primary bg-primary text-primary-foreground hover:bg-primary/90`;
+export const fieldClass = controlClass;
+export const buttonClass = buttonStyles("secondary");
+export const primaryClass = buttonStyles("primary");
+export const dangerClass = buttonStyles("danger");
 export const linkClass =
   "font-semibold text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
 

@@ -2,6 +2,8 @@
 
 import { useId } from "react";
 import { useTranslations } from "next-intl";
+import { SkeletonStatus } from "@/components/ui/BasicSkeletons";
+import Skeleton from "@/components/ui/Skeleton";
 import type { EditorialRoleOption } from "@/features/editorial/schema-types";
 
 export default function AudienceFields({
@@ -56,9 +58,16 @@ export default function AudienceFields({
       {restricted && (
         <>
           {loading && (
-            <p role="status" className="text-sm text-muted-foreground">
-              {t("loading")}
-            </p>
+            <SkeletonStatus label={t("loading")}>
+              <div className="grid gap-x-4 sm:grid-cols-2">
+                {[0, 1, 2, 3].map((option) => (
+                  <div key={option} className="flex min-h-12 items-center gap-2">
+                    <Skeleton className="size-5 shrink-0 rounded" />
+                    <Skeleton className="h-4 w-36 max-w-full" />
+                  </div>
+                ))}
+              </div>
+            </SkeletonStatus>
           )}
           {failed && (
             <p role="alert" className="text-sm text-muted-foreground">

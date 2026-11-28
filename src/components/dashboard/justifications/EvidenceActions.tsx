@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Download, ExternalLink, Loader2 } from "lucide-react";
+import { Download, ExternalLink } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import Button from "@/components/ui/Button";
 import { apiFetch } from "@/lib/api";
 
 type Mode = "preview" | "download";
@@ -64,36 +65,28 @@ export default function EvidenceActions({
   return (
     <div className="flex flex-wrap gap-2">
       {canPreview && (
-        <button
+        <Button
           type="button"
+          variant="secondary"
           disabled={Boolean(pending)}
-          aria-busy={pending === "preview"}
+          loading={pending === "preview"}
           onClick={() => void accessEvidence("preview")}
-          className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-sm font-semibold text-primary transition hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60"
         >
-          {pending === "preview" ? (
-            <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-          ) : (
-            <ExternalLink aria-hidden="true" className="size-4" />
-          )}
+          <ExternalLink aria-hidden="true" />
           {t("detail.previewEvidence")}
           <span className="sr-only">{t("detail.opensNewTab")}</span>
-        </button>
+        </Button>
       )}
-      <button
+      <Button
         type="button"
+        variant="secondary"
         disabled={Boolean(pending)}
-        aria-busy={pending === "download"}
+        loading={pending === "download"}
         onClick={() => void accessEvidence("download")}
-        className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border bg-background px-3 py-2 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60"
       >
-        {pending === "download" ? (
-          <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-        ) : (
-          <Download aria-hidden="true" className="size-4" />
-        )}
+        <Download aria-hidden="true" />
         {t("detail.downloadEvidence")}
-      </button>
+      </Button>
     </div>
   );
 }

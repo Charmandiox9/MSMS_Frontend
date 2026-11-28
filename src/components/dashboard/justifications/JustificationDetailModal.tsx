@@ -6,12 +6,13 @@ import {
   Clock,
   FileText,
   Hash,
-  Loader2,
   Mail,
   User,
   UserRound,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import Button from "@/components/ui/Button";
+import { Select, Textarea } from "@/components/ui/FormControls";
 import FormModal from "@/components/ui/FormModal";
 import JustificationStatusBadge from "./JustificationStatusBadge";
 import EvidenceActions from "./EvidenceActions";
@@ -296,7 +297,7 @@ export default function JustificationDetailModal({
               >
                 {t("detail.reasonCategory")}
               </label>
-              <select
+              <Select
                 id="decision-reason-category"
                 value={reasonCategory}
                 onChange={(event) => {
@@ -305,7 +306,7 @@ export default function JustificationDetailModal({
                   );
                   setConfirmingRejection(false);
                 }}
-                className="mt-2 min-h-11 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                className="mt-2"
               >
                 <option value="">
                   {t("detail.reasonCategoryPlaceholder")}
@@ -317,7 +318,7 @@ export default function JustificationDetailModal({
                     )}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <div>
@@ -327,12 +328,12 @@ export default function JustificationDetailModal({
               >
                 {t("detail.rejectionReason")}
               </label>
-              <textarea
+              <Textarea
                 id="decision-rejection-reason"
                 value={rejectionReason}
                 placeholder={t("detail.rejectionPlaceholder")}
                 rows={3}
-                className="mt-2 min-h-28 w-full rounded-xl border border-border bg-card p-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                className="mt-2 min-h-28"
                 onChange={(event) => {
                   setRejectionReason(event.target.value);
                   setConfirmingRejection(false);
@@ -349,48 +350,47 @@ export default function JustificationDetailModal({
                   {t("detail.confirmRejectDescription")}
                 </p>
                 <div className="flex flex-wrap justify-end gap-2">
-                  <button
+                  <Button
+                    variant="tertiary"
                     type="button"
                     disabled={isProcessing}
                     onClick={() => setConfirmingRejection(false)}
-                    className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border px-4 py-2 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-50"
                   >
                     {t("detail.continueEditing")}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="danger"
                     type="button"
                     disabled={!canDecide || !rejectionReason.trim()}
+                    loading={isProcessing}
                     onClick={() => {
                       setConfirmingRejection(false);
                       void handleDecision("REJECTED");
                     }}
-                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-danger px-4 py-2 text-sm font-bold text-destructive-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    <span>{t("detail.confirmReject")}</span>
-                  </button>
+                    {t("detail.confirmReject")}
+                  </Button>
                 </div>
               </div>
             )}
 
             <div className="flex flex-wrap justify-end gap-3 pt-2">
-              <button
+              <Button
+                variant="danger"
                 type="button"
                 disabled={!canDecide || !rejectionReason.trim()}
                 onClick={() => setConfirmingRejection(true)}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-danger px-4 py-2.5 text-sm font-bold text-destructive-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                {isProcessing && <Loader2 className="h-4 w-4 animate-spin" />}
-                <span>{t("detail.reject")}</span>
-              </button>
-              <button
+                {t("detail.reject")}
+              </Button>
+              <Button
                 type="button"
                 disabled={!canDecide}
+                loading={isProcessing}
                 onClick={() => handleDecision("ACCEPTED")}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-secondary px-4 py-2.5 text-sm font-bold text-secondary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-40"
               >
-                {isProcessing && <Loader2 className="h-4 w-4 animate-spin" />}
-                <span>{t("detail.accept")}</span>
-              </button>
+                {t("detail.accept")}
+              </Button>
             </div>
           </section>
         )}

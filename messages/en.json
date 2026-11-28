@@ -440,6 +440,8 @@
       "replaceNamed": "Replace {name}",
       "remove": "Remove",
       "removeNamed": "Remove {name}",
+      "confirmRemoveTitle": "Remove file from draft",
+      "confirmRemoveDescription": "{name} will be removed from this version when you save the draft. Continue?",
       "replacing": "Replacing {name}.",
       "replaceVideoHint": "If you have captions for the new video, you can add them after replacing it.",
       "cancel": "Cancel"
@@ -853,7 +855,8 @@
       "unassigned": "No linked category",
       "estimated": "Estimated commitment for hourly teaching contracts",
       "loading": "Loading budget…",
-      "error": "Could not load the hourly teachers budget."
+      "error": "Could not load the hourly teachers budget.",
+      "retry": "Try again"
     },
     "subtitle": "Link each teacher to their institutional email and the NRCs they teach in the active semester.",
     "loading": "Loading teachers…",
@@ -925,6 +928,7 @@
     "updated": "Semester {name} was updated.",
     "title": "Semesters and budget",
     "subtitle": "Review the current academic period and manage its budget.",
+    "loading": "Loading semesters and budget…",
     "activeTitle": "Active semester",
     "noActive": "There is no active semester.",
     "period": "{start} to {end}",
