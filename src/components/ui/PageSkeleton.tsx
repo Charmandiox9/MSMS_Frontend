@@ -17,6 +17,7 @@ import {
 } from "./DashboardPageSkeletonSections";
 
 export type PageSkeletonLayout =
+  | "dashboard"
   | "list"
   | "table"
   | "cards"
@@ -172,6 +173,18 @@ function PageSkeletonBody({
     );
   }
 
+  if (layout === "dashboard") {
+    return (
+      <div className="space-y-5">
+        <MetricsSkeleton
+          count={3}
+          className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
+        />
+        <CardsSkeleton count={3} grid />
+      </div>
+    );
+  }
+
   if (layout === "progress") {
     return (
       <div className="space-y-5">
@@ -188,6 +201,18 @@ function PageSkeletonBody({
   if (layout === "assistantships") {
     return (
       <div className="space-y-5">
+        <section className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
+          <div className="space-y-2">
+            <Skeleton className="h-5 w-48 max-w-full" />
+            <Skeleton className="h-4 w-3/4 max-w-full" />
+          </div>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {Array.from({ length: 3 }, (_, index) => (
+              <Skeleton key={index} className="h-16 w-full rounded-xl" />
+            ))}
+          </div>
+          <Skeleton className="h-11 w-44 max-w-full rounded-lg" />
+        </section>
         <MetricsSkeleton
           count={3}
           compact

@@ -75,6 +75,8 @@ describe("DashboardAccountMenu", () => {
     fireEvent.click(rolePickerButton);
 
     const options = screen.getByRole("region", { name: "Roles disponibles" });
+    expect(options.className).toContain("overflow-visible");
+    expect(options.className).not.toContain("overflow-y-auto");
     const currentRole = within(options).getByText("Administrador del sistema").closest("[aria-current]");
     expect(currentRole?.getAttribute("aria-current")).toBe("true");
     expect(within(options).getByText("En uso")).toBeDefined();

@@ -16,7 +16,9 @@ import {
 import RoleSelectionList from "@/components/auth/RoleSelectionList";
 import type { UserRoleCode } from "@/types/auth";
 
-type RolePickerPosition = Pick<CSSProperties, "top" | "left" | "width" | "maxHeight">;
+type RolePickerPosition = Pick<CSSProperties, "top" | "left" | "width" | "maxHeight"> & {
+  scrollable: boolean;
+};
 
 export default function AccountRolePicker({
   roles,
@@ -67,16 +69,18 @@ export default function AccountRolePicker({
 
       const bounds = trigger.getBoundingClientRect();
       const viewportInset = 12;
-      const availableAbove = bounds.top - viewportInset;
-      const availableBelow = window.innerHeight - bounds.bottom - viewportInset;
-      const maxHeight = Math.min(320, window.innerHeight - viewportInset * 2);
-      const preferredHeight = Math.min(maxHeight, 48 + roles.length * 48);
+      const availableAbove = Math.max(0, bounds.top - viewportInset);
+      const availableBelow = Math.max(0, window.innerHeight - bounds.bottom - viewportInset);
+      const preferredHeight = pendingRole ? 256 : 24 + roles.length * 50;
       const openBelow =
-        availableBelow >= Math.min(preferredHeight, 180) ||
+        availableBelow >= preferredHeight ||
         availableBelow >= availableAbove;
       const availableSpace = openBelow ? availableBelow : availableAbove;
       const anchoredHeight = Math.min(preferredHeight, availableSpace);
-      const width = Math.min(bounds.width, window.innerWidth - viewportInset * 2);
+      const width = Math.min(
+        Math.max(bounds.width, 320),
+        window.innerWidth - viewportInset * 2,
+      );
       const left = Math.max(
         viewportInset,
         Math.min(bounds.left, window.innerWidth - width - viewportInset),
@@ -86,7 +90,8 @@ export default function AccountRolePicker({
         top: openBelow ? bounds.bottom + 4 : bounds.top - anchoredHeight - 4,
         left,
         width,
-        maxHeight: availableSpace,
+        maxHeight: availableSpace < preferredHeight ? availableSpace : undefined,
+        scrollable: availableSpace < preferredHeight,
       });
     }
 
@@ -98,7 +103,7 @@ export default function AccountRolePicker({
       window.removeEventListener("resize", updatePosition);
       window.removeEventListener("scroll", updatePosition, true);
     };
-  }, [isOpen, roles.length]);
+  }, [isOpen, pendingRole, roles.length]);
 
   useEffect(() => {
     if (!isOpen || !position) return;
@@ -208,8 +213,16 @@ export default function AccountRolePicker({
           id={pickerId}
           role="region"
           aria-label={t("availableRolesLabel")}
-          style={position}
-          className="fixed z-50 overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-3 text-foreground shadow-lg"
+          style={{
+            top: position.top,
+            left: position.left,
+            width: position.width,
+            maxHeight: position.maxHeight,
+          }}
+          onWheel={(event) => {
+            if (position.scrollable) event.stopPropagation();
+          }}
+          className={`fixed z-50 rounded-xl border border-border bg-card p-3 text-foreground shadow-lg ${position.scrollable ? "overflow-y-auto overscroll-contain" : "overflow-visible"}`}
         >
           {pendingRole ? (
             <section aria-labelledby={`${pickerId}-confirmation-title`}>

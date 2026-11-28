@@ -1,5 +1,5 @@
-import { PageSkeleton } from "@/components/ui/LoadingSkeletons";
+import DashboardRouteSkeleton from "@/components/ui/DashboardRouteSkeleton";
 
 export default function Loading() {
-  return <PageSkeleton layout="list" actionCount={1} />;
+  return <DashboardRouteSkeleton />;
 }
