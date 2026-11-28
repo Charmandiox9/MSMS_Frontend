@@ -1,11 +1,13 @@
 "use client";
 
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useState, type FormEvent } from "react";
 import type { ApolloClient } from "@apollo/client";
 import { useQuery } from "@apollo/client/react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { EditorialContent } from "@/features/editorial/EditorialContent";
+import Button from "@/components/ui/Button";
+import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
+import Modal from "@/components/ui/Modal";
 import {
   ARCHIVE,
   EDITORIAL_ROLES,
@@ -16,20 +18,15 @@ import {
   SAVE,
 } from "@/features/editorial/graphql";
 import {
-  buttonClass,
-  editorialDestinations,
-  editorialTopics,
-  fieldClass,
   matchesEditorialAudience,
-  primaryClass,
   roleHeaders,
 } from "@/features/editorial/presentation";
 import type {
   EditorialManagedEntry,
   EditorialRevisionView,
 } from "@/features/editorial/schema-types";
-import DraftFiles from "./DraftFiles";
-import AudienceFields from "./AudienceFields";
+import EditorialDraftFields from "./EditorialDraftFields";
+import EditorialPreview from "./EditorialPreview";
 
 const blank: EditorialRevisionView = {
   number: 1,
@@ -45,10 +42,9 @@ const blank: EditorialRevisionView = {
   files: [],
   roleCodes: [],
 };
-const destinations = Object.keys(editorialDestinations) as Array<
-  keyof typeof editorialDestinations
->;
+
 type Action = "save" | "publish" | "archive" | "highlight" | "reload";
+type ConfirmationAction = Extract<Action, "archive" | "reload">;
 
 export default function DraftEditor({
   initial,
@@ -76,8 +72,10 @@ export default function DraftEditor({
   const [restricted, setRestricted] = useState(
     () => !!(initial.draft ?? initial.published)?.roleCodes.length,
   );
-  const [confirmArchive, setConfirmArchive] = useState(false);
+  const [confirmation, setConfirmation] =
+    useState<ConfirmationAction | null>(null);
   const [guideSearch, setGuideSearch] = useState("");
+  const [performingAction, setPerformingAction] = useState<Action | null>(null);
   const search = useDeferredValue(guideSearch.trim());
   const context = { headers: roleHeaders(role) };
   const roles = useQuery(EDITORIAL_ROLES, {
@@ -115,10 +113,11 @@ export default function DraftEditor({
     skip: !preview || !revision.guideId,
     variables: { id: revision.guideId ?? "" },
   }).data?.editorialManagedEntry;
-  const visibleGuide =
+  const visibleGuide = Boolean(
     previewGuide?.status === "PUBLISHED" &&
-    previewGuide.published &&
-    matchesEditorialAudience(previewGuide.published.roleCodes, previewRole);
+      previewGuide.published &&
+      matchesEditorialAudience(previewGuide.published.roleCodes, previewRole),
+  );
   const visiblePreview =
     (!restricted || revision.roleCodes.length > 0) &&
     matchesEditorialAudience(revision.roleCodes, previewRole);
@@ -146,6 +145,7 @@ export default function DraftEditor({
       return;
     }
     setBusy(true);
+    setPerformingAction(action);
     const input = { id: entry.id, version: entry.version };
     const operation = (async () => {
       if (action === "reload") return reload();
@@ -222,370 +222,196 @@ export default function DraftEditor({
       setRevision(next.draft ?? next.published ?? blank);
       setRestricted(!!(next.draft ?? next.published)?.roleCodes.length);
       setDirty(false);
-      setConfirmArchive(false);
+      setConfirmation(null);
     } catch {
-      /* Sonner reports the failure and the draft remains editable. */
+      setConfirmation(null);
     } finally {
       setBusy(false);
+      setPerformingAction(null);
     }
   }
 
-  const textFields = [
-    { key: "title", es: "titleEs", en: "titleEn", max: 180 },
-    { key: "summary", es: "summaryEs", en: "summaryEn", max: 500 },
-    { key: "body", es: "bodyEs", en: "bodyEn", max: 12000 },
-  ] as const;
+  function submitDraft(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!disabled && dirty) void perform("save");
+  }
+
+  const titleKey = preview
+    ? "admin.preview"
+    : entry.kind === "NEWS"
+      ? "admin.editNews"
+      : "admin.editGuide";
+  const status = [
+    t(`status.${entry.status}`),
+    dirty ? t("admin.unsaved") : "",
+    entry.draft && entry.status === "PUBLISHED"
+      ? t("admin.pendingRevision")
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <div className="space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">
-            {t(
-              preview
-                ? "admin.preview"
-                : entry.kind === "NEWS"
-                  ? "admin.editNews"
-                  : "admin.editGuide",
-            )}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t(`status.${entry.status}`)}
-            {dirty && ` · ${t("admin.unsaved")}`}
-            {entry.draft &&
-              entry.status === "PUBLISHED" &&
-              ` · ${t("admin.pendingRevision")}`}
-          </p>
-        </div>
-        <button
-          type="button"
-          className={buttonClass}
-          disabled={disabled}
-          aria-pressed={preview}
-          onClick={() => setPreview(!preview)}
-        >
-          {t(preview ? "admin.returnToEdit" : "admin.preview")}
-        </button>
-      </header>
+      <DashboardPageHeader
+        title={t(titleKey)}
+        subtitle={status}
+        actions={
+          <Button
+            variant="secondary"
+            disabled={disabled}
+            aria-pressed={preview}
+            onClick={() => setPreview((current) => !current)}
+          >
+            {t(preview ? "admin.returnToEdit" : "admin.preview")}
+          </Button>
+        }
+      />
       {preview ? (
-        <>
-          <div className="grid max-w-xl gap-3 sm:grid-cols-2">
-            <label className="block space-y-1 text-sm font-medium">
-              <span>{t("admin.previewLanguage")}</span>
-              <select
-                className={fieldClass}
-                value={previewLanguage}
-                onChange={(event) =>
-                  setPreviewLanguage(event.target.value === "en" ? "en" : "es")
-                }
-              >
-                <option value="es">{t("language.ES")}</option>
-                <option value="en">{t("language.EN")}</option>
-              </select>
-            </label>
-            <label className="block space-y-1 text-sm font-medium">
-              <span>{t("audience.previewAs")}</span>
-              <select
-                className={fieldClass}
-                value={previewRole}
-                onChange={(event) => setPreviewRole(event.target.value)}
-              >
-                {previewRole &&
-                  !roleOptions.some(({ code }) => code === previewRole) && (
-                    <option value={previewRole}>
-                      {t("audience.activeRole")}
-                    </option>
-                  )}
-                <option value="">{t("audience.noRole")}</option>
-                {roleOptions.map(({ code, name }) => (
-                  <option key={code} value={code}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          {roles.error && (
-            <p role="alert" className="text-sm text-muted-foreground">
-              {t("audience.loadError")}
-            </p>
-          )}
-          {visiblePreview ? (
-            <EditorialContent
-              key={previewRole}
-              publication={entry}
-              revision={{
-                ...revision,
-                guideId: visibleGuide ? revision.guideId : null,
-              }}
-              preview
-              previewRole={previewRole || null}
-              language={previewLanguage}
-            />
-          ) : (
-            <p
-              role="status"
-              className="rounded-xl border border-border bg-card p-5"
-            >
-              {t("audience.hiddenPreview")}
-            </p>
-          )}
-        </>
+        <EditorialPreview
+          entry={entry}
+          revision={revision}
+          roleOptions={roleOptions}
+          previewLanguage={previewLanguage}
+          previewRole={previewRole}
+          visiblePreview={visiblePreview}
+          visibleGuide={visibleGuide}
+          rolesFailed={Boolean(roles.error)}
+          onLanguageChange={setPreviewLanguage}
+          onRoleChange={setPreviewRole}
+        />
       ) : (
-        <div className="max-w-5xl space-y-5 rounded-2xl border border-border bg-card p-4 sm:p-6">
-          <AudienceFields
-            roles={roleOptions}
-            selected={revision.roleCodes}
+        <form onSubmit={submitDraft} className="space-y-5">
+          <EditorialDraftFields
+            entry={entry}
+            role={role}
+            revision={revision}
+            roleOptions={roleOptions}
             restricted={restricted}
             disabled={disabled}
-            loading={roles.loading}
-            failed={!!roles.error}
-            onSelect={(roleCodes) => update({ roleCodes })}
-            onMode={(next) => {
+            rolesLoading={roles.loading}
+            rolesFailed={Boolean(roles.error)}
+            guideSearch={guideSearch}
+            guides={guides}
+            guideLoading={guideQuery.loading}
+            guideFailed={Boolean(guideQuery.error)}
+            onGuideSearchChange={setGuideSearch}
+            onUpdate={update}
+            onAudienceModeChange={(next) => {
               setRestricted(next);
               update({ roleCodes: [] });
             }}
+            onFilesBusy={setUploading}
           />
-          <fieldset
-            disabled={disabled}
-            className="grid min-w-0 gap-3 sm:grid-cols-2"
-          >
-            <label className="space-y-1 text-sm font-medium">
-              <span>{t("module")}</span>
-              <select
-                className={fieldClass}
-                value={revision.topic ?? ""}
-                onChange={(event) =>
-                  update({
-                    topic:
-                      editorialTopics.find(
-                        (item) => item === event.target.value,
-                      ) ?? null,
-                  })
-                }
+          <div className="flex flex-wrap gap-2 border-t border-border pt-4">
+            {showCaptionsWarning && (
+              <p
+                id="editorial-captions-warning"
+                className="basis-full rounded-lg border border-warning bg-warning-surface px-3 py-2 text-sm text-warning-foreground"
               >
-                <option value="">{t("admin.selectModule")}</option>
-                {editorialTopics.map((item) => (
-                  <option key={item} value={item}>
-                    {t(`topic.${item}`)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="space-y-1 text-sm font-medium">
-              <span>{t("admin.destination")}</span>
-              <select
-                className={fieldClass}
-                value={revision.destination ?? ""}
-                onChange={(event) =>
-                  update({
-                    destination:
-                      destinations.find(
-                        (item) => item === event.target.value,
-                      ) ?? null,
-                  })
-                }
-              >
-                <option value="">{t("admin.none")}</option>
-                {destinations.map((item) => (
-                  <option key={item} value={item}>
-                    {t(`destination.${item}`)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {entry.kind === "NEWS" && (
+                {t("admin.captionsWarning")}
+              </p>
+            )}
+            <Button
+              type="submit"
+              disabled={disabled || !dirty}
+              loading={performingAction === "save"}
+            >
+              {t("admin.save")}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={
+                disabled || dirty || (!entry.draft && entry.status !== "ARCHIVED")
+              }
+              loading={performingAction === "publish"}
+              aria-describedby={
+                showCaptionsWarning ? "editorial-captions-warning" : undefined
+              }
+              onClick={() => void perform("publish")}
+            >
+              {t(entry.status === "ARCHIVED" ? "admin.republish" : "admin.publish")}
+            </Button>
+            {entry.status === "PUBLISHED" && (
               <>
-                <label className="space-y-1 text-sm font-medium">
-                  <span>{t("admin.findGuide")}</span>
-                  <input
-                    className={fieldClass}
-                    type="search"
-                    maxLength={100}
-                    value={guideSearch}
-                    onChange={(event) => setGuideSearch(event.target.value)}
-                  />
-                </label>
-                <label className="space-y-1 text-sm font-medium">
-                  <span>{t("relatedGuide")}</span>
-                  <select
-                    className={fieldClass}
-                    value={revision.guideId ?? ""}
-                    onChange={(event) =>
-                      update({ guideId: event.target.value || null })
-                    }
+                {entry.kind === "NEWS" && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={disabled || dirty}
+                    loading={performingAction === "highlight"}
+                    onClick={() => void perform("highlight")}
                   >
-                    <option value="">{t("admin.none")}</option>
-                    {revision.guideId &&
-                      !guides.some(
-                        (guide) => guide.id === revision.guideId,
-                      ) && (
-                        <option value={revision.guideId}>
-                          {t("admin.selectedGuide")}
-                        </option>
-                      )}
-                    {guides.map((guide) => (
-                      <option key={guide.id} value={guide.id}>
-                        {guide.published?.titleEs}
-                      </option>
-                    ))}
-                  </select>
-                  {guideQuery.loading && (
-                    <span role="status" className="text-xs">
-                      {t("loading")}
-                    </span>
-                  )}
-                  {guideQuery.error && (
-                    <span role="alert" className="text-xs">
-                      {t("admin.guideLoadError")}
-                    </span>
-                  )}
-                </label>
+                    {t(entry.featured ? "admin.unhighlight" : "admin.highlight")}
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="danger"
+                  disabled={disabled || dirty || confirmation === "archive"}
+                  onClick={() => setConfirmation("archive")}
+                >
+                  {t("admin.archive")}
+                </Button>
               </>
             )}
-          </fieldset>
-          <p className="text-sm text-muted-foreground">{t("admin.bodyHelp")}</p>
-          <div className="grid gap-5 lg:grid-cols-2">
-            {(["es", "en"] as const).map((language) => (
-              <fieldset
-                key={language}
-                disabled={disabled}
-                className="min-w-0 space-y-3 rounded-xl border border-border p-4"
-              >
-                <legend className="px-1 text-sm font-bold">
-                  {t(language === "es" ? "admin.spanish" : "admin.english")}
-                </legend>
-                {textFields.map(({ key, max, ...names }) => (
-                  <label
-                    key={key}
-                    className="block space-y-1 text-sm font-medium"
-                  >
-                    <span>{t(`admin.fields.${key}`)}</span>
-                    {key === "title" ? (
-                      <input
-                        className={fieldClass}
-                        maxLength={max}
-                        value={revision[names[language]] ?? ""}
-                        onChange={(event) =>
-                          update({ [names[language]]: event.target.value })
-                        }
-                      />
-                    ) : (
-                      <textarea
-                        className={fieldClass}
-                        maxLength={max}
-                        rows={key === "body" ? 8 : 3}
-                        value={revision[names[language]] ?? ""}
-                        onChange={(event) =>
-                          update({ [names[language]]: event.target.value })
-                        }
-                      />
-                    )}
-                  </label>
-                ))}
-              </fieldset>
-            ))}
-          </div>
-          <DraftFiles
-            entryId={entry.id}
-            role={role}
-            files={revision.files}
-            onChange={(files) => update({ files })}
-            busy={disabled}
-            onBusy={setUploading}
-          />
-        </div>
-      )}
-      <div className="flex flex-wrap gap-2 border-t border-border pt-4">
-        {showCaptionsWarning && (
-          <p
-            id="editorial-captions-warning"
-            className="basis-full rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"
-          >
-            {t("admin.captionsWarning")}
-          </p>
-        )}
-        <button
-          type="button"
-          className={primaryClass}
-          disabled={disabled || !dirty}
-          onClick={() => void perform("save")}
-        >
-          {t("admin.save")}
-        </button>
-        <button
-          type="button"
-          className={buttonClass}
-          disabled={
-            disabled || dirty || (!entry.draft && entry.status !== "ARCHIVED")
-          }
-          aria-describedby={
-            showCaptionsWarning ? "editorial-captions-warning" : undefined
-          }
-          onClick={() => void perform("publish")}
-        >
-          {t(entry.status === "ARCHIVED" ? "admin.republish" : "admin.publish")}
-        </button>
-        {entry.status === "PUBLISHED" && (
-          <>
-            {entry.kind === "NEWS" && (
-              <button
-                type="button"
-                className={buttonClass}
-                disabled={disabled || dirty}
-                onClick={() => void perform("highlight")}
-              >
-                {t(entry.featured ? "admin.unhighlight" : "admin.highlight")}
-              </button>
-            )}
-            <button
+            <Button
               type="button"
-              className={buttonClass}
-              disabled={disabled || dirty || confirmArchive}
-              onClick={() => setConfirmArchive(true)}
-            >
-              {t("admin.archive")}
-            </button>
-          </>
-        )}
-        <button
-          type="button"
-          className={buttonClass}
-          disabled={disabled}
-          onClick={() => {
-            if (!dirty || window.confirm(t("admin.reloadConfirm")))
-              void perform("reload");
-          }}
-        >
-          {t("admin.reload")}
-        </button>
-      </div>
-      {confirmArchive && (
-        <div
-          role="group"
-          aria-label={t("admin.archive")}
-          className="space-y-2 rounded-xl border border-border bg-card p-4"
-        >
-          <p>{t("admin.archiveConfirm")}</p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              className={primaryClass}
-              disabled={disabled || dirty}
-              onClick={() => void perform("archive")}
-            >
-              {t("admin.confirmArchive")}
-            </button>
-            <button
-              type="button"
-              className={buttonClass}
+              variant="secondary"
               disabled={disabled}
-              onClick={() => setConfirmArchive(false)}
+              onClick={() => {
+                if (dirty) setConfirmation("reload");
+                else void perform("reload");
+              }}
             >
-              {t("admin.cancel")}
-            </button>
+              {t("admin.reload")}
+            </Button>
           </div>
-        </div>
+        </form>
+      )}
+      {confirmation && (
+        <Modal
+          isOpen
+          onClose={() => setConfirmation(null)}
+          size="sm"
+          closeLabel={t("admin.cancel")}
+          title={t(`admin.${confirmation}`)}
+          description={t(
+            confirmation === "archive"
+              ? "admin.archiveConfirm"
+              : "admin.reloadConfirm",
+          )}
+          footer={
+            <>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setConfirmation(null)}
+              >
+                {t("admin.cancel")}
+              </Button>
+              <Button
+                type="button"
+                variant="danger"
+                loading={performingAction === confirmation}
+                onClick={() => {
+                  const action = confirmation;
+                  setConfirmation(null);
+                  void perform(action);
+                }}
+              >
+                {t(
+                  confirmation === "archive"
+                    ? "admin.confirmArchive"
+                    : "admin.reload",
+                )}
+              </Button>
+            </>
+          }
+        >
+          {null}
+        </Modal>
       )}
     </div>
   );

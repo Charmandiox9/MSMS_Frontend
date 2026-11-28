@@ -1,21 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  Eye,
-  Mail,
-  UserRound,
-  Plus,
-  Pencil,
-  Power,
-} from "lucide-react";
+import { Plus } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
+import { Input, Select } from "@/components/ui/FormControls";
 import { useActiveRole } from "@/context/ActiveRoleContext";
 import { PageSkeleton, TableSkeleton } from "@/components/ui/LoadingSkeletons";
-import PaginationControls from "@/components/ui/PaginationControls";
 import { apiFetch } from "@/lib/api";
 import type { Teacher } from "@/types/justifications";
 import type { PaginatedResponse } from "@/types/pagination";
@@ -27,6 +20,7 @@ import AcademicImportButton from "@/components/dashboard/academic/AcademicImport
 import AcademicCsvImportDialog from "@/components/dashboard/academic/AcademicCsvImportDialog";
 import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
 import AcademicDetailsDialog from "@/components/dashboard/academic/AcademicDetailsDialog";
+import TeachersTable from "@/components/dashboard/academic/TeachersTable";
 import { createCsv } from "@/lib/csv";
 import HourlyTeachersBudget from "./HourlyTeachersBudget";
 
@@ -268,9 +262,9 @@ export default function TeachersPage() {
           </p>
         )}
         <div className="grid gap-3 md:grid-cols-2">
-          <label className="text-xs font-semibold text-muted-foreground">
-            {t("searchLabel")}
-            <input
+          <label className="min-w-0 space-y-1 text-sm font-medium">
+            <span>{t("searchLabel")}</span>
+            <Input
               type="search"
               maxLength={100}
               value={search}
@@ -280,24 +274,22 @@ export default function TeachersPage() {
                 setPage(1);
               }}
               placeholder={t("search")}
-              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-primary/30"
             />
           </label>
-          <label className="text-xs font-semibold text-muted-foreground">
-            {t("statusFilter")}
-            <select
+          <label className="min-w-0 space-y-1 text-sm font-medium">
+            <span>{t("statusFilter")}</span>
+            <Select
               value={statusFilter}
               onChange={(event) => {
                 setLoading(true);
                 setStatusFilter(event.target.value as TeacherStatusFilter);
                 setPage(1);
               }}
-              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-primary/30"
             >
               <option value="ALL">{t("allStatuses")}</option>
               <option value="ACTIVE">{t("active")}</option>
               <option value="INACTIVE">{t("inactive")}</option>
-            </select>
+            </Select>
           </label>
         </div>
         <p className="text-xs leading-5 text-muted-foreground">
@@ -311,126 +303,20 @@ export default function TeachersPage() {
           {search.trim() ? t("noMatches") : t("empty")}
         </div>
       ) : (
-        <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
-          <div className="hidden grid-cols-[minmax(200px,1.2fr)_minmax(200px,1fr)_minmax(240px,1.4fr)] gap-4 border-b border-border bg-muted/40 px-5 py-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground md:grid xl:grid-cols-[minmax(160px,1fr)_minmax(200px,1.3fr)_minmax(140px,0.8fr)_minmax(280px,1.5fr)]">
-            <span>{t("teacherColumn")}</span>
-            <span>{t("emailColumn")}</span>
-            <span>{t("nrcs")}</span>
-            <span className="hidden text-right xl:block">{t("actions")}</span>
-          </div>
-          <ul className="divide-y divide-border">
-            {teachers.map((teacher) => (
-              <li
-                key={teacher.id}
-                className="grid gap-3 px-4 py-4 md:grid-cols-[minmax(200px,1.2fr)_minmax(200px,1fr)_minmax(240px,1.4fr)] md:items-center md:gap-4 md:px-5 xl:grid-cols-[minmax(160px,1fr)_minmax(200px,1.3fr)_minmax(140px,0.8fr)_minmax(280px,1.5fr)]"
-              >
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                    <UserRound className="h-4 w-4" />
-                  </div>
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold text-foreground">
-                      {teacher.name}
-                    </span>
-                    {teacher.academicDegree && (
-                      <span className="mt-0.5 block text-xs text-muted-foreground">
-                        {pay(`degrees.${teacher.academicDegree}`)}
-                        {teacher.certification
-                          ? ` · ${pay(`certifications.${teacher.certification}`)}`
-                          : ""}
-                      </span>
-                    )}
-                    <span
-                      className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold ${teacher.isActive === false ? "bg-muted text-muted-foreground" : "bg-success-surface text-success"}`}
-                    >
-                      {t(teacher.isActive === false ? "inactive" : "active")}
-                    </span>
-                  </span>
-                </div>
-                <p className="flex min-w-0 items-center gap-1.5 pl-11 text-xs text-muted-foreground md:pl-0">
-                  <span className="md:hidden">{t("emailColumn")}:</span>
-                  <Mail className="h-3.5 w-3.5 shrink-0" />
-                  <span className="min-w-0">
-                    <span className="block truncate">{teacher.email}</span>
-                  </span>
-                </p>
-                <div className="flex min-w-0 flex-wrap items-center gap-1.5 pl-11 md:pl-0">
-                  <span className="text-[10px] font-bold uppercase text-muted-foreground md:hidden">
-                    {t("nrcs")}:
-                  </span>
-                  {teacher.assignments.length > 0 ? (
-                    teacher.assignments.map((assignment) => (
-                      <span
-                        key={assignment.id}
-                        className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary"
-                      >
-                        {assignment.nrc}
-                      </span>
-                    ))
-                  ) : (
-                    <span className="text-xs text-muted-foreground">—</span>
-                  )}
-                </div>
-                <div className="flex flex-wrap items-center gap-2 pl-11 md:pl-0 xl:flex-nowrap xl:justify-end">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={() => setViewingTeacher(teacher)}
-                    aria-label={t("viewTeacher", { name: teacher.name })}
-                  >
-                    <Eye className="size-4" aria-hidden="true" />
-                    {t("viewDetails")}
-                  </Button>
-                  {canManage && (
-                    <>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        className="whitespace-normal"
-                        onClick={() => setEditingTeacher(teacher)}
-                        aria-label={t("editTeacher", { name: teacher.name })}
-                      >
-                        <Pencil className="size-4" aria-hidden="true" />
-                        {t("editAndCourses")}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant={teacher.isActive === false ? "secondary" : "danger"}
-                        className="whitespace-normal"
-                        onClick={() => setTeacherToToggle(teacher)}
-                        aria-label={t(
-                          teacher.isActive === false
-                            ? "activateTeacher"
-                            : "deactivateTeacher",
-                          { name: teacher.name },
-                        )}
-                      >
-                        <Power className="size-4" aria-hidden="true" />
-                        {t(
-                          teacher.isActive === false
-                            ? "activate"
-                            : "deactivate",
-                        )}
-                      </Button>
-                    </>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-          <PaginationControls
-            page={page}
-            totalPages={totalPages}
-            totalItems={total}
-            summary={t("pagination", { page, totalPages, total })}
-            variant="tableFooter"
-            showSinglePage
-            onPageChange={(value) => {
-              setLoading(true);
-              setPage(value);
-            }}
-          />
-        </section>
+        <TeachersTable
+          teachers={teachers}
+          canManage={canManage}
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          onView={setViewingTeacher}
+          onEdit={setEditingTeacher}
+          onToggleStatus={setTeacherToToggle}
+          onPageChange={(value) => {
+            setLoading(true);
+            setPage(value);
+          }}
+        />
       )}
       {editingTeacher !== undefined && canManage && (
         <TeacherDialog
