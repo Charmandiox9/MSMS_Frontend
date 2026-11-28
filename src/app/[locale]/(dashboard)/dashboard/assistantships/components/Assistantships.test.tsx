@@ -221,8 +221,51 @@ describe("assistantship management", { timeout: 15000 }, () => {
     },
   );
 
+  it("keeps management actions hidden for academic secretaries", async () => {
+    const responses = {
+      AssistantshipOptions: optionsMock.result,
+      AssistantshipBudgetSummary: budgetMock.result,
+      Assistantships: {
+        data: {
+          assistantships: {
+            items: [item],
+            total: 1,
+            assistants: 1,
+            semesters: 1,
+            page: 1,
+            totalPages: 1,
+          },
+        },
+      },
+    };
+    installFakeApi({
+      "POST /graphql": ({ body }) => {
+        const { operationName } = body as {
+          operationName: keyof typeof responses;
+        };
+        return { body: responses[operationName] };
+      },
+    });
+
+    renderAs(<AssistantshipsManager />, ["ACADEMIC_SECRETARY"]);
+
+    expect(await screen.findByText("Ana Pérez")).toBeDefined();
+    expect(
+      screen.queryByRole("button", { name: "Configurar tarifas" }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Registrar ayudantía" }),
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Editar" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Ver detalle" })).toBeDefined();
+  });
+
   it("prefills an existing assistantship and sends the update mutation", async () => {
-    const result = vi.fn(() => ({ data: { updateAssistantship: item } }));
+    const result = vi.fn(() => ({
+      data: {
+        updateAssistantship: { ...item, scheduleNotificationSent: false },
+      },
+    }));
     const onRegistered = vi.fn();
     render(
       <NextIntlClientProvider locale="es" messages={messages}>
@@ -318,7 +361,7 @@ describe("assistantship management", { timeout: 15000 }, () => {
         timeZone="America/Santiago"
       >
         <MockedProvider mocks={[optionsMock, budgetMock, historyMock]}>
-          <AssistantshipsWorkspace />
+          <AssistantshipsWorkspace canManage />
         </MockedProvider>
       </NextIntlClientProvider>,
     );
@@ -372,7 +415,13 @@ describe("assistantship management", { timeout: 15000 }, () => {
       (variables: { input: Record<string, unknown> }) => {
         void variables;
         return {
-          data: { registerAssistantship: { ...item, semesterId: past.id } },
+          data: {
+            registerAssistantship: {
+              ...item,
+              semesterId: past.id,
+              scheduleNotificationSent: false,
+            },
+          },
         };
       },
     );
@@ -515,7 +564,7 @@ describe("assistantship management", { timeout: 15000 }, () => {
             },
           ]}
         >
-          <AssistantshipsWorkspace />
+          <AssistantshipsWorkspace canManage />
         </MockedProvider>
       </NextIntlClientProvider>,
     );
@@ -701,7 +750,7 @@ describe("assistantship management", { timeout: 15000 }, () => {
             },
           ]}
         >
-          <AssistantshipsWorkspace />
+          <AssistantshipsWorkspace canManage />
         </MockedProvider>
       </NextIntlClientProvider>,
     );
@@ -751,7 +800,7 @@ describe("assistantship management", { timeout: 15000 }, () => {
             },
           ]}
         >
-          <AssistantshipsWorkspace />
+          <AssistantshipsWorkspace canManage />
         </MockedProvider>
       </NextIntlClientProvider>,
     );

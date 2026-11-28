@@ -73,20 +73,19 @@ export default function AssistantshipsManager() {
       </p>
     );
 
+  const canManage =
+    activeRole === "TEACHING_SUPPORT_COORDINATOR" ||
+    activeRole === "SYSTEM_ADMIN" ||
+    activeRole === "ACADEMIC_PROCESS_ANALYST";
+
   return (
     <ApolloProvider client={client}>
-      <AssistantshipsWorkspace
-        readOnly={activeRole === "ACADEMIC_PROCESS_ANALYST"}
-      />
+      <AssistantshipsWorkspace canManage={canManage} />
     </ApolloProvider>
   );
 }
 
-export function AssistantshipsWorkspace({
-  readOnly = false,
-}: {
-  readOnly?: boolean;
-}) {
+export function AssistantshipsWorkspace({ canManage }: { canManage: boolean }) {
   const t = useTranslations("AssistantshipsPage");
   const historyHeadingId = useId();
   const [filters, setFilters] = useState<Filters>({
@@ -165,13 +164,12 @@ export function AssistantshipsWorkspace({
         title={t("title")}
         subtitle={t("subtitle")}
         actions={
-          readOnly ? undefined : (
           <>
             <Button variant="secondary" onClick={() => setApplicationsOpen(true)}>
               <ClipboardList aria-hidden="true" className="size-4" />
               {applicationsText("title")}
             </Button>
-            {budgetSemesterId && (
+            {canManage && budgetSemesterId && (
               <Button
                 variant="secondary"
                 onClick={() => setTariffSemesterId(budgetSemesterId)}
@@ -180,19 +178,20 @@ export function AssistantshipsWorkspace({
                 {t("tariffs.configure")}
               </Button>
             )}
-            <Button
-              disabled={!options.data || failed}
-              onClick={() => {
-                setEditing(null);
-                setRegistrationApplication(null);
-                setDialogOpen(true);
-              }}
-            >
-              <Plus className="size-4" aria-hidden="true" />
-              {t("register")}
-            </Button>
+            {canManage && (
+              <Button
+                disabled={!options.data || failed}
+                onClick={() => {
+                  setEditing(null);
+                  setRegistrationApplication(null);
+                  setDialogOpen(true);
+                }}
+              >
+                <Plus className="size-4" aria-hidden="true" />
+                {t("register")}
+              </Button>
+            )}
           </>
-          )
         }
       />
 
@@ -308,14 +307,10 @@ export function AssistantshipsWorkspace({
                 setDetailItem(item);
                 setDetailOpen(true);
               }}
-              onEdit={
-                readOnly
-                  ? undefined
-                  : (item) => {
-                      setEditing(item);
-                      setDialogOpen(true);
-                    }
-              }
+              onEdit={canManage ? (item) => {
+                setEditing(item);
+                setDialogOpen(true);
+              } : undefined}
             />
             <PaginationControls
               page={page.page}
@@ -342,7 +337,7 @@ export function AssistantshipsWorkspace({
               {t("history.empty")}
             </p>
             <p className="mx-auto mt-2 max-w-md text-xs text-muted-foreground">
-              {t(readOnly ? "history.emptyReadOnly" : "history.emptyDescription")}
+              {t("history.emptyDescription")}
             </p>
             <Button
               variant="secondary"
@@ -371,22 +366,21 @@ export function AssistantshipsWorkspace({
             setDetailOpen(false);
             setDetailItem(null);
           }}
-          onEdit={
-            readOnly
-              ? undefined
-              : (item) => {
-                  setDetailOpen(false);
-                  setEditing(item);
-                  setDialogOpen(true);
-                }
-          }
+          onEdit={canManage ? (item) => {
+            setDetailOpen(false);
+            setEditing(item);
+            setDialogOpen(true);
+          } : undefined}
         />
       )}
 
-      {!readOnly && applicationsOpen && (
+      {applicationsOpen && (
         <AssistantshipApplicationsDialog
           onClose={() => setApplicationsOpen(false)}
-          canComplete={Boolean(options.data?.assistantshipOptions.semesters.length)}
+          canComplete={
+            canManage &&
+            Boolean(options.data?.assistantshipOptions.semesters.length)
+          }
           onComplete={(application) => {
             setApplicationsOpen(false);
             setEditing(null);
@@ -395,7 +389,7 @@ export function AssistantshipsWorkspace({
           }}
         />
       )}
-      {!readOnly && dialogOpen && options.data && (
+      {canManage && dialogOpen && options.data && (
         <RegisterAssistantshipDialog
           key={editing?.id ?? registrationApplication?.id ?? "new"}
           initialRecord={editing ?? undefined}
@@ -418,7 +412,7 @@ export function AssistantshipsWorkspace({
           }}
         />
       )}
-      {tariffSemesterId && options.data && (
+      {canManage && tariffSemesterId && options.data && (
         <AssistantshipTariffsDialog
           semesterId={tariffSemesterId}
           semesterName={options.data.assistantshipOptions.semesters.find((item) => item.id === tariffSemesterId)?.name ?? ""}
