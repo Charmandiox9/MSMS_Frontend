@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useTheme } from "next-themes";
 import * as THREE from "three";
+import LoginSquidFallback from "@/components/auth/LoginSquidFallback";
 
 const PARTICLE_COUNTS = {
   squid: 3000,
@@ -40,6 +41,8 @@ type Particle = {
   colorToken: PaletteToken;
   mx: number;
   my: number;
+  tentacleIndex?: number;
+  tentacleProgress?: number;
 };
 
 function createParticles(): Particle[] {
@@ -76,22 +79,53 @@ function createParticles(): Particle[] {
       z = side + (Math.random() - 0.5) * 0.3;
       colorToken = "--illustration-ink";
     } else if (region < 0.85) {
-      x = -Math.random() * 3;
-      const armIndex = Math.floor(Math.random() * 8);
-      const angle = (armIndex / 8) * Math.PI * 2;
-      const spread = 0.8 + -x * 0.2;
-      const thickness = (1 - Math.abs(x) / 3) * 0.2;
+      const tentacleIndex = Math.floor(Math.random() * 8);
+      const tentacleProgress = Math.random();
+      const angle = (tentacleIndex / 8) * Math.PI * 2;
+      const spread = 0.25 + tentacleProgress * 0.9;
+      const thickness = (1 - tentacleProgress) * 0.12;
+      x = -tentacleProgress * 3;
       y = Math.sin(angle) * spread + (Math.random() - 0.5) * thickness;
       z = Math.cos(angle) * spread + (Math.random() - 0.5) * thickness;
       colorToken = Math.random() > 0.8 ? "--illustration-accent" : "--illustration-secondary";
+      particles.push({
+        type: "squid",
+        baseX: x,
+        baseY: y,
+        baseZ: z,
+        t: Math.random() * 100,
+        speed: 0.001 + Math.random() * 0.004,
+        colorToken,
+        mx: 0,
+        my: 0,
+        tentacleIndex,
+        tentacleProgress,
+      });
+      continue;
     } else {
-      x = -Math.random() * 4.5;
-      const side = Math.random() > 0.5 ? 1 : -1;
-      const spread = 1.2 + -x * 0.15;
-      const thickness = x < -3.5 ? 0.4 : 0.1;
-      y = -0.5 + (Math.random() - 0.5) * thickness;
-      z = side * spread + (Math.random() - 0.5) * thickness;
+      const tentacleIndex = Math.floor(Math.random() * 8);
+      const tentacleProgress = Math.random();
+      const angle = (tentacleIndex / 8) * Math.PI * 2;
+      const spread = 0.25 + tentacleProgress * 0.9;
+      const thickness = (1 - tentacleProgress) * 0.12;
+      x = -tentacleProgress * 3;
+      y = Math.sin(angle) * spread + (Math.random() - 0.5) * thickness;
+      z = Math.cos(angle) * spread + (Math.random() - 0.5) * thickness;
       colorToken = Math.random() > 0.8 ? "--illustration-highlight" : "--illustration-tentacle";
+      particles.push({
+        type: "squid",
+        baseX: x,
+        baseY: y,
+        baseZ: z,
+        t: Math.random() * 100,
+        speed: 0.001 + Math.random() * 0.004,
+        colorToken,
+        mx: 0,
+        my: 0,
+        tentacleIndex,
+        tentacleProgress,
+      });
+      continue;
     }
 
     particles.push({
@@ -209,20 +243,34 @@ function ParticleSquidSwarm() {
       targetX * Math.sin(rotationAngle) + targetY * Math.cos(rotationAngle);
 
     particles.forEach((particle, index) => {
-      particle.t += particle.speed;
+      if (particle.type !== "squid") particle.t += particle.speed;
 
       if (particle.type === "squid") {
-        const isTentacle = particle.baseX < 0;
-        const waveY = isTentacle
-          ? Math.sin(time * 1.5 + particle.baseX * 2) * 0.4
-          : 0;
-        dummy.position.set(
-          (particle.baseX - 1) * squidScale,
-          (particle.baseY + waveY) * squidScale,
-          particle.baseZ * squidScale,
-        );
-        const scale = (0.2 + Math.sin(particle.t * 2) * 0.08) * squidScale;
-        dummy.scale.setScalar(scale);
+        if (
+          particle.tentacleIndex !== undefined &&
+          particle.tentacleProgress !== undefined
+        ) {
+          const progress = particle.tentacleProgress;
+          const angle = (particle.tentacleIndex / 8) * Math.PI * 2;
+          const spread = 0.25 + progress * 0.9;
+          const sharedWave =
+            Math.sin(time * 1.5 + particle.tentacleIndex * 0.75 - progress * 3) *
+            0.24 *
+            progress;
+          dummy.position.set(
+            -progress * (2.8 + Math.sin(particle.tentacleIndex * 1.7) * 0.25) * squidScale,
+            (Math.sin(angle) * spread + sharedWave) * squidScale,
+            Math.cos(angle) * spread * squidScale,
+          );
+          dummy.scale.setScalar(0.2 * squidScale);
+        } else {
+          dummy.position.set(
+            (particle.baseX - 1) * squidScale,
+            particle.baseY * squidScale,
+            particle.baseZ * squidScale,
+          );
+          dummy.scale.setScalar(0.2 * squidScale);
+        }
       } else if (particle.type === "wake") {
         particle.baseX -= particle.speed * 2;
         if (particle.baseX < -15) {
@@ -257,7 +305,11 @@ function ParticleSquidSwarm() {
         dummy.scale.setScalar(0.15);
       }
 
-      dummy.rotation.set(particle.t, particle.t * 1.5, 0);
+      if (particle.type === "squid") {
+        dummy.rotation.set(0, 0, 0);
+      } else {
+        dummy.rotation.set(particle.t, particle.t * 1.5, 0);
+      }
       dummy.updateMatrix();
       currentMesh.setMatrixAt(index, dummy.matrix);
     });
@@ -300,7 +352,13 @@ export default function Hero3D() {
 
     updateMotionPreference();
     updatePageVisibility();
-    motionPreference.addEventListener("change", updateMotionPreference);
+    const supportsMediaQueryEvents =
+      typeof motionPreference.addEventListener === "function";
+    if (supportsMediaQueryEvents) {
+      motionPreference.addEventListener("change", updateMotionPreference);
+    } else {
+      motionPreference.addListener(updateMotionPreference);
+    }
     document.addEventListener("visibilitychange", updatePageVisibility);
 
     if ("IntersectionObserver" in window) {
@@ -312,13 +370,24 @@ export default function Hero3D() {
 
       return () => {
         observer.disconnect();
-        motionPreference.removeEventListener("change", updateMotionPreference);
+        if (supportsMediaQueryEvents) {
+          motionPreference.removeEventListener("change", updateMotionPreference);
+        } else {
+          motionPreference.removeListener(updateMotionPreference);
+        }
         document.removeEventListener("visibilitychange", updatePageVisibility);
       };
     }
 
+    const revealCanvasFrame = window.requestAnimationFrame(() => setIsVisible(true));
+
     return () => {
-      motionPreference.removeEventListener("change", updateMotionPreference);
+      window.cancelAnimationFrame(revealCanvasFrame);
+      if (supportsMediaQueryEvents) {
+        motionPreference.removeEventListener("change", updateMotionPreference);
+      } else {
+        motionPreference.removeListener(updateMotionPreference);
+      }
       document.removeEventListener("visibilitychange", updatePageVisibility);
     };
   }, []);
@@ -327,12 +396,14 @@ export default function Hero3D() {
 
   return (
     <div ref={containerRef} aria-hidden="true" className="absolute inset-0 size-full">
+      {!shouldRenderCanvas && <LoginSquidFallback />}
       {shouldRenderCanvas && (
         <Canvas
           camera={{ position: [0, 0, 15], fov: 60 }}
           dpr={[1, 1.25]}
           frameloop={isPageVisible ? "always" : "never"}
           gl={{ alpha: true, antialias: false, powerPreference: "low-power" }}
+          fallback={<LoginSquidFallback />}
         >
           <ParticleSquidSwarm />
         </Canvas>

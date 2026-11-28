@@ -14,8 +14,13 @@ export default function LoginSquid() {
     const updateViewport = () => setIsDesktop(desktopQuery.matches);
 
     updateViewport();
-    desktopQuery.addEventListener('change', updateViewport);
-    return () => desktopQuery.removeEventListener('change', updateViewport);
+    if (typeof desktopQuery.addEventListener === 'function') {
+      desktopQuery.addEventListener('change', updateViewport);
+      return () => desktopQuery.removeEventListener('change', updateViewport);
+    }
+
+    desktopQuery.addListener(updateViewport);
+    return () => desktopQuery.removeListener(updateViewport);
   }, []);
 
   if (!isDesktop) return null;
