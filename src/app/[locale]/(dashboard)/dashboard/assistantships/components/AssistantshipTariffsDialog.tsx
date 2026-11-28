@@ -3,16 +3,21 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import Button from "@/components/ui/Button";
-import { Input } from "@/components/ui/FormControls";
+import { Input, Select } from "@/components/ui/FormControls";
 import FormField from "@/components/ui/FormField";
 import FormModal from "@/components/ui/FormModal";
 import Skeleton from "@/components/ui/Skeleton";
 import { SkeletonStatus } from "@/components/ui/LoadingSkeletons";
+import { formatDecimalInput, parseDecimalInput } from "@/lib/number-input";
 import { DELETE_TARIFF, SAVE_TARIFF, TARIFFS } from "../graphql";
-import type { AssistantshipTariffOption } from "../schema-types";
+import type { AssistantshipTariffBasis, AssistantshipTariffOption } from "../schema-types";
+import {
+  assistantshipTariffBases,
+  useAssistantshipTariffLabels,
+} from "./use-assistantship-tariff-labels";
 
 export default function AssistantshipTariffsDialog({
   semesterId,
@@ -25,12 +30,17 @@ export default function AssistantshipTariffsDialog({
 }) {
   const t = useTranslations("AssistantshipsPage.tariffs");
   const modalText = useTranslations("Modal");
-  const format = useFormatter();
   const locale = useLocale();
+  const numberLocale = locale === "es" ? "es-CL" : locale;
+  const labels = useAssistantshipTariffLabels();
   const [name, setName] = useState("");
   const [monthlyRateClp, setMonthlyRateClp] = useState("");
+  const [basis, setBasis] = useState<AssistantshipTariffBasis>("SCHEDULED_MONTHLY_REFERENCE");
+  const [referenceMonthlyHours, setReferenceMonthlyHours] = useState("");
+  const [referenceHoursInvalid, setReferenceHoursInvalid] = useState(false);
   const [rateInvalid, setRateInvalid] = useState(false);
   const rateInput = useRef<HTMLInputElement>(null);
+  const referenceHoursInput = useRef<HTMLInputElement>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] =
     useState<AssistantshipTariffOption | null>(null);
@@ -42,18 +52,21 @@ export default function AssistantshipTariffsDialog({
   const [saveTariff, { loading: saving }] = useMutation(SAVE_TARIFF);
   const [deleteTariff, { loading: deleting }] = useMutation(DELETE_TARIFF);
   const busy = saving || deleting;
-  const displayRate = (value: number) =>
-    new Intl.NumberFormat(locale === "es" ? "es-CL" : "en-US", {
-      maximumFractionDigits: 0,
-    }).format(value);
-  const parseRate = (value: string) => Number(value.replace(/\D/g, "") || 0);
-  const isValidRate = (value: number) => value >= 1 && value <= 1_000_000_000;
+  const group = new Intl.NumberFormat(numberLocale)
+    .formatToParts(10000)
+    .find((part) => part.type === "group")?.value;
+  const isValidRate = (value: number) => value >= 0.01 && value <= 1_000_000_000;
+  const isValidReference = (value: number) => value >= 0.01 && value <= 744;
+  const needsReference = basis === "SCHEDULED_MONTHLY_REFERENCE";
 
   const reset = () => {
     setEditingId(null);
     setName("");
     setMonthlyRateClp("");
     setRateInvalid(false);
+    setBasis("SCHEDULED_MONTHLY_REFERENCE");
+    setReferenceMonthlyHours("");
+    setReferenceHoursInvalid(false);
   };
 
   const resetFormModal = () => setFormRevision((revision) => revision + 1);
@@ -61,10 +74,16 @@ export default function AssistantshipTariffsDialog({
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy) return;
-    const parsedRate = parseRate(monthlyRateClp);
+    const parsedRate = Number(monthlyRateClp);
     if (!isValidRate(parsedRate)) {
       setRateInvalid(true);
       rateInput.current?.focus();
+      return;
+    }
+    const referenceHours = Number(referenceMonthlyHours);
+    if (needsReference && !isValidReference(referenceHours)) {
+      setReferenceHoursInvalid(true);
+      referenceHoursInput.current?.focus();
       return;
     }
 
@@ -75,6 +94,8 @@ export default function AssistantshipTariffsDialog({
           semesterId,
           name: name.trim(),
           monthlyRateClp: parsedRate,
+          basis,
+          ...(needsReference ? { referenceMonthlyHours: referenceHours } : {}),
         },
       },
     });
@@ -154,10 +175,34 @@ export default function AssistantshipTariffsDialog({
               />
             )}
           </FormField>
+          <FormField id="assistantship-tariff-basis" label={t("basisLabel")}>
+            {(field) => (
+              <Select
+                {...field}
+                value={basis}
+                onChange={(event) => {
+                  const next = assistantshipTariffBases.find(
+                    (value) => value === event.target.value,
+                  );
+                  if (next) {
+                    setBasis(next);
+                    setReferenceHoursInvalid(false);
+                  }
+                }}
+                disabled={busy}
+              >
+                {assistantshipTariffBases.map((option) => (
+                  <option key={option} value={option}>
+                    {t(`basisOptions.${option}`)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </FormField>
           <FormField
             id="assistantship-tariff-rate"
-            label={t("monthlyRate")}
-            description={t("basis")}
+            label={labels.amountLabel(basis)}
+            description={labels.calculation(basis)}
             error={rateInvalid ? t("rateRequired") : undefined}
           >
             {(field) => (
@@ -165,21 +210,55 @@ export default function AssistantshipTariffsDialog({
                 {...field}
                 ref={rateInput}
                 type="text"
-                inputMode="numeric"
+                inputMode="decimal"
                 autoComplete="off"
-                value={monthlyRateClp ? displayRate(parseRate(monthlyRateClp)) : ""}
+                value={formatDecimalInput(monthlyRateClp, numberLocale)}
                 onChange={(event) => {
-                  setMonthlyRateClp(event.target.value.replace(/\D/g, ""));
-                  setRateInvalid(false);
+                  const input = event.target.value;
+                  const parsed = parseDecimalInput(group ? input.replaceAll(group, "") : input);
+                  if (parsed !== null) {
+                    setMonthlyRateClp(parsed);
+                    setRateInvalid(false);
+                  }
                 }}
                 onBlur={() => {
-                  if (monthlyRateClp) setRateInvalid(!isValidRate(parseRate(monthlyRateClp)));
+                  if (monthlyRateClp) setRateInvalid(!isValidRate(Number(monthlyRateClp)));
                 }}
                 disabled={busy}
                 required
               />
             )}
           </FormField>
+          {needsReference && (
+            <FormField
+              id="assistantship-tariff-reference-hours"
+              label={t("referenceMonthlyHours")}
+              error={referenceHoursInvalid ? t("invalidReferenceMonthlyHours") : undefined}
+            >
+              {(field) => (
+                <Input
+                  {...field}
+                  ref={referenceHoursInput}
+                  type="text"
+                  inputMode="decimal"
+                  value={formatDecimalInput(referenceMonthlyHours, numberLocale)}
+                  onChange={(event) => {
+                    const parsed = parseDecimalInput(event.target.value);
+                    if (parsed !== null) {
+                      setReferenceMonthlyHours(parsed);
+                      setReferenceHoursInvalid(false);
+                    }
+                  }}
+                  onBlur={() => {
+                    if (referenceMonthlyHours)
+                      setReferenceHoursInvalid(!isValidReference(Number(referenceMonthlyHours)));
+                  }}
+                  disabled={busy}
+                  required
+                />
+              )}
+            </FormField>
+          )}
           <p className="text-sm text-muted-foreground sm:col-span-2">
             {t("snapshotNote")}
           </p>
@@ -244,12 +323,7 @@ export default function AssistantshipTariffsDialog({
                   {tariff.name}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {format.number(tariff.monthlyRateClp, {
-                    style: "currency",
-                    currency: "CLP",
-                    maximumFractionDigits: 0,
-                  })}{" "}
-                  {t("perWeeklyHourMonth")}
+                  {labels.price(tariff.monthlyRateClp, tariff.basis, tariff.referenceMonthlyHours)}
                 </p>
               </div>
               {pendingDelete?.id === tariff.id ? (
@@ -291,7 +365,10 @@ export default function AssistantshipTariffsDialog({
                       setEditingId(tariff.id);
                       setName(tariff.name);
                       setMonthlyRateClp(String(tariff.monthlyRateClp));
+                      setBasis(tariff.basis);
+                      setReferenceMonthlyHours(String(tariff.referenceMonthlyHours ?? ""));
                       setRateInvalid(false);
+                      setReferenceHoursInvalid(false);
                     }}
                   >
                     {t("edit")}

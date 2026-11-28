@@ -66,6 +66,8 @@ Las alertas presupuestarias deben distinguir carga, ausencia de avisos y error. 
 - Alinear las acciones de cabecera a la derecha también cuando bajan a una segunda línea. Si hay varias, ordenar primero las secundarias y dejar la acción primaria al extremo derecho. Mantener el mismo orden en las cabeceras propias de secciones y tarjetas.
 - La variante `tertiary` usa texto del token `primary` y mantiene fondo transparente para distinguir acciones como Cancelar sin competir con la acción primaria sólida. Las operaciones destructivas usan `danger`; no representar Eliminar solo como texto rojo.
 - Asociar cada acción al bloque que modifica. Una descarga de resultados, como **Exportar historial** en Ayudantías, es secundaria y se coloca en la cabecera del historial. Verificar que la acción renderizada tenga borde o superficie según su variante, foco visible y estado deshabilitado perceptible. Usar utilidades existentes y evitar alias de clases cuya definición no esté en el sistema de estilos.
+- Las nóminas para revisión docente muestran semestre, asignatura y NRC, con los campos necesarios para elegir en esa carga. La vista y el archivo mantienen el mismo alcance. Al cambiar el filtro, retirar la descarga anterior mientras se cargan los datos nuevos.
+- Cuando un correo depende de una revisión, mostrar el resumen antes de la confirmación y ofrecer una acción explícita de envío después de confirmar. En la carga de Ayudantías, el resumen contiene las aprobadas y su desglose por mes. El estado del envío debe seguir visible al volver al detalle.
 
 ## Formularios y diálogos
 

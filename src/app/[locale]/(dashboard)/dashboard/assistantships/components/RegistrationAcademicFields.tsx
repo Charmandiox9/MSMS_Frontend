@@ -27,6 +27,7 @@ interface RegistrationAcademicFieldsProps {
   semesters: SemesterOption[];
   semesterId: string;
   onSemesterChange: (value: string) => void;
+  locked?: boolean;
   selection: CourseSelection;
   loading: boolean;
   failed: boolean;
@@ -37,6 +38,7 @@ export default function RegistrationAcademicFields({
   semesters,
   semesterId,
   onSemesterChange,
+  locked = false,
   selection,
   loading,
   failed,
@@ -60,6 +62,7 @@ export default function RegistrationAcademicFields({
               {...field}
               required
               value={semesterId}
+              disabled={locked}
               onChange={(event) => onSemesterChange(event.target.value)}
             >
               {semesters.map((item) => (
@@ -103,7 +106,7 @@ export default function RegistrationAcademicFields({
                 {...field}
                 required
                 value={courseId}
-                disabled={failed || (historical && !selection.careerId)}
+                disabled={locked || failed || (historical && !selection.careerId)}
                 onChange={(event) => courseChange(event.target.value)}
               >
                 <option value="">{t("form.selectCourse")}</option>

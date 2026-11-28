@@ -1,4 +1,5 @@
 import { fireEvent, screen } from "@testing-library/react";
+import { MockedProvider } from "@apollo/client/testing/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { installFakeApi, ok } from "@/test/fake-api";
 import { renderAs } from "@/test/render";
@@ -22,6 +23,16 @@ const application: ApplicationDetail = {
     career: null,
   },
   assistantshipId: null,
+  semesterId: "sem-1",
+  teachingAssignmentId: "assignment-1",
+  selectionTeacherId: null,
+  assignment: {
+    id: "assignment-1",
+    semesterId: "sem-1",
+    courseName: "Oceanografía",
+    nrc: "12345",
+    teacherName: "Docente de prueba",
+  },
   rut: "12.345.678-5",
   phone: "+56 9 1234 5678",
   submittedCareer: "Programa de prueba",
@@ -37,17 +48,15 @@ const application: ApplicationDetail = {
 it.each([
   {
     decision: "APPROVED",
-    notify: true,
     message: "Pendiente de completar horario",
   },
-  { decision: "REJECTED", notify: false, message: "Rechazada" },
+  { decision: "REJECTED", message: "Rechazada" },
 ] as const)(
   "reviews the submitted details and decides $decision",
-  async ({ decision, notify, message }) => {
+  async ({ decision, message }) => {
     const saved = {
       ...application,
       status: decision,
-      notification: notify ? "SENT" : "NOT_REQUESTED",
     };
     const api = installFakeApi({
       [`GET ${applicationEndpoint}`]: ok({
@@ -59,11 +68,14 @@ it.each([
     });
     const onComplete = vi.fn();
     renderAs(
-      <AssistantshipApplicationsDialog
-        onClose={vi.fn()}
-        onComplete={onComplete}
-        canComplete
-      />,
+      <MockedProvider>
+        <AssistantshipApplicationsDialog
+          onClose={vi.fn()}
+          onComplete={onComplete}
+          semesters={[]}
+          canComplete
+        />
+      </MockedProvider>,
       ["TEACHING_SUPPORT_COORDINATOR"],
     );
     fireEvent.click(
@@ -80,11 +92,7 @@ it.each([
     fireEvent.change(screen.getByLabelText("Decisión"), {
       target: { value: decision },
     });
-    const checkbox = screen.getByRole<HTMLInputElement>("checkbox", {
-      name: "Notificar al estudiante por correo",
-    });
-    expect(checkbox.checked).toBe(false);
-    if (notify) fireEvent.click(checkbox);
+    expect(screen.queryByRole("checkbox", { name: /notificar/i })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Guardar decisión" }));
 
     if (decision === "REJECTED") {
@@ -104,7 +112,7 @@ it.each([
     expect(await screen.findByText(new RegExp(message))).toBeDefined();
     expect(
       api.calls(`PATCH ${applicationEndpoint}/app-1/decision`)[0].body,
-    ).toMatchObject({ status: decision, notify });
+    ).toEqual({ status: decision, reviewNote: "" });
     if (decision === "APPROVED") {
       fireEvent.click(
         screen.getByRole("button", { name: "Completar ayudantía" }),
@@ -114,6 +122,7 @@ it.each([
       expect(
         screen.queryByRole("button", { name: "Completar ayudantía" }),
       ).toBeNull();
+      expect(screen.queryByRole("button", { name: "Revisar carga y correo" })).toBeNull();
     }
   },
 );

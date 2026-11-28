@@ -62,6 +62,8 @@ const fields = gql`
     tariffId
     tariffName
     tariffRateClp
+    tariffBasis
+    tariffReferenceMonthlyHours
     estimatedAmountClp
     state
     schedules {
@@ -171,7 +173,9 @@ export const ASSIGNMENTS: TypedDocumentNode<
 `;
 export const TARIFFS: TypedDocumentNode<AssistantshipTariffsData, { semesterId: string }> = gql`
   query AssistantshipTariffs($semesterId: ID!) {
-    assistantshipTariffs(semesterId: $semesterId) { id semesterId name monthlyRateClp }
+    assistantshipTariffs(semesterId: $semesterId) {
+      id semesterId name monthlyRateClp basis referenceMonthlyHours
+    }
   }
 `;
 export const ASSISTANTSHIP_BUDGET: TypedDocumentNode<AssistantshipBudgetSummaryData, { semesterId: string }> = gql`
@@ -186,7 +190,9 @@ export const SAVE_TARIFF: TypedDocumentNode<
   { input: import("./schema-types").SaveAssistantshipTariffInput }
 > = gql`
   mutation SaveAssistantshipTariff($input: SaveAssistantshipTariffInput!) {
-    saveAssistantshipTariff(input: $input) { id semesterId name monthlyRateClp }
+    saveAssistantshipTariff(input: $input) {
+      id semesterId name monthlyRateClp basis referenceMonthlyHours
+    }
   }
 `;
 export const DELETE_TARIFF: TypedDocumentNode<{ deleteAssistantshipTariff: boolean }, { id: string }> = gql`

@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "@apollo/client/react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import Button from "@/components/ui/Button";
 import { Input, Select } from "@/components/ui/FormControls";
@@ -28,6 +28,7 @@ import StudentIdentityFields, {
 import ScheduleFields, { type ScheduleDraft } from "./ScheduleFields";
 import RegistrationAcademicFields from "./RegistrationAcademicFields";
 import AssistantshipPeriodFields from "./AssistantshipPeriodFields";
+import { useAssistantshipTariffLabels } from "./use-assistantship-tariff-labels";
 import type {
   AssistantshipCareerOption,
   AssistantshipBlockOption,
@@ -54,18 +55,20 @@ export default function RegisterAssistantshipDialog({
 }) {
   const t = useTranslations("AssistantshipsPage");
   const modalText = useTranslations("Modal");
-  const format = useFormatter();
+  const tariffLabels = useAssistantshipTariffLabels();
   const applicationsText = useTranslations("AssistantshipApplications");
+  const linkedAssignment = application?.assignment;
   const savingRef = useRef(false);
   const [semesterId, setSemesterId] = useState(
     initialRecord?.semesterId ??
+      application?.semesterId ??
       initialSemesterId ??
       semesters.find((semester) => semester.isActive)?.id ??
       semesters[0]?.id ??
       "",
   );
   const [assignmentId, setAssignmentId] = useState(
-    initialRecord?.teachingAssignmentId ?? "",
+    initialRecord?.teachingAssignmentId ?? linkedAssignment?.id ?? "",
   );
   const [selectedCareerId, setSelectedCareerId] = useState(
     initialRecord?.careerId ?? "",
@@ -112,7 +115,7 @@ export default function RegisterAssistantshipDialog({
     })),
   );
   const semester = semesters.find((item) => item.id === semesterId);
-  const historical = !!semester && !semester.isActive;
+  const historical = !!semester && !semester.isActive && !linkedAssignment;
   const availableSemesters = semesters.filter(
     (item) =>
       item.isActive ||
@@ -127,7 +130,7 @@ export default function RegisterAssistantshipDialog({
   });
   const assignments = useQuery(ASSIGNMENTS, {
     variables: { semesterId },
-    skip: !semesterId || historical,
+    skip: !semesterId || historical || Boolean(linkedAssignment),
     fetchPolicy: "network-only",
   });
   const tariffs = useQuery(TARIFFS, {
@@ -135,24 +138,31 @@ export default function RegisterAssistantshipDialog({
     skip: !semesterId,
     fetchPolicy: "network-only",
   });
+  const availableTariffs = (tariffs.data?.assistantshipTariffs ?? []).filter(
+    (tariff) => !application || tariff.basis !== "LEGACY_MONTHLY_WEEKLY_HOUR",
+  );
+  const selectedTariffBasis =
+    initialRecord?.tariffId === tariffId
+      ? initialRecord.tariffBasis
+      : availableTariffs.find((tariff) => tariff.id === tariffId)?.basis;
   const [register, { loading: saving }] = useMutation(REGISTER);
   const [update, { loading: updating }] = useMutation(UPDATE);
   const busy = saving || updating;
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (savingRef.current || !lookupReady) return;
+    if (savingRef.current || !lookupReady || !selectedTariffBasis) return;
     const form = new FormData(event.currentTarget);
     const text = (key: string) => String(form.get(key) ?? "").trim();
     const input: Registration = {
       ...(application ? { applicationId: application.id } : {}),
       semesterId,
-      teachingAssignmentId: historical
+      teachingAssignmentId: linkedAssignment?.id ?? (historical
         ? initialRecord?.semesterId === semesterId &&
           initialRecord.courseId === courseId
           ? (initialRecord.teachingAssignmentId ?? undefined)
           : undefined
-        : assignmentId,
+        : assignmentId),
       courseId: historical ? courseId : undefined,
       careerId: historical ? careerId : undefined,
       courseNrc: historical ? text("courseNrc") || undefined : undefined,
@@ -178,7 +188,8 @@ export default function RegisterAssistantshipDialog({
     };
     savingRef.current = true;
     try {
-      const notifySchedule = !initialRecord && form.get("notifySchedule") === "on";
+      const notifySchedule =
+        !initialRecord && !application && form.get("notifySchedule") === "on";
       const operation = initialRecord
         ? update({ variables: { id: initialRecord.id, input } }).then(() => null)
         : register({ variables: { input: { ...input, ...(notifySchedule ? { notifySchedule } : {}) } } })
@@ -259,7 +270,7 @@ export default function RegisterAssistantshipDialog({
                 : !assignmentId ||
                   assignments.loading ||
                   Boolean(assignments.error)) ||
-              !tariffId ||
+              !selectedTariffBasis ||
               tariffs.loading ||
               Boolean(tariffs.error)
             }
@@ -290,6 +301,7 @@ export default function RegisterAssistantshipDialog({
         <RegistrationAcademicFields
           semesters={availableSemesters}
           semesterId={semesterId}
+          locked={Boolean(linkedAssignment)}
           onSemesterChange={(value) => {
             setSemesterId(value);
             setAssignmentId("");
@@ -310,7 +322,9 @@ export default function RegisterAssistantshipDialog({
             onCourseChange: setCourseId,
           } : {
             historical: false,
-            assignments: assignments.data?.assistantshipAssignments ?? [],
+            assignments: linkedAssignment
+              ? [{ ...linkedAssignment, courseCode: null }]
+              : (assignments.data?.assistantshipAssignments ?? []),
             assignmentId,
             onAssignmentChange: setAssignmentId,
           }}
@@ -358,7 +372,15 @@ export default function RegisterAssistantshipDialog({
                 />
               )}
             </FormField>
-            <FormField id="register-tariff" label={t("form.tariff")} description={t("form.tariffBasis")}>
+            <FormField
+              id="register-tariff"
+              label={t("form.tariff")}
+              description={
+                selectedTariffBasis
+                  ? tariffLabels.calculation(selectedTariffBasis)
+                  : t("form.tariffBasis")
+              }
+            >
               {(field) => tariffs.loading ? (
                 <SkeletonStatus label={t("loading")}>
                   <Skeleton className="h-11 w-full rounded-lg" />
@@ -368,15 +390,31 @@ export default function RegisterAssistantshipDialog({
                   {...field}
                   value={tariffId}
                   required
-                  disabled={!tariffs.data?.assistantshipTariffs.length}
+                  disabled={!availableTariffs.length}
                   onChange={(event) => setTariffId(event.target.value)}
                 >
                   <option value="">{t("form.selectTariff")}</option>
-                  {tariffs.data?.assistantshipTariffs.map((tariff) => (
-                    <option key={tariff.id} value={tariff.id}>
-                      {tariff.name} · {format.number(tariff.monthlyRateClp, { style: "currency", currency: "CLP", maximumFractionDigits: 0 })}
-                    </option>
-                  ))}
+                  {availableTariffs.map((tariff) => {
+                    const snapshot =
+                      initialRecord?.tariffId === tariff.id &&
+                      initialRecord.tariffRateClp !== null
+                        ? initialRecord
+                        : undefined;
+                    return (
+                      <option key={tariff.id} value={tariff.id}>
+                        {t("tariffs.namedPrice", {
+                          name: tariff.name,
+                          price: tariffLabels.price(
+                            snapshot?.tariffRateClp ?? tariff.monthlyRateClp,
+                            snapshot?.tariffBasis ?? tariff.basis,
+                            snapshot
+                              ? snapshot.tariffReferenceMonthlyHours
+                              : tariff.referenceMonthlyHours,
+                          ),
+                        })}
+                      </option>
+                    );
+                  })}
                 </Select>
               )}
             </FormField>
@@ -391,9 +429,9 @@ export default function RegisterAssistantshipDialog({
                 </Button>
               </div>
             )}
-            {!tariffs.loading && !tariffs.error && !tariffs.data?.assistantshipTariffs.length && (
+            {!tariffs.loading && !tariffs.error && !availableTariffs.length && (
               <p role="status" className="rounded-xl bg-muted p-3 text-xs text-muted-foreground sm:col-span-2">
-                {t("form.noTariffs")}
+                {t(application ? "form.noScheduledTariffs" : "form.noTariffs")}
               </p>
             )}
           </div>
@@ -422,7 +460,7 @@ export default function RegisterAssistantshipDialog({
           onChange={setSchedules}
           blocks={effectiveBlocks}
         />
-        {!initialRecord && (
+        {!initialRecord && !application && (
           <label className="flex min-h-11 items-center gap-3 rounded-xl border border-border px-3 py-2 text-sm">
             <input type="checkbox" name="notifySchedule" className="size-4 shrink-0 accent-primary" />
             {t("form.notifySchedule")}

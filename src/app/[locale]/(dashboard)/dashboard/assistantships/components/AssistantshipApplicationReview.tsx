@@ -13,6 +13,9 @@ import { applicationEndpoint, type ApplicationDetail } from "../applications";
 import Button from "@/components/ui/Button";
 import { Select, Textarea } from "@/components/ui/FormControls";
 import FormField from "@/components/ui/FormField";
+import type { SemesterOption } from "../graphql";
+import AssistantshipApplicationAssignment from "./AssistantshipApplicationAssignment";
+import AssistantshipLoadReview from "./AssistantshipLoadReview";
 
 export default function AssistantshipApplicationReview({
   id,
@@ -22,6 +25,7 @@ export default function AssistantshipApplicationReview({
   onSaved,
   onComplete,
   canComplete,
+  semesters,
 }: {
   id: string;
   savedApplication: ApplicationDetail | null;
@@ -30,6 +34,7 @@ export default function AssistantshipApplicationReview({
   onSaved: (application: ApplicationDetail) => void;
   onComplete: (application: ApplicationDetail) => void;
   canComplete: boolean;
+  semesters: readonly SemesterOption[];
 }) {
   const t = useTranslations("AssistantshipApplications");
   const format = useFormatter();
@@ -43,9 +48,10 @@ export default function AssistantshipApplicationReview({
   const [hasChanges, setHasChanges] = useState(false);
   const [confirmingBack, setConfirmingBack] = useState(false);
   const [decision, setDecision] = useState<"" | "APPROVED" | "REJECTED">("");
-  const [notify, setNotify] = useState(false);
   const [reviewNote, setReviewNote] = useState("");
   const [confirmingRejection, setConfirmingRejection] = useState(false);
+  const [auxiliaryBusy, setAuxiliaryBusy] = useState(false);
+  const [showLoad, setShowLoad] = useState(false);
 
   useEffect(() => {
     backButton.current?.focus();
@@ -72,7 +78,7 @@ export default function AssistantshipApplicationReview({
   }
 
   async function saveDecision(status: "APPROVED" | "REJECTED") {
-    if (saving) return;
+    if (saving || auxiliaryBusy || (status === "APPROVED" && !(application && application !== "error" && application.teachingAssignmentId))) return;
     setSaving(true);
     onBusy(true);
     const operation = apiFetch<ApplicationDetail>(
@@ -81,7 +87,6 @@ export default function AssistantshipApplicationReview({
         method: "PATCH",
         body: JSON.stringify({
           status,
-          notify,
           reviewNote,
         }),
       },
@@ -124,13 +129,17 @@ export default function AssistantshipApplicationReview({
       timeZone: "America/Santiago",
     });
   const detail = application === "error" ? null : application;
+  const setChildBusy = (busy: boolean) => {
+    setAuxiliaryBusy(busy);
+    onBusy(busy);
+  };
 
   return (
     <div className="space-y-5">
       <Button
         ref={backButton}
         variant="secondary"
-        disabled={saving}
+        disabled={saving || auxiliaryBusy}
         onClick={() => {
           if (hasChanges) setConfirmingBack(true);
           else onBack();
@@ -243,6 +252,16 @@ export default function AssistantshipApplicationReview({
               <p className="text-muted-foreground">{t("noStudent")}</p>
             )}
           </div>
+          <AssistantshipApplicationAssignment
+            application={detail}
+            semesters={semesters}
+            disabled={saving}
+            onSaved={(value) => {
+              setApplication(value);
+              onSaved(value);
+            }}
+            onBusy={setChildBusy}
+          />
           {detail.status === "PENDING" ? (
             <form
               method="post"
@@ -256,7 +275,7 @@ export default function AssistantshipApplicationReview({
                     {...field}
                     name="decision"
                     required
-                    disabled={saving}
+                    disabled={saving || auxiliaryBusy}
                     value={decision}
                     onChange={(event) => {
                       setDecision(event.target.value as "" | "APPROVED" | "REJECTED");
@@ -265,7 +284,7 @@ export default function AssistantshipApplicationReview({
                     }}
                   >
                     <option value="" disabled>{t("chooseDecision")}</option>
-                    <option value="APPROVED">{t("approve")}</option>
+                    <option value="APPROVED" disabled={!detail.teachingAssignmentId}>{t("approve")}</option>
                     <option value="REJECTED">{t("reject")}</option>
                   </Select>
                 )}
@@ -277,7 +296,7 @@ export default function AssistantshipApplicationReview({
                     name="reviewNote"
                     rows={3}
                     maxLength={1000}
-                    disabled={saving}
+                    disabled={saving || auxiliaryBusy}
                     value={reviewNote}
                     onChange={(event) => {
                       setReviewNote(event.target.value);
@@ -287,20 +306,11 @@ export default function AssistantshipApplicationReview({
                   />
                 )}
               </FormField>
-              <label className="flex min-h-11 items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  name="notify"
-                  disabled={saving}
-                  checked={notify}
-                  onChange={(event) => {
-                    setNotify(event.target.checked);
-                    setHasChanges(true);
-                  }}
-                  className="size-4 shrink-0 accent-primary"
-                />
-                {t("notify")}
-              </label>
+              {detail.assignment && (
+                <p className="text-sm text-muted-foreground">
+                  {t("assignment.teacherDecision", { teacher: detail.assignment.teacherName })}
+                </p>
+              )}
               {confirmingRejection && (
                 <div
                   role="alert"
@@ -328,7 +338,7 @@ export default function AssistantshipApplicationReview({
               )}
               <Button
                 type="submit"
-                disabled={!decision}
+                disabled={!decision || auxiliaryBusy || (decision === "APPROVED" && !detail.teachingAssignmentId)}
                 loading={saving}
               >
                 {t(saving ? "saving" : "saveDecision")}
@@ -346,9 +356,12 @@ export default function AssistantshipApplicationReview({
                   {detail.reviewNote}
                 </p>
               )}
-              <p className="text-muted-foreground">
-                {t(`notification.${detail.notification}`)}
-              </p>
+              {detail.notification !== "NOT_REQUESTED" && (
+                <p className="text-muted-foreground">{t(`notification.${detail.notification}`)}</p>
+              )}
+              {detail.selectionTeacherId && detail.assignment && (
+                <p className="text-muted-foreground">{t("assignment.teacherRecorded", { teacher: detail.assignment.teacherName })}</p>
+              )}
               {detail.status === "APPROVED" && (
                 <>
                   <p className="font-semibold">
@@ -358,11 +371,20 @@ export default function AssistantshipApplicationReview({
                   </p>
                   {!detail.assistantshipId && (
                     <Button
-                      disabled={!canComplete}
+                      disabled={!canComplete || !detail.teachingAssignmentId || auxiliaryBusy}
                       onClick={() => onComplete(detail)}
                     >
                       {t("complete")}
                     </Button>
+                  )}
+                  {detail.semesterId && detail.studentId && (
+                    showLoad ? (
+                      <AssistantshipLoadReview semesterId={detail.semesterId} studentId={detail.studentId} onBusy={setChildBusy} />
+                    ) : (
+                      <Button variant="secondary" onClick={() => setShowLoad(true)}>
+                        {t("load.open")}
+                      </Button>
+                    )
                   )}
                 </>
               )}

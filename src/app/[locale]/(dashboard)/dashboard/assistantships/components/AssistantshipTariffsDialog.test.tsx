@@ -49,6 +49,8 @@ describe("AssistantshipTariffsDialog", () => {
                       semesterId: "sem",
                       name: "Estándar",
                       monthlyRateClp: 30000,
+                      basis: "LEGACY_MONTHLY_WEEKLY_HOUR",
+                      referenceMonthlyHours: null,
                     },
                   ],
                 },

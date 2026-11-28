@@ -100,6 +100,7 @@ export function AssistantshipsWorkspace({ canManage }: { canManage: boolean }) {
   const [detailOpen, setDetailOpen] = useState(false);
   const [tariffSemesterId, setTariffSemesterId] = useState<string | null>(null);
   const [applicationsOpen, setApplicationsOpen] = useState(false);
+  const [applicationReviewId, setApplicationReviewId] = useState<string | null>(null);
   const [registrationApplication, setRegistrationApplication] = useState<ApplicationDetail | null>(null);
   const applicationsText = useTranslations("AssistantshipApplications");
   const format = useFormatter();
@@ -165,10 +166,15 @@ export function AssistantshipsWorkspace({ canManage }: { canManage: boolean }) {
         subtitle={t("subtitle")}
         actions={
           <>
-            <Button variant="secondary" onClick={() => setApplicationsOpen(true)}>
-              <ClipboardList aria-hidden="true" className="size-4" />
-              {applicationsText("title")}
-            </Button>
+            {canManage && (
+              <Button variant="secondary" onClick={() => {
+                setApplicationReviewId(null);
+                setApplicationsOpen(true);
+              }}>
+                <ClipboardList aria-hidden="true" className="size-4" />
+                {applicationsText("title")}
+              </Button>
+            )}
             {canManage && budgetSemesterId && (
               <Button
                 variant="secondary"
@@ -374,13 +380,12 @@ export function AssistantshipsWorkspace({ canManage }: { canManage: boolean }) {
         />
       )}
 
-      {applicationsOpen && (
+      {canManage && applicationsOpen && (
         <AssistantshipApplicationsDialog
           onClose={() => setApplicationsOpen(false)}
-          canComplete={
-            canManage &&
-            Boolean(options.data?.assistantshipOptions.semesters.length)
-          }
+          semesters={options.data?.assistantshipOptions.semesters ?? []}
+          initialApplicationId={applicationReviewId}
+          canComplete={Boolean(options.data?.assistantshipOptions.semesters.length)}
           onComplete={(application) => {
             setApplicationsOpen(false);
             setEditing(null);
@@ -400,6 +405,10 @@ export function AssistantshipsWorkspace({ canManage }: { canManage: boolean }) {
           initialSemesterId={registrationApplication ? undefined : filters.semesterId}
           onClose={() => { setDialogOpen(false); setRegistrationApplication(null); }}
           onRegistered={(semesterId) => {
+            if (registrationApplication) {
+              setApplicationReviewId(registrationApplication.id);
+              setApplicationsOpen(true);
+            }
             setDialogOpen(false);
             setRegistrationApplication(null);
             setSearch("");

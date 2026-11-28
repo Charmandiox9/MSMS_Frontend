@@ -87,6 +87,8 @@ const item: Assistantship & { __typename: "AssistantshipView" } = {
   tariffId: "tariff",
   tariffName: "Base",
   tariffRateClp: 10000,
+  tariffBasis: "LEGACY_MONTHLY_WEEKLY_HOUR",
+  tariffReferenceMonthlyHours: null,
   estimatedAmountClp: 204000,
   state: "ACTIVE",
   schedules: [],
@@ -117,7 +119,7 @@ const optionsMock = {
 };
 const tariffsMock = {
   request: { query: TARIFFS, variables: () => true },
-  result: { data: { assistantshipTariffs: [{ id: "tariff", semesterId: semester.id, name: "Base", monthlyRateClp: 10000 }] } },
+  result: { data: { assistantshipTariffs: [{ id: "tariff", semesterId: semester.id, name: "Base", monthlyRateClp: 10000, basis: "LEGACY_MONTHLY_WEEKLY_HOUR", referenceMonthlyHours: null }] } },
   maxUsageCount: 30,
 };
 const budgetMock = {

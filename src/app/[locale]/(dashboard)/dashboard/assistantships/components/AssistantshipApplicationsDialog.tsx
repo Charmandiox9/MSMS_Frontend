@@ -17,21 +17,28 @@ import Button from "@/components/ui/Button";
 import { Select } from "@/components/ui/FormControls";
 import FormField from "@/components/ui/FormField";
 import AssistantshipApplicationReview from "./AssistantshipApplicationReview";
+import AssistantshipApplicantReport from "./AssistantshipApplicantReport";
+import type { SemesterOption } from "../graphql";
 
 export default function AssistantshipApplicationsDialog({
   onClose,
   onComplete,
   canComplete,
+  semesters,
+  initialApplicationId,
 }: {
   onClose: () => void;
   onComplete: (application: ApplicationDetail) => void;
   canComplete: boolean;
+  semesters: readonly SemesterOption[];
+  initialApplicationId?: string | null;
 }) {
   const t = useTranslations("AssistantshipApplications");
   const format = useFormatter();
-  const [status, setStatus] = useState<ApplicationStatus>("PENDING");
+  const [status, setStatus] = useState<ApplicationStatus>(initialApplicationId ? "APPROVED" : "PENDING");
   const [page, setPage] = useState(1);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialApplicationId ?? null);
+  const [showReport, setShowReport] = useState(false);
   const [busy, setBusy] = useState(false);
   const [formRevision, setFormRevision] = useState(0);
   const [loadKey, setLoadKey] = useState(0);
@@ -40,7 +47,7 @@ export default function AssistantshipApplicationsDialog({
   const [result, setResult] = useState<ApplicationPage | "error" | null>(null);
 
   useEffect(() => {
-    if (selectedId) return;
+    if (selectedId || showReport) return;
     let current = true;
     apiFetch<ApplicationPage>(
       `${applicationEndpoint}?status=${status}&page=${page}`,
@@ -54,7 +61,7 @@ export default function AssistantshipApplicationsDialog({
     return () => {
       current = false;
     };
-  }, [status, page, selectedId, loadKey]);
+  }, [status, page, selectedId, loadKey, showReport]);
 
   function goToPage(next: number) {
     setResult(null);
@@ -63,9 +70,9 @@ export default function AssistantshipApplicationsDialog({
 
   return (
     <FormModal
-      key={`${selectedId ?? "applications"}-${formRevision}`}
+      key={`${showReport ? "report" : selectedId ?? "applications"}-${formRevision}`}
       isOpen
-      title={t(selectedId ? "detailTitle" : "title")}
+      title={t(showReport ? "report.title" : selectedId ? "detailTitle" : "title")}
       size="4xl"
       closeLabel={t("close")}
       closeOnEscape={!busy}
@@ -75,7 +82,9 @@ export default function AssistantshipApplicationsDialog({
         if (!busy) onClose();
       }}
     >
-      {selectedId ? (
+      {showReport ? (
+        <AssistantshipApplicantReport semesters={semesters} onBack={() => setShowReport(false)} />
+      ) : selectedId ? (
         <AssistantshipApplicationReview
           key={selectedId}
           id={selectedId}
@@ -92,9 +101,11 @@ export default function AssistantshipApplicationsDialog({
           onBusy={setBusy}
           canComplete={canComplete}
           onComplete={onComplete}
+          semesters={semesters}
         />
       ) : (
         <div className="space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
           <FormField id="application-status" label={t("filter")} className="max-w-xs">
             {(field) => (
               <Select
@@ -117,6 +128,10 @@ export default function AssistantshipApplicationsDialog({
               </Select>
             )}
           </FormField>
+            <Button variant="secondary" onClick={() => setShowReport(true)}>
+              {t("report.title")}
+            </Button>
+          </div>
           {result === null ? (
             <SkeletonStatus label={t("loading")}>
               <ul className="space-y-2" aria-hidden="true">

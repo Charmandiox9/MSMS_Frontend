@@ -17,6 +17,7 @@ import Button from "@/components/ui/Button";
 import type { Assistantship } from "../graphql";
 import type { AssistantshipBlockOption } from "../schema-types";
 import { formatScheduleTime } from "../assistantship-schedule";
+import { useAssistantshipTariffLabels } from "./use-assistantship-tariff-labels";
 
 const stateBadgeClasses = {
   ACTIVE:
@@ -45,6 +46,7 @@ export default function AssistantshipDetailModal({
   const t = useTranslations("AssistantshipsPage");
   const modalText = useTranslations("Modal");
   const format = useFormatter();
+  const tariffLabels = useAssistantshipTariffLabels();
 
   if (!item) return null;
 
@@ -221,7 +223,18 @@ export default function AssistantshipDetailModal({
           {item.tariffName ? (
             <div className="grid gap-4 text-sm sm:grid-cols-3">
               <div><p className="text-xs text-muted-foreground">{t("tariffs.selected")}</p><p className="font-semibold text-foreground">{item.tariffName}</p></div>
-              <div><p className="text-xs text-muted-foreground">{t("tariffs.monthlyRate")}</p><p className="font-semibold text-foreground">{format.number(item.tariffRateClp ?? 0, { style: "currency", currency: "CLP", maximumFractionDigits: 0 })}</p></div>
+              <div>
+                <p className="text-xs text-muted-foreground">
+                  {tariffLabels.amountLabel(item.tariffBasis)}
+                </p>
+                <p className="font-semibold text-foreground">
+                  {item.tariffRateClp === null ? "—" : tariffLabels.price(
+                    item.tariffRateClp,
+                    item.tariffBasis,
+                    item.tariffReferenceMonthlyHours,
+                  )}
+                </p>
+              </div>
               <div><p className="text-xs text-muted-foreground">{t("tariffs.estimatedTotal")}</p><p className="font-semibold text-foreground">{item.estimatedAmountClp === null ? "—" : format.number(item.estimatedAmountClp, { style: "currency", currency: "CLP", maximumFractionDigits: 0 })}</p></div>
             </div>
           ) : <p className="text-sm text-muted-foreground">{t("tariffs.legacyUnpriced")}</p>}
