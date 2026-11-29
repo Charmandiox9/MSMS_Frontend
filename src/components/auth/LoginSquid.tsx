@@ -27,7 +27,7 @@ export default function LoginSquid() {
 
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 z-[1] w-[72.5%] opacity-90">
-      <Hero3D />
+      <Hero3D variant="login" />
     </div>
   );
 }
