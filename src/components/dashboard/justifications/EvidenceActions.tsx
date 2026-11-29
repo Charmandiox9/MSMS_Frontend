@@ -51,7 +51,10 @@ export default function EvidenceActions({
         link.href = url.href;
         link.rel = "noreferrer";
         link.download = "";
+        link.className = "sr-only";
+        document.body.append(link);
         link.click();
+        link.remove();
       }
       toast.success(t(preview ? "detail.previewOpened" : "detail.downloadStarted"));
     } catch {
