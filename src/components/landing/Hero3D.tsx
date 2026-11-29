@@ -349,6 +349,7 @@ export default function Hero3D() {
     const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const updateMotionPreference = () => setIsReducedMotion(motionPreference.matches);
     const updatePageVisibility = () => setIsPageVisible(document.visibilityState === "visible");
+    const supportsIntersectionObserver = "IntersectionObserver" in window;
 
     updateMotionPreference();
     updatePageVisibility();
@@ -361,7 +362,7 @@ export default function Hero3D() {
     }
     document.addEventListener("visibilitychange", updatePageVisibility);
 
-    if ("IntersectionObserver" in window) {
+    if (supportsIntersectionObserver) {
       const observer = new IntersectionObserver(
         ([entry]) => setIsVisible(entry.isIntersecting),
         { rootMargin: "128px" },
