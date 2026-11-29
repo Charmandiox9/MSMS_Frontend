@@ -202,16 +202,19 @@ function PageSkeletonBody({
     return (
       <div className="space-y-5">
         <section className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
-          <div className="space-y-2">
-            <Skeleton className="h-5 w-48 max-w-full" />
-            <Skeleton className="h-4 w-3/4 max-w-full" />
-          </div>
+          <header className="flex flex-wrap items-start gap-3">
+            <div className="min-w-0 grow basis-sm space-y-2">
+              <Skeleton className="h-6 w-72 max-w-full" />
+              <Skeleton className="h-4 w-96 max-w-full" />
+              <Skeleton className="h-4 w-64 max-w-full" />
+            </div>
+            <Skeleton className="ms-auto h-11 w-44 max-w-full shrink-0 rounded-lg" />
+          </header>
           <div className="grid gap-2 sm:grid-cols-3">
             {Array.from({ length: 3 }, (_, index) => (
               <Skeleton key={index} className="h-16 w-full rounded-xl" />
             ))}
           </div>
-          <Skeleton className="h-11 w-44 max-w-full rounded-lg" />
         </section>
         <MetricsSkeleton
           count={3}
