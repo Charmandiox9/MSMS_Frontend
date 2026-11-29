@@ -464,7 +464,7 @@
     "audit": "System audit",
     "privacyRequests": "Privacy requests",
     "profile": "My profile",
-    "settings": "Settings",
+    "settings": "Semesters & budget",
     "logout": "Log out",
     "accountMenu": "Open account menu",
     "account": "My account",
@@ -1011,6 +1011,9 @@
     "error": "We couldn’t load the budget alerts.",
     "retry": "Retry loading alerts",
     "message": "The {threshold} threshold was reached. Allocations account for {current} of the total budget.",
+    "thresholdReached": "Warning: the budget threshold has been reached.",
+    "approachingThreshold": "The allocated budget is approaching the warning threshold.",
+    "overBudget": "The allocated budget has reached or exceeded the total.",
     "amounts": "Allocated budget: {allocated} of {total}",
     "progress": "Budget allocation percentage"
   },
@@ -1586,6 +1589,16 @@
   },
   "AssistantshipApplications": {
     "title": "Assistantship applications",
+    "workflow": {
+      "title": "Selection and confirmation flow",
+      "description": "Rejected applications stay separate. Export the applicant list to share with the instructor, then record the selection in MARSYS.",
+      "steps": {
+        "review": "Review applications and export the list by course.",
+        "complete": "Complete each approved assistantship with dates, schedule, and tariff.",
+        "confirm": "Confirm the semester load and send one email to the student."
+      },
+      "open": "Review applications"
+    },
     "detailTitle": "Application details",
     "filter": "Application status",
     "filters": { "PENDING": "Pending", "APPROVED": "Approved", "REJECTED": "Rejected" },

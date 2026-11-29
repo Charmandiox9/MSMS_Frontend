@@ -38,6 +38,7 @@ import AssistantshipDetailModal from "./AssistantshipDetailModal";
 import RegisterAssistantshipDialog from "./RegisterAssistantshipDialog";
 import AssistantshipTariffsDialog from "./AssistantshipTariffsDialog";
 import AssistantshipApplicationsDialog from "./AssistantshipApplicationsDialog";
+import AssistantshipWorkflowGuide from "./AssistantshipWorkflowGuide";
 import type { ApplicationDetail } from "../applications";
 
 function createClient() {
@@ -60,7 +61,7 @@ export default function AssistantshipsManager() {
   const { activeRole } = useActiveRole();
   const [client] = useState(createClient);
 
-  if (!activeRole) return <PageSkeleton label={t("loading")} layout="assistantships" actionCount={3} />;
+  if (!activeRole) return <PageSkeleton label={t("loading")} layout="assistantships" actionCount={2} />;
   if (
     activeRole !== "TEACHING_SUPPORT_COORDINATOR" &&
     activeRole !== "SYSTEM_ADMIN" &&
@@ -102,7 +103,6 @@ export function AssistantshipsWorkspace({ canManage }: { canManage: boolean }) {
   const [applicationsOpen, setApplicationsOpen] = useState(false);
   const [applicationReviewId, setApplicationReviewId] = useState<string | null>(null);
   const [registrationApplication, setRegistrationApplication] = useState<ApplicationDetail | null>(null);
-  const applicationsText = useTranslations("AssistantshipApplications");
   const format = useFormatter();
 
   const options = useQuery(OPTIONS, { fetchPolicy: "network-only" });
@@ -166,15 +166,6 @@ export function AssistantshipsWorkspace({ canManage }: { canManage: boolean }) {
         subtitle={t("subtitle")}
         actions={
           <>
-            {canManage && (
-              <Button variant="secondary" onClick={() => {
-                setApplicationReviewId(null);
-                setApplicationsOpen(true);
-              }}>
-                <ClipboardList aria-hidden="true" className="size-4" />
-                {applicationsText("title")}
-              </Button>
-            )}
             {canManage && budgetSemesterId && (
               <Button
                 variant="secondary"
@@ -186,6 +177,7 @@ export function AssistantshipsWorkspace({ canManage }: { canManage: boolean }) {
             )}
             {canManage && (
               <Button
+                variant="secondary"
                 disabled={!options.data || failed}
                 onClick={() => {
                   setEditing(null);
@@ -200,6 +192,15 @@ export function AssistantshipsWorkspace({ canManage }: { canManage: boolean }) {
           </>
         }
       />
+
+      {canManage && (
+        <AssistantshipWorkflowGuide
+          onReview={() => {
+            setApplicationReviewId(null);
+            setApplicationsOpen(true);
+          }}
+        />
+      )}
 
       {busy ? (
         <MetricsSkeleton

@@ -464,7 +464,7 @@
     "audit": "Auditoría del sistema",
     "privacyRequests": "Solicitudes de privacidad",
     "profile": "Mi perfil",
-    "settings": "Configuración",
+    "settings": "Semestres y presupuesto",
     "logout": "Cerrar sesión",
     "accountMenu": "Abrir menú de cuenta",
     "account": "Mi cuenta",
@@ -1011,6 +1011,9 @@
     "error": "No pudimos consultar las alertas presupuestarias.",
     "retry": "Reintentar consulta",
     "message": "Se alcanzó el umbral de {threshold}. El presupuesto asignado es {current} del total.",
+    "thresholdReached": "Advertencia: se alcanzó el umbral presupuestario.",
+    "approachingThreshold": "El presupuesto asignado se acerca al umbral de advertencia.",
+    "overBudget": "El presupuesto asignado alcanzó o superó el total.",
     "amounts": "Presupuesto asignado: {allocated} de {total}",
     "progress": "Porcentaje de presupuesto asignado"
   },
@@ -1586,6 +1589,16 @@
   },
   "AssistantshipApplications": {
     "title": "Postulaciones de ayudantía",
+    "workflow": {
+      "title": "Flujo de selección y confirmación",
+      "description": "Las postulaciones rechazadas se mantienen separadas. Exporta la nómina para compartirla con el docente y registra su selección en MARSYS.",
+      "steps": {
+        "review": "Revisa postulaciones y exporta la nómina por asignatura.",
+        "complete": "Completa cada ayudantía aprobada con fechas, horario y tarifa.",
+        "confirm": "Confirma la carga semestral y envía un único correo al estudiante."
+      },
+      "open": "Revisar postulaciones"
+    },
     "detailTitle": "Detalle de la postulación",
     "filter": "Estado de la postulación",
     "filters": { "PENDING": "Pendientes", "APPROVED": "Aprobadas", "REJECTED": "Rechazadas" },

@@ -218,7 +218,7 @@ describe("assistantship management", { timeout: 15000 }, () => {
       ).toBe(false);
       expect(screen.getByRole("button", { name: "Editar" })).toBeDefined();
       expect(
-        screen.getByRole("button", { name: "Postulaciones de ayudantía" }),
+        screen.getByRole("button", { name: "Revisar postulaciones" }),
       ).toBeDefined();
     },
   );
