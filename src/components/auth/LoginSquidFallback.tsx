@@ -124,14 +124,10 @@ function drawStaticScene(
     document.documentElement;
   const palette = getComputedStyle(paletteElement);
   const colors = new Map<PaletteToken, string>();
-  const particlesByColor = new Map<PaletteToken, Particle[]>();
-  particles.forEach((particle) => {
-    const { colorToken } = particle;
+  particles.forEach(({ colorToken }) => {
     if (!colors.has(colorToken)) {
       colors.set(colorToken, palette.getPropertyValue(colorToken).trim());
-      particlesByColor.set(colorToken, []);
     }
-    particlesByColor.get(colorToken)?.push(particle);
   });
 
   const rotation = isLogin ? LOGIN_ROTATION : HERO_ROTATION;
@@ -149,49 +145,47 @@ function drawStaticScene(
   const normal = new THREE.Vector3();
   const cameraDirection = new THREE.Vector3(0, 0, 1);
 
-  particlesByColor.forEach((group, token) => {
-    const color = colors.get(token);
+  particles.forEach((particle) => {
+    const color = colors.get(particle.colorToken);
     if (!color) return;
 
     context.beginPath();
-    group.forEach((particle) => {
-      const transform = getParticleTransform(
-        particle,
-        isLogin,
-        viewport.width,
-        viewport.height,
-      );
-      particleCenter.set(transform.x, transform.y, transform.z);
-      particleRotation.set(transform.time, transform.time * 1.5, 0);
-      vertices.forEach((vertex, index) => {
-        vertex
-          .copy(TETRAHEDRON_VERTICES[index])
-          .multiplyScalar(transform.scale)
-          .applyEuler(particleRotation)
-          .add(particleCenter)
-          .applyEuler(groupRotation)
-          .add(groupPosition);
-      });
+    const transform = getParticleTransform(
+      particle,
+      isLogin,
+      viewport.width,
+      viewport.height,
+    );
+    particleCenter.set(transform.x, transform.y, transform.z);
+    particleRotation.set(transform.time, transform.time * 1.5, 0);
+    vertices.forEach((vertex, index) => {
+      vertex
+        .copy(TETRAHEDRON_VERTICES[index])
+        .multiplyScalar(transform.scale)
+        .applyEuler(particleRotation)
+        .add(particleCenter)
+        .applyEuler(groupRotation)
+        .add(groupPosition);
+    });
 
-      TETRAHEDRON_FACES.forEach(([first, second, third]) => {
-        const a = vertices[first];
-        const b = vertices[second];
-        const c = vertices[third];
-        normal.subVectors(b, a);
-        secondEdge.subVectors(c, a);
-        normal.cross(secondEdge);
-        if (normal.dot(cameraDirection) <= 0) return;
+    TETRAHEDRON_FACES.forEach(([first, second, third]) => {
+      const a = vertices[first];
+      const b = vertices[second];
+      const c = vertices[third];
+      normal.subVectors(b, a);
+      secondEdge.subVectors(c, a);
+      normal.cross(secondEdge);
+      if (normal.dot(cameraDirection) <= 0) return;
 
-        const projected = [a, b, c].map((vertex) => projectToScreen(vertex, width, height));
-        if (projected.some((point) => !point)) return;
-        const [start, middle, end] = projected;
-        if (!start || !middle || !end) return;
+      const projected = [a, b, c].map((vertex) => projectToScreen(vertex, width, height));
+      if (projected.some((point) => !point)) return;
+      const [start, middle, end] = projected;
+      if (!start || !middle || !end) return;
 
-        context.moveTo(start.x, start.y);
-        context.lineTo(middle.x, middle.y);
-        context.lineTo(end.x, end.y);
-        context.closePath();
-      });
+      context.moveTo(start.x, start.y);
+      context.lineTo(middle.x, middle.y);
+      context.lineTo(end.x, end.y);
+      context.closePath();
     });
 
     context.fillStyle = color;

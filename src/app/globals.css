@@ -48,6 +48,16 @@
   --illustration-ink: #0f172a;
   --illustration-plankton-a: #ec4899;
   --illustration-plankton-b: #10b981;
+  --illustration-login-primary: var(--illustration-primary);
+  --illustration-login-secondary: var(--illustration-secondary);
+  --illustration-login-fin: var(--illustration-fin);
+  --illustration-login-accent: var(--illustration-accent);
+  --illustration-login-highlight: var(--illustration-highlight);
+  --illustration-login-tentacle: var(--illustration-tentacle);
+  --illustration-login-current: var(--illustration-current);
+  --illustration-login-ink: var(--illustration-ink);
+  --illustration-login-plankton-a: var(--illustration-plankton-a);
+  --illustration-login-plankton-b: var(--illustration-plankton-b);
 
   /* Acento: Arena (amber-500) */
   --accent: #f59e0b;
@@ -196,6 +206,19 @@
   --chart-series-4: #84858a;
   --chart-series-5: #c6a978;
   --chart-series-6: #859a8a;
+}
+
+[data-illustration-palette="login"] {
+  --illustration-primary: var(--illustration-login-primary);
+  --illustration-secondary: var(--illustration-login-secondary);
+  --illustration-fin: var(--illustration-login-fin);
+  --illustration-accent: var(--illustration-login-accent);
+  --illustration-highlight: var(--illustration-login-highlight);
+  --illustration-tentacle: var(--illustration-login-tentacle);
+  --illustration-current: var(--illustration-login-current);
+  --illustration-ink: var(--illustration-login-ink);
+  --illustration-plankton-a: var(--illustration-login-plankton-a);
+  --illustration-plankton-b: var(--illustration-login-plankton-b);
 }
 
 @theme inline {
