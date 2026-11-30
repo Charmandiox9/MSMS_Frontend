@@ -1,69 +1,243 @@
-import { useId } from "react";
+"use client";
 
-const ARM_PATHS = [
-  "M279 137C219 129 153 145 106 181S34 218 14 205",
-  "M279 145C224 147 187 167 157 191S92 232 50 229",
-  "M279 151C241 152 200 172 178 198S121 243 93 242",
-  "M285 156C249 154 225 180 193 205S135 240 107 233",
-  "M285 166C254 174 249 194 222 215S177 240 144 242",
-  "M295 163C269 181 263 200 242 219S201 246 173 248",
-  "M294 168C275 195 277 206 254 225S215 249 188 251",
-  "M302 171C286 198 288 211 270 234S229 263 198 263",
-  "M306 169C294 199 297 223 277 246S224 275 183 272",
-  "M307 166C305 207 318 228 286 259S210 302 151 291",
-];
+import { useEffect, useMemo, useRef } from "react";
+import { useTheme } from "next-themes";
+import * as THREE from "three";
+import {
+  createParticles,
+  HERO_ROTATION,
+  LOGIN_ROTATION,
+  type Particle,
+  type PaletteToken,
+} from "@/components/landing/squid-particles";
+
+const FIELD_OF_VIEW = Math.PI / 3;
+const TETRAHEDRON_RADIUS = 0.3 / Math.sqrt(3);
+const TETRAHEDRON_VERTICES = [
+  new THREE.Vector3(1, 1, 1),
+  new THREE.Vector3(-1, -1, 1),
+  new THREE.Vector3(-1, 1, -1),
+  new THREE.Vector3(1, -1, -1),
+].map((vertex) => vertex.multiplyScalar(TETRAHEDRON_RADIUS));
+const TETRAHEDRON_FACES = [
+  [0, 2, 1],
+  [0, 1, 3],
+  [0, 3, 2],
+  [1, 2, 3],
+] as const;
+
+function getWorldViewport(width: number, height: number) {
+  const worldHeight = 2 * 15 * Math.tan(FIELD_OF_VIEW / 2);
+  return {
+    width: (width / height) * worldHeight,
+    height: worldHeight,
+  };
+}
+
+function projectToScreen(
+  point: THREE.Vector3,
+  width: number,
+  height: number,
+) {
+  const depth = 15 - point.z;
+  if (depth <= 0.1) return undefined;
+
+  const scale = height / (2 * Math.tan(FIELD_OF_VIEW / 2) * depth);
+  return {
+    x: width / 2 + point.x * scale,
+    y: height / 2 - point.y * scale,
+  };
+}
+
+function getParticleTransform(
+  particle: Particle,
+  isLogin: boolean,
+  viewportWidth: number,
+  viewportHeight: number,
+) {
+  const time = particle.t + particle.speed;
+  const phase = 0;
+  const scale = isLogin
+    ? Math.min(viewportWidth * 0.062, viewportHeight * 0.064)
+    : 1.5;
+  let x = particle.baseX;
+  let y = particle.baseY;
+  let z = particle.baseZ;
+  let particleScale = 0.15;
+
+  if (particle.type === "squid") {
+    const wave = particle.armMotion
+      ? Math.sin(phase * 2 + particle.armMotion.phase) * particle.armMotion.amplitude
+      : 0;
+    x = (particle.baseX - 0.2) * scale;
+    y = (particle.baseY + wave) * scale;
+    z = particle.baseZ * scale;
+    particleScale = (0.22 + Math.sin(time * 2) * 0.05) * scale;
+  } else if (particle.type === "wake") {
+    x = particle.baseX - particle.speed * 2;
+    const spread = 1 + (2 - x) * 0.3;
+    y = particle.baseY * spread;
+    z = particle.baseZ * spread;
+  } else if (particle.type === "plankton") {
+    y = particle.baseY + particle.speed * 0.5;
+    x = particle.baseX + Math.sin(time) * 1.5;
+    y += Math.cos(time * 0.8) * 1.5;
+    z += Math.cos(time * 0.8) * 1.5;
+    particleScale = 0.08 + Math.sin(time) * 0.03;
+  } else {
+    x = Math.sin(time * 2) * 1.5;
+    y = Math.cos(time * 2.5) * 1.5;
+  }
+
+  return {
+    x,
+    y,
+    z,
+    scale: particleScale,
+    time,
+  };
+}
+
+function drawStaticScene(
+  canvas: HTMLCanvasElement,
+  particles: Particle[],
+  isLogin: boolean,
+  isDark: boolean,
+) {
+  const context = canvas.getContext("2d");
+  const bounds = canvas.getBoundingClientRect();
+  if (!context || bounds.width === 0 || bounds.height === 0) return;
+
+  const width = bounds.width;
+  const height = bounds.height;
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.25);
+  canvas.width = Math.round(width * pixelRatio);
+  canvas.height = Math.round(height * pixelRatio);
+  context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  context.clearRect(0, 0, width, height);
+  context.globalCompositeOperation = isDark ? "lighter" : "source-over";
+  context.globalAlpha = isDark ? 0.9 : 0.7;
+
+  const paletteElement =
+    canvas.closest<HTMLElement>('[data-illustration-palette="login"]') ??
+    document.querySelector<HTMLElement>(".institutional-theme") ??
+    document.documentElement;
+  const palette = getComputedStyle(paletteElement);
+  const colors = new Map<PaletteToken, string>();
+  const particlesByColor = new Map<PaletteToken, Particle[]>();
+  particles.forEach((particle) => {
+    const { colorToken } = particle;
+    if (!colors.has(colorToken)) {
+      colors.set(colorToken, palette.getPropertyValue(colorToken).trim());
+      particlesByColor.set(colorToken, []);
+    }
+    particlesByColor.get(colorToken)?.push(particle);
+  });
+
+  const rotation = isLogin ? LOGIN_ROTATION : HERO_ROTATION;
+  const groupRotation = new THREE.Euler(0, Math.PI / 12, rotation);
+  const viewport = getWorldViewport(width, height);
+  const groupPosition = new THREE.Vector3(
+    isLogin ? -viewport.width * 0.1 : 3.5,
+    isLogin ? -viewport.height * 0.13 : -1,
+    0,
+  );
+  const particleRotation = new THREE.Euler();
+  const vertices = TETRAHEDRON_VERTICES.map(() => new THREE.Vector3());
+  const particleCenter = new THREE.Vector3();
+  const secondEdge = new THREE.Vector3();
+  const normal = new THREE.Vector3();
+  const cameraDirection = new THREE.Vector3(0, 0, 1);
+
+  particlesByColor.forEach((group, token) => {
+    const color = colors.get(token);
+    if (!color) return;
+
+    context.beginPath();
+    group.forEach((particle) => {
+      const transform = getParticleTransform(
+        particle,
+        isLogin,
+        viewport.width,
+        viewport.height,
+      );
+      particleCenter.set(transform.x, transform.y, transform.z);
+      particleRotation.set(transform.time, transform.time * 1.5, 0);
+      vertices.forEach((vertex, index) => {
+        vertex
+          .copy(TETRAHEDRON_VERTICES[index])
+          .multiplyScalar(transform.scale)
+          .applyEuler(particleRotation)
+          .add(particleCenter)
+          .applyEuler(groupRotation)
+          .add(groupPosition);
+      });
+
+      TETRAHEDRON_FACES.forEach(([first, second, third]) => {
+        const a = vertices[first];
+        const b = vertices[second];
+        const c = vertices[third];
+        normal.subVectors(b, a);
+        secondEdge.subVectors(c, a);
+        normal.cross(secondEdge);
+        if (normal.dot(cameraDirection) <= 0) return;
+
+        const projected = [a, b, c].map((vertex) => projectToScreen(vertex, width, height));
+        if (projected.some((point) => !point)) return;
+        const [start, middle, end] = projected;
+        if (!start || !middle || !end) return;
+
+        context.moveTo(start.x, start.y);
+        context.lineTo(middle.x, middle.y);
+        context.lineTo(end.x, end.y);
+        context.closePath();
+      });
+    });
+
+    context.fillStyle = color;
+    context.fill();
+  });
+  context.globalAlpha = 1;
+  context.globalCompositeOperation = "source-over";
+}
 
 export default function LoginSquidFallback({ isLogin }: { isLogin: boolean }) {
-  const gradientId = useId();
-  const position = isLogin
-    ? "left-2/5 top-2/3 h-1/2 w-3/5 max-w-4xl -translate-x-1/2 -translate-y-1/2"
-    : "inset-0 m-auto h-2/3 w-full max-w-2xl";
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const particles = useMemo(() => createParticles(), []);
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    let frame = 0;
+    const scheduleDraw = () => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => {
+        drawStaticScene(canvas, particles, isLogin, isDark);
+      });
+    };
+
+    scheduleDraw();
+    const observer = typeof ResizeObserver === "undefined"
+      ? undefined
+      : new ResizeObserver(scheduleDraw);
+    observer?.observe(canvas);
+    window.addEventListener("resize", scheduleDraw, { passive: true });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener("resize", scheduleDraw);
+    };
+  }, [isDark, isLogin, particles]);
 
   return (
-    <svg
+    <canvas
+      ref={canvasRef}
       aria-hidden="true"
       data-squid-static=""
-      className={`absolute ${position}`}
-      viewBox="0 0 560 310"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <defs>
-        <linearGradient id={gradientId} x1="20%" y1="95%" x2="85%" y2="10%">
-          <stop stopColor="var(--illustration-secondary)" />
-          <stop offset="58%" stopColor="var(--illustration-primary)" />
-          <stop offset="100%" stopColor="var(--illustration-fin)" />
-        </linearGradient>
-      </defs>
-      <g fill="none" strokeLinecap="round">
-        {ARM_PATHS.map((path, index) => (
-          <path
-            key={path}
-            d={path}
-            stroke={index % 2 === 0 ? "var(--illustration-tentacle)" : "var(--illustration-secondary)"}
-            strokeWidth={index === 0 || index === ARM_PATHS.length - 1 ? 6 : 9}
-            opacity={index % 2 === 0 ? 0.85 : 0.65}
-          />
-        ))}
-      </g>
-      <path
-        d="M395 81C427 42 479 19 521 17C510 51 473 74 442 93C465 90 502 89 534 104C508 129 454 143 413 135Z"
-        fill="var(--illustration-fin)"
-        opacity="0.55"
-      />
-      <path
-        d="M267 146C274 114 313 103 353 94C425 75 472 73 512 74C477 106 445 136 380 163C336 182 301 193 279 172C270 164 266 155 267 146Z"
-        fill={`url(#${gradientId})`}
-      />
-      <path
-        d="M302 127L342 112L324 138ZM352 111L400 97L375 123ZM412 94L461 83L437 103ZM357 151L393 132L379 151ZM424 124L459 108L441 126Z"
-        fill="var(--illustration-tentacle)"
-        opacity="0.75"
-      />
-      <path
-        d="M284 164L300 170L287 177ZM334 153L349 144L345 158ZM405 109L416 104L414 114ZM460 91L472 88L467 95Z"
-        fill="var(--illustration-highlight)"
-      />
-      <circle cx="286" cy="150" r="5" fill="var(--illustration-ink)" />
-    </svg>
+      className="pointer-events-none absolute inset-0 size-full"
+    />
   );
 }
