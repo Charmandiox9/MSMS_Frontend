@@ -212,6 +212,7 @@ export default function LoginSquidFallback({ isLogin }: { isLogin: boolean }) {
     if (!canvas) return;
 
     let frame = 0;
+    drawStaticScene(canvas, particles, isLogin, isDark);
     const scheduleDraw = () => {
       window.cancelAnimationFrame(frame);
       frame = window.requestAnimationFrame(() => {
@@ -219,11 +220,10 @@ export default function LoginSquidFallback({ isLogin }: { isLogin: boolean }) {
       });
     };
 
-    scheduleDraw();
     const observer = typeof ResizeObserver === "undefined"
       ? undefined
       : new ResizeObserver(scheduleDraw);
-    observer?.observe(canvas);
+    observer?.observe(canvas.parentElement ?? canvas);
     window.addEventListener("resize", scheduleDraw, { passive: true });
     return () => {
       window.cancelAnimationFrame(frame);
