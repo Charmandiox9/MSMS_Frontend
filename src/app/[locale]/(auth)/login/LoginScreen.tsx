@@ -27,9 +27,9 @@ export default function LoginPage() {
         <div className="absolute inset-0 z-0 bg-gradient-to-b from-transparent via-white/40 to-white/90 dark:from-transparent dark:via-[#010a14]/30 dark:to-[#010a14]/90 w-full pointer-events-none transition-colors duration-500"></div>
         <div aria-hidden="true" className="login-seam-fade pointer-events-none absolute inset-y-0 right-0 z-0"></div>
         <div className="relative z-10 flex-grow flex flex-col justify-start pt-[10vh] items-start w-full max-w-lg mx-auto pl-4 lg:pl-0">
-          <h1 className="text-6xl lg:text-7xl font-black text-slate-900 dark:text-white mb-6 tracking-tighter leading-[1.05] drop-shadow-sm dark:drop-shadow-[0_4px_25px_rgba(0,0,0,1)] transition-colors duration-500">
+          <h1 className="mb-6 w-fit max-w-full overflow-visible text-6xl font-black leading-[1.05] tracking-tighter text-slate-900 drop-shadow-sm transition-colors duration-500 dark:text-white dark:drop-shadow-[0_4px_25px_rgba(0,0,0,1)] lg:text-7xl">
             {t('welcomeTitle')} <br/>
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-ocean-cyan to-blue-600 dark:from-cyan-300 dark:to-blue-500 drop-shadow-sm dark:drop-shadow-[0_0_15px_rgba(14,165,233,0.3)]">MARSYS</span>
+            <span className="inline-block whitespace-nowrap pe-3 bg-gradient-to-r from-ocean-cyan to-blue-600 bg-clip-text text-transparent drop-shadow-sm dark:from-cyan-300 dark:to-blue-500 dark:drop-shadow-[0_0_15px_rgba(14,165,233,0.3)]">MARSYS</span>
           </h1>
           <p className="text-lg lg:text-xl text-slate-700 dark:text-white/90 font-medium leading-relaxed dark:drop-shadow-[0_2px_15px_rgba(0,0,0,1)] transition-colors duration-500">
             {t('welcomeDesc')}
