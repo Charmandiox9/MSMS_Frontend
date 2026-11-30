@@ -1,15 +1,13 @@
 "use client";
 
+import Button from "@/components/ui/Button";
+import { Select, controlClass } from "@/components/ui/FormControls";
 import DecimalInput from "@/components/ui/DecimalInput";
 import { useEffect, useState, type FormEvent } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import FormModal from "@/components/ui/FormModal";
 import { apiFetch } from "@/lib/api";
-import {
-  academicPrimaryActionClass,
-  academicSecondaryActionClass,
-} from "./academicActionStyles";
 import {
   academicDegrees,
   hourlyTeacherCategories,
@@ -20,8 +18,6 @@ import {
   type HourlyRateCatalog,
 } from "@/types/hourly-payments";
 
-const fieldClass =
-  "mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground";
 
 export default function HourlyPayRatesDialog({
   onClose,
@@ -107,23 +103,22 @@ export default function HourlyPayRatesDialog({
       closeOnBackdropClick={!saving}
       footer={
         <>
-          <button
+          <Button
             type="button"
             disabled={saving}
             data-modal-dismiss
             onClick={onClose}
-            className={academicSecondaryActionClass}
+            variant="tertiary"
           >
             {t("close")}
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
             form="hourly-rate-editor"
             disabled={saving || !catalog?.semester}
-            className={academicPrimaryActionClass}
           >
             {t(saving ? "savingRate" : "saveRate")}
-          </button>
+          </Button>
         </>
       }
     >
@@ -158,7 +153,7 @@ export default function HourlyPayRatesDialog({
               <fieldset disabled={saving} className="grid gap-3 sm:grid-cols-2">
                 <label className="text-sm">
                   {t("category")}
-                  <select
+                  <Select
                     value={category}
                     onChange={(event) => {
                       const next = event.target.value as HourlyTeacherCategory;
@@ -170,24 +165,22 @@ export default function HourlyPayRatesDialog({
                         setDegree("PROFESSIONAL");
                       if (next !== "EXISTING") setCertification("NONE");
                     }}
-                    className={fieldClass}
                   >
                     {hourlyTeacherCategories.map((item) => (
                       <option key={item} value={item}>
                         {t(`categories.${item}`)}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 {!diving && (
                   <label className="text-sm">
                     {t("degree")}
-                    <select
+                    <Select
                       value={degree}
                       onChange={(event) =>
                         setDegree(event.target.value as AcademicDegree)
                       }
-                      className={fieldClass}
                     >
                       {academicDegrees
                         .filter((item) => item !== "NOT_APPLICABLE")
@@ -196,27 +189,26 @@ export default function HourlyPayRatesDialog({
                             {t(`degrees.${item}`)}
                           </option>
                         ))}
-                    </select>
+                    </Select>
                   </label>
                 )}
                 {category === "EXISTING" && (
                   <label className="text-sm">
                     {t("certification")}
-                    <select
+                    <Select
                       value={certification}
                       onChange={(event) =>
                         setCertification(
                           event.target.value as TeacherCertification,
                         )
                       }
-                      className={fieldClass}
                     >
                       {teacherCertifications.map((item) => (
                         <option key={item} value={item}>
                           {t(`certifications.${item}`)}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                 )}
                 <label className="text-sm">
@@ -226,7 +218,7 @@ export default function HourlyPayRatesDialog({
                     maxLength={13}
                     value={amount}
                     onValueChange={setAmount}
-                    className={fieldClass}
+                    className={controlClass}
                   />
                 </label>
               </fieldset>

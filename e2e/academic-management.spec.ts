@@ -226,3 +226,61 @@ test("analistas gestionan profesores y consultan asignaturas", async ({
     page.getByRole("button", { name: "Profesores", exact: true }),
   ).toHaveCount(0);
 });
+
+test("el horario conserva los datos al pasar de agenda móvil a calendario", async ({
+  page,
+  context,
+}) => {
+  await context.addInitScript(() => localStorage.setItem("theme", "dark"));
+  await page.setViewportSize({ width: 320, height: 720 });
+  await loginAs(context, "secretary");
+  await page.goto("/dashboard/subjects");
+  const openSchedule = page.getByRole("button", { name: "Ver horario completo" });
+  await openSchedule.click();
+
+  const schedule = page.getByRole("dialog", { name: "Horario general de asignaturas" });
+  await expect(schedule.getByRole("heading", { name: "Lunes" })).toBeVisible();
+  await expect(schedule.getByRole("heading", { name: "Domingo" })).toHaveCount(0);
+  await expect(schedule.getByText("Sala: Sala 1")).toBeVisible();
+  expect(await schedule.evaluate((dialog) => (
+    [dialog, ...dialog.querySelectorAll("section, article")].every((element) =>
+      element.clientWidth === 0 || element.scrollWidth <= element.clientWidth + 1,
+    )
+  ))).toBe(true);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(schedule.getByRole("heading", { name: "Domingo" })).toBeVisible();
+  await expect(schedule.getByText("Sala: Sala 1")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(schedule).toHaveCount(0);
+  await expect(openSchedule).toBeFocused();
+});
+
+test("el formulario en inglés conserva el foco y las acciones a 320 px", async ({
+  page,
+  context,
+}) => {
+  await context.addCookies([
+    { name: "MARSYS_LOCALE", value: "en", domain: "localhost", path: "/" },
+  ]);
+  await context.addInitScript(() => localStorage.setItem("theme", "dark"));
+  await page.setViewportSize({ width: 320, height: 740 });
+  await loginAs(context, "secretary");
+  await page.goto("/dashboard/teachers");
+
+  const create = page.getByRole("button", { name: "Create teacher", exact: true });
+  await create.focus();
+  await create.press("Enter");
+  const dialog = page.getByRole("dialog");
+  const close = dialog.getByRole("button", { name: "Close", exact: true });
+  await expect(close).toBeFocused();
+  const bounds = await close.boundingBox();
+  expect(bounds?.width).toBeGreaterThanOrEqual(44);
+  expect(bounds?.height).toBeGreaterThanOrEqual(44);
+  await expect(dialog.getByRole("button", { name: "Save teacher" })).toBeVisible();
+  expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+
+  await close.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(create).toBeFocused();
+});

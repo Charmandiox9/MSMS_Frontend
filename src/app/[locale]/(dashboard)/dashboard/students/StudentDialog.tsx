@@ -1,19 +1,18 @@
 "use client";
 
+import { Input, Select } from "@/components/ui/FormControls";
+import Button from "@/components/ui/Button";
 import EmailInput from "@/components/ui/EmailInput";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import FormModal from "@/components/ui/FormModal";
-import { FormSkeleton } from "@/components/ui/LoadingSkeletons";
-import AcademicSelectionList from "@/components/dashboard/academic/AcademicSelectionList";
+import AcademicSelectionList, { AcademicSelectionListSkeleton } from "@/components/dashboard/academic/AcademicSelectionList";
 import { apiFetch } from "@/lib/api";
 import type { Student } from "@/types/students";
 import type { CurrentCourseCatalog } from "@/types/academic";
 import { curriculumCohortYears, type CareerOption } from "@/types/careers";
 
-const fieldClass =
-  "mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30";
 
 const rutDigits = (value: string) =>
   value.replace(/[.\s-]/g, "").replace(/[^0-9kK]/g, "").toUpperCase().slice(0, 9);
@@ -186,23 +185,23 @@ export default function StudentDialog({
       closeOnBackdropClick={!saving}
       footer={
         <>
-          <button
+          <Button
             type="button"
             disabled={saving}
             data-modal-dismiss
             onClick={onClose}
-            className="rounded-xl border border-border px-4 py-2 text-sm font-bold disabled:opacity-50"
+            variant="tertiary"
           >
             {t("cancel")}
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
             form="student-editor"
             disabled={saving || !catalog}
-            className="rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground disabled:opacity-50"
+            loading={saving}
           >
             {t(saving ? "saving" : "save")}
-          </button>
+          </Button>
         </>
       }
     >
@@ -214,30 +213,27 @@ export default function StudentDialog({
         <fieldset disabled={saving || !catalog} className="grid gap-4">
           <label className="text-sm font-semibold">
             {t("givenNames")}
-            <input
+            <Input
               required
               maxLength={200}
               value={name}
-              onChange={(event) => setName(event.target.value)}
-              className={fieldClass}
+              onChange={(event) => setName(event.target.value)} className="mt-2"
             />
           </label>
           <label className="text-sm font-semibold">
             {t("paternalSurname")}
-            <input
+            <Input
               maxLength={100}
               value={paternalSurname}
-              onChange={(event) => setPaternalSurname(event.target.value)}
-              className={fieldClass}
+              onChange={(event) => setPaternalSurname(event.target.value)} className="mt-2"
             />
           </label>
           <label className="text-sm font-semibold">
             {t("maternalSurname")}
-            <input
+            <Input
               maxLength={100}
               value={maternalSurname}
-              onChange={(event) => setMaternalSurname(event.target.value)}
-              className={fieldClass}
+              onChange={(event) => setMaternalSurname(event.target.value)} className="mt-2"
             />
           </label>
           <div className="text-sm font-semibold">
@@ -247,8 +243,7 @@ export default function StudentDialog({
               aria-describedby="student-email-help"
               maxLength={254}
               value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              className={fieldClass}
+              onChange={(event) => setEmail(event.target.value)} className="mt-2"
             />
             <span id="student-email-help" className="mt-1 block text-sm font-normal text-muted-foreground">{t("emailOptionalHelp")}</span>
           </div>
@@ -257,25 +252,23 @@ export default function StudentDialog({
             <EmailInput
               maxLength={254}
               value={personalEmail}
-              onChange={(event) => setPersonalEmail(event.target.value)}
-              className={fieldClass}
+              onChange={(event) => setPersonalEmail(event.target.value)} className="mt-2"
             />
           </label>
           <label className="text-sm font-semibold">
             {t("rut")}
-            <input
+            <Input
               type="text"
               inputMode="text"
               autoComplete="off"
               maxLength={12}
               value={formatRut(rut)}
-              onChange={(event) => setRut(rutDigits(event.target.value))}
-              className={fieldClass}
+              onChange={(event) => setRut(rutDigits(event.target.value))} className="mt-2"
             />
           </label>
           <label className="text-sm font-semibold">
             {t("admission")}
-            <input
+            <Input
               type="text"
               inputMode="numeric"
               pattern="[0-9]{4}(10|20)"
@@ -289,8 +282,7 @@ export default function StudentDialog({
                 if (year === null || year === admissionCohort) return;
                 const plan = suggestedCurriculum(selectedCareer, year);
                 if (plan || !student) setCurriculumVersionId(plan?.id ?? "");
-              }}
-              className={fieldClass}
+              }} className="mt-2"
             />
             <span id="student-admission-hint" className="mt-1 block text-xs font-normal text-muted-foreground">
               {t("admissionHint")}
@@ -298,16 +290,15 @@ export default function StudentDialog({
           </label>
           <label className="text-sm font-semibold">
             {t("birthDate")}
-            <input
+            <Input
               type="date"
               value={birthDate}
-              onChange={(event) => setBirthDate(event.target.value)}
-              className={fieldClass}
+              onChange={(event) => setBirthDate(event.target.value)} className="mt-2"
             />
           </label>
           <label className="text-sm font-semibold sm:col-span-2">
             {t("career")}
-            <select
+            <Select
               value={careerId}
               onChange={(event) => {
                 const nextCareerId = event.target.value;
@@ -317,8 +308,7 @@ export default function StudentDialog({
                   admissionCohort,
                 );
                 setCurriculumVersionId(plan?.id ?? "");
-              }}
-              className={fieldClass}
+              }} className="mt-2"
             >
               <option value="">{t("noCareer")}</option>
               {careers.map((career) => (
@@ -327,15 +317,14 @@ export default function StudentDialog({
                   {career.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="text-sm font-semibold sm:col-span-2">
             {t("curriculum")}
-            <select
+            <Select
               value={curriculumVersionId}
               onChange={(event) => setCurriculumVersionId(event.target.value)}
-              aria-describedby={showCurriculumHint ? "student-curriculum-hint" : undefined}
-              className={fieldClass}
+              aria-describedby={showCurriculumHint ? "student-curriculum-hint" : undefined} className="mt-2"
             >
               <option value="">{t("noCurriculum")}</option>
               {availableCurricula.map((version) => {
@@ -360,7 +349,7 @@ export default function StudentDialog({
                   </option>
                 );
               })}
-            </select>
+            </Select>
           </label>
           {showCurriculumHint && (
             <p id="student-curriculum-hint" className="-mt-2 text-xs text-muted-foreground sm:col-span-2">
@@ -389,7 +378,7 @@ export default function StudentDialog({
           </p>
         )}
         {!catalog ? (
-          !error && <FormSkeleton label={t("loading")} />
+          !error && <AcademicSelectionListSkeleton label={t("loading")} />
         ) : (
           <fieldset disabled={saving} className="space-y-3">
             <legend className="text-sm font-bold">{t("courses")}</legend>

@@ -2,21 +2,18 @@
 
 import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { createPortal } from "react-dom";
 import {
   useCallback,
   useEffect,
   useId,
   useRef,
   useState,
-  type CSSProperties,
   type FocusEvent,
   type KeyboardEvent,
 } from "react";
+import Button from "@/components/ui/Button";
 import RoleSelectionList from "@/components/auth/RoleSelectionList";
 import type { UserRoleCode } from "@/types/auth";
-
-type RolePickerPosition = Pick<CSSProperties, "top" | "left" | "width" | "maxHeight">;
 
 export default function AccountRolePicker({
   roles,
@@ -28,92 +25,38 @@ export default function AccountRolePicker({
   onConfirm: (role: UserRoleCode) => boolean;
 }) {
   const t = useTranslations("DashboardNav");
-  const id = useId();
-  const pickerId = `${id}-role-options`;
+  const pickerId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const pickerRef = useRef<HTMLDivElement>(null);
-  const cancelRef = useRef<HTMLButtonElement>(null);
+  const pickerRef = useRef<HTMLElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [pendingRole, setPendingRole] = useState<UserRoleCode | null>(null);
-  const [position, setPosition] = useState<RolePickerPosition | null>(null);
   const hasMultipleRoles = roles.length > 1 && activeRole !== null;
   const activeRoleName = activeRole
     ? t(`roles.${activeRole}`)
     : t("noActiveRole");
   const pendingRoleName = pendingRole ? t(`roles.${pendingRole}`) : "";
+
   const closePicker = useCallback(() => {
     setIsOpen(false);
     setPendingRole(null);
-    setPosition(null);
   }, []);
 
   useEffect(() => {
     if (!isOpen) return;
 
-    function updatePosition() {
-      const trigger = triggerRef.current;
-      if (!trigger) return;
-
-      const bounds = trigger.getBoundingClientRect();
-      const viewportInset = 12;
-      const availableAbove = bounds.top - viewportInset;
-      const availableBelow = window.innerHeight - bounds.bottom - viewportInset;
-      const maxHeight = Math.min(320, window.innerHeight - viewportInset * 2);
-      const preferredHeight = Math.min(maxHeight, 48 + roles.length * 48);
-      const openBelow =
-        availableBelow >= Math.min(preferredHeight, 180) ||
-        availableBelow >= availableAbove;
-      const availableSpace = openBelow ? availableBelow : availableAbove;
-      const anchoredHeight = Math.min(preferredHeight, availableSpace);
-      const width = Math.min(bounds.width, window.innerWidth - viewportInset * 2);
-      const left = Math.max(
-        viewportInset,
-        Math.min(bounds.left, window.innerWidth - width - viewportInset),
-      );
-
-      setPosition({
-        top: openBelow ? bounds.bottom + 4 : bounds.top - anchoredHeight - 4,
-        left,
-        width,
-        maxHeight: availableSpace,
-      });
-    }
-
-    updatePosition();
-    window.addEventListener("resize", updatePosition);
-    window.addEventListener("scroll", updatePosition, true);
-
-    return () => {
-      window.removeEventListener("resize", updatePosition);
-      window.removeEventListener("scroll", updatePosition, true);
-    };
-  }, [isOpen, roles.length]);
-
-  useEffect(() => {
-    if (!isOpen || !position) return;
-
-    if (pendingRole) {
-      cancelRef.current?.focus();
-      return;
-    }
-
-    const checkedOption = pickerRef.current?.querySelector<HTMLInputElement>("input:checked");
-    const firstAlternative = pickerRef.current?.querySelector<HTMLButtonElement>("button");
-    (checkedOption ?? firstAlternative)?.focus();
-  }, [isOpen, pendingRole, position]);
+    const selector = pendingRole
+      ? '[data-role-cancel]'
+      : "button";
+    pickerRef.current?.querySelector<HTMLButtonElement>(selector)?.focus();
+  }, [isOpen, pendingRole]);
 
   useEffect(() => {
     if (!isOpen) return;
 
     function dismissOnOutsidePointer(event: globalThis.PointerEvent) {
       if (!(event.target instanceof Node)) return;
-      if (
-        containerRef.current?.contains(event.target) ||
-        pickerRef.current?.contains(event.target)
-      ) {
-        return;
-      }
+      if (containerRef.current?.contains(event.target)) return;
 
       closePicker();
     }
@@ -124,18 +67,12 @@ export default function AccountRolePicker({
 
   function handleBlur(event: FocusEvent<HTMLDivElement>) {
     const nextTarget = event.relatedTarget;
-    if (
-      nextTarget instanceof Node &&
-      (containerRef.current?.contains(nextTarget) || pickerRef.current?.contains(nextTarget))
-    ) {
-      return;
-    }
-
+    if (nextTarget instanceof Node && event.currentTarget.contains(nextTarget)) return;
     closePicker();
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key !== "Escape" || !isOpen) return;
+    if (!isOpen || event.key !== "Escape") return;
 
     event.preventDefault();
     event.stopPropagation();
@@ -167,7 +104,13 @@ export default function AccountRolePicker({
   }
 
   return (
-    <div ref={containerRef} className="relative" onBlur={handleBlur} onKeyDown={handleKeyDown}>
+    <div
+      ref={containerRef}
+      className="relative"
+      data-account-role-picker="true"
+      onBlur={handleBlur}
+      onKeyDown={handleKeyDown}
+    >
       <button
         ref={triggerRef}
         type="button"
@@ -178,7 +121,6 @@ export default function AccountRolePicker({
           if (isOpen) closePicker();
           else {
             setPendingRole(null);
-            setPosition(null);
             setIsOpen(true);
           }
         }}
@@ -191,62 +133,52 @@ export default function AccountRolePicker({
         />
       </button>
 
-      {isOpen && position && typeof document !== "undefined" && createPortal(
-        <div
-          ref={pickerRef}
-          data-account-role-picker="true"
-          id={pickerId}
-          role="region"
-          aria-label={t("availableRolesLabel")}
-          style={position}
-          className="fixed z-50 overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-3 text-foreground shadow-lg"
-        >
-          {pendingRole ? (
-            <section aria-labelledby={`${pickerId}-confirmation-title`}>
-              <h2 id={`${pickerId}-confirmation-title`} className="text-sm font-semibold">
-                {t("roleChangeConfirmationTitle")}
-              </h2>
-              <p role="status" className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {t("roleChangeConfirmationDescription", {
-                  currentRole: activeRoleName,
-                  nextRole: pendingRoleName,
-                })}
-              </p>
-              <div className="mt-4 flex justify-end gap-2">
-                <button
-                  ref={cancelRef}
-                  type="button"
-                  onClick={() => setPendingRole(null)}
-                  className="min-h-11 rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-                >
-                  {t("cancelRoleChange")}
-                </button>
-                <button
-                  type="button"
-                  onClick={confirmRoleChange}
-                  className="min-h-11 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-                >
-                  {t("confirmRoleChange")}
-                </button>
-              </div>
-            </section>
-          ) : (
-            <RoleSelectionList
-              roles={roles}
-              selectedRole={activeRole}
-              onSelect={(role) => {
-                if (role !== activeRole) setPendingRole(role);
-              }}
-              legend={t("activeRoleLabel")}
-              roleName={(role) => t(`roles.${role}`)}
-              density="compact"
-              currentRoleStatus={t("currentRoleStatus")}
-            />
-          )}
-        </div>,
-        // Keep the picker in the modal's interactive subtree on mobile.
-        containerRef.current?.closest("dialog") ?? document.body,
-      )}
+      <section
+        ref={pickerRef}
+        id={pickerId}
+        role="region"
+        aria-label={t("availableRolesLabel")}
+        hidden={!isOpen}
+        className="mt-1 overflow-visible"
+      >
+        {pendingRole ? (
+          <section aria-labelledby={`${pickerId}-confirmation-title`}>
+            <h2 id={`${pickerId}-confirmation-title`} className="text-sm font-semibold">
+              {t("roleChangeConfirmationTitle")}
+            </h2>
+            <p role="status" className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              {t("roleChangeConfirmationDescription", {
+                currentRole: activeRoleName,
+                nextRole: pendingRoleName,
+              })}
+            </p>
+            <div className="mt-3 flex flex-wrap justify-end gap-2">
+              <Button
+                variant="tertiary"
+                data-role-cancel="true"
+                onClick={() => setPendingRole(null)}
+              >
+                {t("cancelRoleChange")}
+              </Button>
+              <Button variant="primary" onClick={confirmRoleChange}>
+                {t("confirmRoleChange")}
+              </Button>
+            </div>
+          </section>
+        ) : (
+          <RoleSelectionList
+            roles={roles}
+            selectedRole={activeRole}
+            onSelect={(role) => {
+              if (role !== activeRole) setPendingRole(role);
+            }}
+            legend={t("activeRoleLabel")}
+            roleName={(role) => t(`roles.${role}`)}
+            density="compact"
+            currentRoleStatus={t("currentRoleStatus")}
+          />
+        )}
+      </section>
     </div>
   );
 }

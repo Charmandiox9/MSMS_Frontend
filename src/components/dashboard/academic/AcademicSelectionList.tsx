@@ -2,6 +2,30 @@
 
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
+import { FormFieldSkeleton, SkeletonStatus } from "@/components/ui/LoadingSkeletons";
+import Skeleton from "@/components/ui/Skeleton";
+
+export function AcademicSelectionListSkeleton({ label }: { label?: string }) {
+  return (
+    <SkeletonStatus label={label}>
+      <div className="space-y-3">
+        <FormFieldSkeleton labelWidthClassName="w-32" />
+        <Skeleton className="h-3 w-24" />
+        <div className="max-h-64 divide-y divide-border overflow-hidden rounded-xl border border-border">
+          {Array.from({ length: 4 }, (_, index) => (
+            <div key={index} className="flex items-start gap-3 px-3 py-3">
+              <Skeleton className="mt-1 size-4 shrink-0 rounded-sm" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <Skeleton className="h-4 w-3/4 max-w-full" />
+                <Skeleton className="h-3 w-1/2 max-w-full" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </SkeletonStatus>
+  );
+}
 
 export default function AcademicSelectionList({
   items,

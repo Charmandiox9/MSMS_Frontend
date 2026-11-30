@@ -167,6 +167,10 @@ describe("Páginas del repositorio académico", () => {
     expect(
       screen.getByRole("button", { name: "Crear proyecto" }),
     ).toBeDefined();
+    const viewButton = screen.getByRole("button", {
+      name: "Ver " + record.title,
+    });
+    expect(viewButton.textContent).toContain("Ver");
     expect(
       screen.getByRole("button", { name: `Editar ${record.title}` }),
     ).toBeDefined();
@@ -240,6 +244,7 @@ describe("Páginas del repositorio académico", () => {
     await screen.findByText(record.title);
     fireEvent.click(screen.getByRole('button', { name: `Editar ${record.title}` }));
     const dialog = await screen.findByRole('dialog');
+    await within(dialog).findByDisplayValue(investigation.description);
     expect(within(dialog).getByDisplayValue(investigation.description)).toBeDefined();
     expect(within(dialog).getByDisplayValue(investigation.researchArea)).toBeDefined();
     expect(api.calls('GET /academic/research/research-1')[0]).toMatchObject({ operationName: 'RepositoryResearchDetail' });
@@ -284,17 +289,28 @@ describe("Páginas del repositorio académico", () => {
     expect(
       await screen.findByText("Aún no hay proyectos registrados"),
     ).toBeDefined();
-    api.on("GET /academic/teachers", ok(page([])));
+    let resolveTeachers: ((response: { body: unknown }) => void) | undefined;
+    const teachersResponse = new Promise<{ body: unknown }>((resolve) => {
+      resolveTeachers = resolve;
+    });
+    api.on("GET /academic/teachers", () => teachersResponse);
     api.on("POST /academic/projects", fail(409, "Código duplicado"));
     fireEvent.click(screen.getByRole("button", { name: "Crear proyecto" }));
     const dialog = await screen.findByRole("dialog");
+    const saveButton = within(dialog).getByRole("button", { name: "Guardar" });
+    expect(within(dialog).getByRole("status")).toBeDefined();
+    expect(dialog.querySelector("form")).toBeNull();
+    expect(saveButton.hasAttribute("disabled")).toBe(true);
+    resolveTeachers?.({ body: page([]) });
     await waitFor(() =>
-      expect(
-        within(dialog)
-          .getByRole("button", { name: "Guardar" })
-          .hasAttribute("disabled"),
-      ).toBe(false),
+      expect(saveButton.hasAttribute("disabled")).toBe(false),
     );
+    const projectForm = dialog.querySelector<HTMLFormElement>("#repository-editor");
+    const footer = dialog.querySelector("footer");
+    expect(projectForm).not.toBeNull();
+    expect(footer?.contains(saveButton)).toBe(true);
+    expect(projectForm?.contains(footer)).toBe(false);
+    expect(saveButton.getAttribute("form")).toBe("repository-editor");
     fireEvent.change(within(dialog).getByLabelText(/^Título/), {
       target: { value: "Nuevo proyecto" },
     });

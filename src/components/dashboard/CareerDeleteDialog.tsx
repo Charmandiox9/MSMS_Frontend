@@ -1,4 +1,5 @@
 "use client";
+import Button from "@/components/ui/Button";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -48,26 +49,25 @@ export default function CareerDeleteDialog({
       onClose={() => {
         if (!saving) onClose();
       }}
+      showCloseButton={!saving}
       closeOnEscape={!saving}
       closeOnBackdropClick={!saving}
       footer={
         <>
-          <button
-            type="button"
+          <Button
             disabled={saving}
             onClick={onClose}
-            className="min-h-11 rounded-xl border border-border px-4 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-primary"
+            variant="secondary"
           >
             {t("cancel")}
-          </button>
-          <button
-            type="button"
-            disabled={saving}
+          </Button>
+          <Button
+            loading={saving}
             onClick={() => void remove()}
-            className="min-h-11 rounded-xl bg-destructive px-4 text-sm font-semibold text-destructive-foreground focus-visible:ring-2 focus-visible:ring-destructive"
+            variant="danger"
           >
             {t(saving ? "deleting" : "delete")}
-          </button>
+          </Button>
         </>
       }
     >

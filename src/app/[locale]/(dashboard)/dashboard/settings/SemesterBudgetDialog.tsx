@@ -1,24 +1,37 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import Button from "@/components/ui/Button";
+import { Input } from "@/components/ui/FormControls";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import Modal from "@/components/ui/Modal";
+import FormModal from "@/components/ui/FormModal";
+import Skeleton from "@/components/ui/Skeleton";
+import { SkeletonStatus } from "@/components/ui/LoadingSkeletons";
+import BudgetThresholdFields, { type BudgetThreshold, type BudgetRoleOption } from "./BudgetThresholdFields";
+import BudgetAllocationFields from "./BudgetAllocationFields";
+import {
+  BUDGET_CATEGORY_CODES,
+  BUDGET_CATEGORY_LABELS,
+  type BudgetAllocation,
+  type BudgetCategoryCode,
+} from "./budget-types";
 import { apiFetch } from "@/lib/api";
 
-type RoleOption = { code: string; name: string };
-type Allocation = { code?: "HOURLY_TEACHERS" | "ASSISTANTSHIPS" | null; name: string; amountClp: number };
-type Threshold = { percentage: number; roleCodes: string[] };
 export type BudgetData = {
   totalAmountClp: number;
-  allocations: Allocation[];
-  thresholds: Threshold[];
-  roleOptions: RoleOption[];
+  allocations: BudgetAllocation[];
+  thresholds: BudgetThreshold[];
+  roleOptions: BudgetRoleOption[];
 };
 
-type Props = { semesterId: string; semesterName: string; onClose: () => void; onSaved?: () => void };
-const field = "mt-1 h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground";
+type Props = {
+  semesterId: string;
+  semesterName: string;
+  onClose: () => void;
+  onSaved?: () => void;
+};
+
 const MAX_CLP = 1_000_000_000_000;
 
 function parseClp(value: string): number {
@@ -27,95 +40,373 @@ function parseClp(value: string): number {
 }
 
 function formatClp(value: number, locale: string): string {
-  return new Intl.NumberFormat(locale === "es" ? "es-CL" : "en-US", { maximumFractionDigits: 0 }).format(value);
+  return new Intl.NumberFormat(locale === "es" ? "es-CL" : "en-US", {
+    maximumFractionDigits: 0,
+  }).format(value);
 }
 
-export default function SemesterBudgetDialog({ semesterId, semesterName, onClose, onSaved }: Props) {
+function defaultBudget(data: BudgetData, t: ReturnType<typeof useTranslations>): BudgetData {
+  return {
+    ...data,
+    allocations: data.allocations.length
+      ? data.allocations
+      : BUDGET_CATEGORY_CODES.map((code) => ({
+          code,
+          name: t(BUDGET_CATEGORY_LABELS[code]),
+          amountClp: 0,
+        })),
+    thresholds: data.thresholds.length
+      ? data.thresholds
+      : [
+          { percentage: 80, roleCodes: [] },
+          { percentage: 100, roleCodes: [] },
+        ],
+  };
+}
+
+export default function SemesterBudgetDialog({
+  semesterId,
+  semesterName,
+  onClose,
+  onSaved,
+}: Props) {
   const t = useTranslations("SemesterBudgetDialog");
   const locale = useLocale();
   const [budget, setBudget] = useState<BudgetData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
-    apiFetch<BudgetData>(`/academic/semesters/${semesterId}/budget`).then((data) => {
-      if (!active) return;
-      setBudget({
-        ...data,
-        allocations: data.allocations.length ? data.allocations : [
-          { code: "HOURLY_TEACHERS", name: t("defaultTeacher"), amountClp: 0 },
-          { code: "ASSISTANTSHIPS", name: t("defaultAssistantship"), amountClp: 0 },
-        ],
-        thresholds: data.thresholds.length ? data.thresholds : [
-          { percentage: 80, roleCodes: [] },
-          { percentage: 100, roleCodes: [] },
-        ],
+    void apiFetch<BudgetData>(`/academic/semesters/${semesterId}/budget`)
+      .then((data) => {
+        if (active) setBudget(defaultBudget(data, t));
+      })
+      .catch(() => {
+        if (active) {
+          setError(t("loadError"));
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
-    }).catch((cause: unknown) => {
-      setError(cause instanceof Error ? cause.message : t("loadError"));
-    }).finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [semesterId, t]);
+    return () => {
+      active = false;
+    };
+  }, [semesterId, loadAttempt, t]);
 
-  const allocated = useMemo(() => budget?.allocations.reduce((sum, item) => sum + (Number(item.amountClp) || 0), 0) ?? 0, [budget]);
-  const currency = useMemo(() => new Intl.NumberFormat(locale === "es" ? "es-CL" : "en-US", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }), [locale]);
-  const updateAllocation = (index: number, changes: Partial<Allocation>) => setBudget((current) => current ? ({ ...current, allocations: current.allocations.map((item, i) => i === index ? { ...item, ...changes } : item) }) : current);
-  const updateThreshold = (index: number, changes: Partial<Threshold>) => setBudget((current) => current ? ({ ...current, thresholds: current.thresholds.map((item, i) => i === index ? { ...item, ...changes } : item) }) : current);
+  const allocated = useMemo(
+    () =>
+      budget?.allocations.reduce(
+        (sum, item) => sum + (Number(item.amountClp) || 0),
+        0,
+      ) ?? 0,
+    [budget],
+  );
+  const currency = useMemo(
+    () =>
+      new Intl.NumberFormat(locale === "es" ? "es-CL" : "en-US", {
+        style: "currency",
+        currency: "CLP",
+        maximumFractionDigits: 0,
+      }),
+    [locale],
+  );
+
+  const updateAllocation = (
+    index: number,
+    changes: Partial<BudgetAllocation>,
+  ) =>
+    setBudget((current) =>
+      current
+        ? {
+            ...current,
+            allocations: current.allocations.map((item, itemIndex) =>
+              itemIndex === index ? { ...item, ...changes } : item,
+            ),
+          }
+        : current,
+    );
+
+  const addAllocation = (code: BudgetCategoryCode | null) => {
+    setError("");
+    setBudget((current) => {
+      if (
+        !current ||
+        (code && current.allocations.some((allocation) => allocation.code === code))
+      ) {
+        return current;
+      }
+      return {
+        ...current,
+        allocations: [
+          ...current.allocations,
+          {
+            code,
+            name: code ? t(BUDGET_CATEGORY_LABELS[code]) : "",
+            amountClp: 0,
+          },
+        ],
+      };
+    });
+  };
+
+  const removeAllocation = (index: number) => {
+    setError("");
+    setBudget((current) =>
+      current
+        ? {
+            ...current,
+            allocations: current.allocations.filter(
+              (_, itemIndex) => itemIndex !== index,
+            ),
+          }
+        : current,
+    );
+  };
 
   const save = async () => {
     if (!budget || saving) return;
-    if (Number(budget.totalAmountClp) < 1 || Number(budget.totalAmountClp) > MAX_CLP) {
+    if (
+      Number(budget.totalAmountClp) < 1 ||
+      Number(budget.totalAmountClp) > MAX_CLP
+    ) {
       setError(t("totalError"));
+      document.getElementById("budget-total")?.focus();
       return;
     }
-    if (budget.allocations.some((item) => !item.name.trim() || Number(item.amountClp) < 0 || Number(item.amountClp) > MAX_CLP)) {
+    const invalidAllocationIndex = budget.allocations.findIndex(
+      (item) =>
+        !item.name.trim() ||
+        Number(item.amountClp) < 0 ||
+        Number(item.amountClp) > MAX_CLP,
+    );
+    if (invalidAllocationIndex !== -1) {
+      const allocation = budget.allocations[invalidAllocationIndex];
       setError(t("categoryError"));
+      document
+        .getElementById(
+          `budget-${allocation.name.trim() ? "amount" : "category"}-${invalidAllocationIndex}`,
+        )
+        ?.focus();
       return;
     }
-    if (budget.thresholds.some((item) => Number(item.percentage) < 1 || Number(item.percentage) > 100 || new Set(budget.thresholds.map((threshold) => Number(threshold.percentage))).size !== budget.thresholds.length)) {
+    const duplicateThresholdIndex = budget.thresholds.findIndex(
+      (item, index, thresholds) =>
+        thresholds.some(
+          (candidate, candidateIndex) =>
+            candidateIndex !== index &&
+            Number(candidate.percentage) === Number(item.percentage),
+        ),
+    );
+    const invalidThresholdIndex = budget.thresholds.findIndex(
+      (item) => Number(item.percentage) < 1 || Number(item.percentage) > 100,
+    );
+    const thresholdIndex =
+      invalidThresholdIndex !== -1
+        ? invalidThresholdIndex
+        : duplicateThresholdIndex;
+    if (thresholdIndex !== -1) {
       setError(t("thresholdError"));
+      document.getElementById(`budget-threshold-${thresholdIndex}`)?.focus();
       return;
     }
     if (allocated > Number(budget.totalAmountClp)) {
       setError(t("allocationError"));
+      document.getElementById("budget-total")?.focus();
       return;
     }
+
     setSaving(true);
     setError("");
     const payload = {
       totalAmountClp: Number(budget.totalAmountClp),
-      allocations: budget.allocations.map(({ code, name, amountClp }) => ({ code, name: name.trim(), amountClp: Number(amountClp) })),
-      thresholds: budget.thresholds.map(({ percentage, roleCodes }) => ({ percentage: Number(percentage), roleCodes })),
+      allocations: budget.allocations.map(
+        ({ code, name, amountClp }) => ({
+          code,
+          name: name.trim(),
+          amountClp: Number(amountClp),
+        }),
+      ),
+      thresholds: budget.thresholds.map(({ percentage, roleCodes }) => ({
+        percentage: Number(percentage),
+        roleCodes,
+      })),
     };
-    const operation = apiFetch<BudgetData>(`/academic/semesters/${semesterId}/budget`, {
-      method: "PUT",
-      body: JSON.stringify(payload),
+    const operation = apiFetch<BudgetData>(
+      `/academic/semesters/${semesterId}/budget`,
+      { method: "PUT", body: JSON.stringify(payload) },
+    );
+    toast.promise(operation, {
+      loading: t("saving"),
+      success: t("saved"),
+      error: (cause) =>
+        cause instanceof Error ? cause.message : t("saveError"),
     });
-    toast.promise(operation, { loading: t("saving"), success: t("saved"), error: (cause) => cause instanceof Error ? cause.message : t("saveError") });
     try {
       await operation;
       onSaved?.();
       onClose();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t("saveError"));
-    } finally { setSaving(false); }
+    } catch {
+      setError(t("saveError"));
+    } finally {
+      setSaving(false);
+    }
   };
 
-  return <Modal isOpen onClose={() => { if (!saving) onClose(); }} closeOnEscape={!saving} closeOnBackdropClick={!saving} size="2xl" closeLabel={t("close")} title={t("title")} description={t("description", { semester: semesterName })}
-    footer={<><button type="button" onClick={onClose} disabled={saving} className="min-h-11 rounded-xl border border-border px-4 text-sm font-semibold">{t("cancel")}</button><button type="button" disabled={loading || saving || !budget} onClick={save} className="min-h-11 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-50">{saving ? t("saving") : t("save")}</button></>}>
-    {loading ? <p role="status" className="py-5 text-sm text-muted-foreground">{t("loading")}</p> : error && !budget ? <p role="alert" className="text-sm text-destructive">{error}</p> : budget && <div className="space-y-5">
-      {error && <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
-      <label className="block text-sm font-semibold">{t("total")}<input className={field} type="text" inputMode="numeric" autoComplete="off" value={formatClp(Number(budget.totalAmountClp) || 0, locale)} onChange={(e) => setBudget({ ...budget, totalAmountClp: Math.min(parseClp(e.target.value), MAX_CLP) })} /></label>
-      <section className="space-y-3"><div className="flex items-center justify-between"><h3 className="font-bold">{t("allocations")}</h3><span className="text-xs text-muted-foreground">{t("allocated", { amount: currency.format(allocated), remaining: currency.format(Number(budget.totalAmountClp) - allocated) })}</span></div>
-        {budget.allocations.map((item, index) => <div key={index} className="grid gap-2 sm:grid-cols-[1fr_12rem_auto]"><label className="text-xs font-semibold">{t("category")}<input className={field} maxLength={80} value={item.name} onChange={(e) => updateAllocation(index, { name: e.target.value })} /></label><label className="text-xs font-semibold">{t("amount")}<input className={field} type="text" inputMode="numeric" autoComplete="off" value={formatClp(Number(item.amountClp) || 0, locale)} onChange={(e) => updateAllocation(index, { amountClp: Math.min(parseClp(e.target.value), MAX_CLP) })} /></label><button type="button" aria-label={t("removeCategory")} onClick={() => setBudget({ ...budget, allocations: budget.allocations.filter((_, i) => i !== index) })} className="mt-5 rounded-lg p-2 text-destructive"><Trash2 size={18}/></button></div>)}
-        <button type="button" onClick={() => setBudget({ ...budget, allocations: [...budget.allocations, { name: "", amountClp: 0 }] })} className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><Plus size={16}/>{t("addCategory")}</button>
-      </section>
-      <section className="space-y-3"><div className="flex items-center justify-between"><div><h3 className="font-bold">{t("thresholds")}</h3><p className="text-xs text-muted-foreground">{t("thresholdHint")}</p></div></div>
-        {budget.thresholds.map((item, index) => <fieldset key={index} className="rounded-xl border border-border p-3"><legend className="px-1 text-sm font-semibold">{t("threshold", { number: index + 1 })}</legend><div className="grid gap-3 md:grid-cols-[8rem_1fr]"><label className="text-xs font-semibold">{t("percentage")}<input className={field} type="number" min="1" max="100" value={item.percentage} onChange={(e) => updateThreshold(index, { percentage: Number(e.target.value) })}/></label><div><p className="text-xs font-semibold">{t("recipientRoles")}</p><div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">{budget.roleOptions.map((role) => <label key={role.code} className="inline-flex items-center gap-2 text-xs"><input type="checkbox" checked={item.roleCodes.includes(role.code)} onChange={(e) => updateThreshold(index, { roleCodes: e.target.checked ? [...item.roleCodes, role.code] : item.roleCodes.filter((code) => code !== role.code) })}/>{role.name}</label>)}</div></div><button type="button" aria-label={t("removeThreshold")} onClick={() => setBudget({ ...budget, thresholds: budget.thresholds.filter((_, i) => i !== index) })} className="justify-self-start text-xs font-semibold text-destructive">{t("remove")}</button></div></fieldset>)}
-        <button type="button" onClick={() => setBudget({ ...budget, thresholds: [...budget.thresholds, { percentage: 90, roleCodes: [] }] })} className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><Plus size={16}/>{t("addThreshold")}</button>
-      </section>
-    </div>}
-  </Modal>;
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void save();
+  };
+
+  return (
+    <FormModal
+      key={semesterId}
+      isOpen
+      onClose={() => {
+        if (!saving) onClose();
+      }}
+      closeOnEscape={!saving}
+      closeOnBackdropClick={!saving}
+      showCloseButton={!saving}
+      size="2xl"
+      closeLabel={t("close")}
+      title={t("title")}
+      description={t("description", { semester: semesterName })}
+      footer={
+        <>
+          <Button
+            type="button"
+            onClick={onClose}
+            data-modal-dismiss
+            disabled={saving}
+            variant="tertiary"
+          >
+            {t("cancel")}
+          </Button>
+          <Button
+            type="submit"
+            form="semester-budget-form"
+            disabled={loading || saving || !budget}
+            loading={saving}
+          >
+            {saving ? t("saving") : t("save")}
+          </Button>
+        </>
+      }
+    >
+      {loading ? (
+        <SkeletonStatus label={t("loading")}>
+          <div className="space-y-4" aria-hidden="true">
+            <Skeleton className="h-14 w-full rounded-xl" />
+            <Skeleton className="h-24 w-full rounded-xl" />
+            <Skeleton className="h-28 w-full rounded-xl" />
+          </div>
+        </SkeletonStatus>
+      ) : error && !budget ? (
+        <div role="alert" className="space-y-3 text-sm text-danger">
+          <p>{error}</p>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              setLoading(true);
+              setError("");
+              setLoadAttempt((attempt) => attempt + 1);
+            }}
+          >
+            {t("retry")}
+          </Button>
+        </div>
+      ) : budget ? (
+        <form
+          id="semester-budget-form"
+          onSubmit={handleSubmit}
+          aria-busy={saving}
+          className="space-y-5"
+        >
+          {error && (
+            <p
+              role="alert"
+              className="rounded-xl border border-danger/30 bg-danger-surface p-3 text-sm text-foreground"
+            >
+              {error}
+            </p>
+          )}
+
+          <label
+            htmlFor="budget-total"
+            className="block text-sm font-semibold text-foreground"
+          >
+            {t("total")}
+            <Input
+              id="budget-total" className="mt-2"
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              value={formatClp(Number(budget.totalAmountClp) || 0, locale)}
+              onChange={(event) => {
+                setError("");
+                setBudget({
+                  ...budget,
+                  totalAmountClp: Math.min(
+                    parseClp(event.target.value),
+                    MAX_CLP,
+                  ),
+                });
+              }}
+            />
+          </label>
+
+          <section className="space-y-3" aria-labelledby="budget-allocations-title">
+            <header className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+              <h3
+                id="budget-allocations-title"
+                className="text-base font-semibold text-foreground"
+              >
+                {t("allocations")}
+              </h3>
+              <p className="text-sm text-muted-foreground tabular-nums">
+                {t("allocated", {
+                  amount: currency.format(allocated),
+                  remaining: currency.format(
+                    Number(budget.totalAmountClp) - allocated,
+                  ),
+                })}
+              </p>
+            </header>
+            <BudgetAllocationFields
+              allocations={budget.allocations}
+              formatAmount={(value) => formatClp(value, locale)}
+              onUpdate={(index, changes) => {
+                setError("");
+                updateAllocation(
+                  index,
+                  changes.amountClp === undefined
+                    ? changes
+                    : {
+                        ...changes,
+                        amountClp: Math.min(changes.amountClp, MAX_CLP),
+                      },
+                );
+              }}
+              onRemove={removeAllocation}
+              onAdd={addAllocation}
+            />
+          </section>
+
+          <BudgetThresholdFields
+            thresholds={budget.thresholds}
+            roleOptions={budget.roleOptions}
+            onChange={(thresholds) => {
+              setError("");
+              setBudget({ ...budget, thresholds });
+            }}
+          />
+        </form>
+      ) : null}
+    </FormModal>
+  );
 }

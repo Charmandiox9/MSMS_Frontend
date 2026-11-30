@@ -1,10 +1,11 @@
+import Button from "@/components/ui/Button";
 import { useFormatter, useTranslations } from "next-intl";
 import Modal from "@/components/ui/Modal";
 import type {
   RepositoryKind,
   RepositoryRecord,
 } from "@/types/academic-repository";
-import { groupsFor, primaryButton } from "./repository-fields";
+import { groupsFor } from "./repository-fields";
 
 export default function RepositoryDetails({
   kind,
@@ -28,9 +29,9 @@ export default function RepositoryDetails({
       onClose={onClose}
       closeLabel={t("close")}
       footer={
-        <button type="button" className={primaryButton} onClick={onEdit}>
+        <Button type="button" onClick={onEdit}>
           {t("edit")}
-        </button>
+        </Button>
       }
     >
       <div className="space-y-6">

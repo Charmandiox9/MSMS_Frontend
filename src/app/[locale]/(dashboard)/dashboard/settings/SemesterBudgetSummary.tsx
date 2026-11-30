@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import { Wallet } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { apiFetch } from "@/lib/api";
+import Button from "@/components/ui/Button";
+import { SkeletonStatus } from "@/components/ui/LoadingSkeletons";
+import Skeleton from "@/components/ui/Skeleton";
 import type { BudgetData } from "./SemesterBudgetDialog";
 
 type Summary = Pick<BudgetData, "totalAmountClp" | "allocations">;
@@ -54,32 +57,37 @@ export default function SemesterBudgetSummary({
           <Wallet aria-hidden="true" className="size-4 shrink-0 text-primary" />
           {t("budgetTitle")}
         </h3>
-        <button
-          type="button"
+        <Button
+          variant="secondary"
           onClick={onConfigure}
-          className="min-h-11 rounded-lg border border-primary/35 px-3 text-sm font-semibold text-primary hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           {t(configured ? "editBudget" : "configureBudget")}
-        </button>
+        </Button>
       </div>
       {budget === null && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {t("budgetLoading")}
-        </p>
+        <SkeletonStatus label={t("budgetLoading")}>
+          <div className="grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-3">
+            {Array.from({ length: 3 }, (_, index) => (
+              <div key={index} className="space-y-2 bg-muted px-3 py-2.5">
+                <Skeleton className="h-3 w-24 max-w-full" />
+                <Skeleton className="h-5 w-32 max-w-full" />
+              </div>
+            ))}
+          </div>
+        </SkeletonStatus>
       )}
       {budget === "error" && (
         <div role="alert" className="text-sm text-destructive">
           {t("budgetError")}{" "}
-          <button
-            type="button"
+          <Button
+            variant="tertiary"
             onClick={() => {
               setBudget(null);
               setRetry((value) => value + 1);
             }}
-            className="min-h-11 font-semibold underline"
           >
             {t("retry")}
-          </button>
+          </Button>
         </div>
       )}
       {budget && budget !== "error" && !configured && (

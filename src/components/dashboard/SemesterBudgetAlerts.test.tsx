@@ -152,6 +152,8 @@ describe("Dashboard budget alerts", () => {
     const banner = await screen.findByRole("region", { name: es.SemesterBudgetAlerts.title });
     expectBefore(banner, screen.getByRole("heading", { name: es.DashboardViews.systemAdmin.title }));
     expect(within(banner).getByRole("heading", { name: "Alerta de presupuesto: 2026-2", level: 2 })).not.toBeNull();
+    expect(within(banner).getByText(es.SemesterBudgetAlerts.thresholdReached)).not.toBeNull();
+    expect(within(banner).getByRole("status").className).toContain("bg-danger-surface");
   });
 
   it("keeps the administrator view free of an empty-state section", async () => {

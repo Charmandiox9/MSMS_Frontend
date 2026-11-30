@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { toast } from "sonner";
+import Button from "@/components/ui/Button";
+import FormField from "@/components/ui/FormField";
+import { Input, Select } from "@/components/ui/FormControls";
 import FormModal from "@/components/ui/FormModal";
-import { FormSkeleton } from "@/components/ui/LoadingSkeletons";
+import ScheduleFieldsSkeleton from "./ScheduleFieldsSkeleton";
 import { apiFetch } from "@/lib/api";
 import type { CurrentCourseCatalog } from "@/types/academic";
 
@@ -18,11 +21,6 @@ export type EditableSubject = {
   name: string;
   entries: (Schedule & { kind?: string; course: { code: string | null } })[];
 };
-const fieldClass =
-  "mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/30";
-const time = (minute: number) =>
-  `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
-
 export default function EditSubjectDialog({
   subject,
   onClose,
@@ -33,6 +31,7 @@ export default function EditSubjectDialog({
   onSaved: (nrc: string) => void;
 }) {
   const t = useTranslations("SubjectsPage");
+  const format = useFormatter();
   const [name, setName] = useState(subject?.name ?? "");
   const [code, setCode] = useState(subject?.entries[0]?.course.code ?? "");
   const [nrc, setNrc] = useState(subject?.nrc ?? "");
@@ -49,6 +48,12 @@ export default function EditSubjectDialog({
   const loadError = t("errors.load");
   const creating = !subject;
   const noSemesterError = t("createForm.noSemester");
+  const formatTime = (minute: number) =>
+    format.dateTime(new Date(Date.UTC(2000, 0, 1, 0, minute)), {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "UTC",
+    });
   useEffect(() => {
     let active = true;
     Promise.all([
@@ -144,25 +149,23 @@ export default function EditSubjectDialog({
       closeOnBackdropClick={!saving}
       footer={
         <>
-          <button
-            type="button"
+          <Button
+            variant="tertiary"
             disabled={saving}
             data-modal-dismiss
             onClick={onClose}
-            className="rounded-xl border border-border px-4 py-2 text-sm font-bold disabled:opacity-50"
           >
             {t("editForm.cancel")}
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
             form="edit-subject"
+            loading={saving}
             disabled={
-              saving ||
               !options ||
               !schedules.length ||
               (creating && !semesterId)
             }
-            className="rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground disabled:opacity-50"
           >
             {t(
               saving
@@ -171,7 +174,7 @@ export default function EditSubjectDialog({
                   ? "createForm.save"
                   : "editForm.save",
             )}
-          </button>
+          </Button>
         </>
       }
     >
@@ -181,61 +184,50 @@ export default function EditSubjectDialog({
         className="space-y-5"
       >
         <fieldset disabled={saving} className="grid gap-4 sm:grid-cols-2">
-          <label className="text-sm font-semibold sm:col-span-2">
-            {t("editForm.name")}
-            <input
-              required
-              maxLength={200}
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              className={fieldClass}
-            />
-          </label>
-          <label className="text-sm font-semibold">
-            {t("editForm.code")}
-            <input
-              maxLength={50}
-              value={code}
-              onChange={(event) => setCode(event.target.value)}
-              className={fieldClass}
-            />
-          </label>
-          <label className="text-sm font-semibold">
-            {t("nrcLabel")}
-            <input
-              required
-              maxLength={50}
-              value={nrc}
-              onChange={(event) => setNrc(event.target.value)}
-              className={fieldClass}
-            />
-          </label>
+          <legend className="sr-only">{t("subjectColumn")}</legend>
+          <FormField id="subject-name" label={t("editForm.name")} className="sm:col-span-2">
+            {(field) => (
+              <Input
+                {...field}
+                required
+                maxLength={200}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
+            )}
+          </FormField>
+          <FormField id="subject-code" label={t("editForm.code")}>
+            {(field) => (
+              <Input {...field} maxLength={50} value={code} onChange={(event) => setCode(event.target.value)} />
+            )}
+          </FormField>
+          <FormField id="subject-nrc" label={t("nrcLabel")}>
+            {(field) => (
+              <Input {...field} required maxLength={50} value={nrc} onChange={(event) => setNrc(event.target.value)} />
+            )}
+          </FormField>
         </fieldset>
         <p className="text-xs text-muted-foreground">
           {t(creating ? "createForm.catalogHint" : "editForm.catalogHint")}
         </p>
         {error && (
-          <p
-            role="alert"
-            className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive"
-          >
-            {error}
+          <div className="space-y-2 rounded-lg bg-danger-surface p-3 text-sm text-danger">
+            <p role="alert">{error}</p>
             {!options && (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
                 onClick={() => {
                   setError(null);
                   setRetry((value) => value + 1);
                 }}
-                className="ml-3 underline"
               >
                 {t("editForm.retry")}
-              </button>
+              </Button>
             )}
-          </p>
+          </div>
         )}
         {!options ? (
-          !error && <FormSkeleton label={t("loading")} />
+          !error && <ScheduleFieldsSkeleton label={t("loading")} />
         ) : (
           <fieldset disabled={saving} className="space-y-3">
             <legend className="mb-3 text-sm font-bold">
@@ -244,54 +236,44 @@ export default function EditSubjectDialog({
             {schedules.map((schedule, index) => (
               <div
                 key={index}
-                className="grid items-end gap-3 rounded-2xl border border-border bg-muted/20 p-4 sm:grid-cols-[1fr_1.5fr_1fr_auto]"
+                className="grid items-end gap-3 rounded-xl border border-border bg-muted p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)_auto]"
               >
-                <label className="text-xs font-semibold">
-                  {t("editForm.day")}
-                  <select
-                    value={schedule.day}
-                    onChange={(event) =>
-                      update(index, { day: event.target.value })
-                    }
-                    className={fieldClass}
-                  >
-                    {options.days.map((day) => (
-                      <option key={day} value={day}>
-                        {t(`days.${day}`)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="text-xs font-semibold">
-                  {t("block")}
-                  <select
-                    value={schedule.block}
-                    onChange={(event) =>
-                      update(index, { block: event.target.value })
-                    }
-                    className={fieldClass}
-                  >
-                    {options.blocks.map((block) => (
-                      <option key={block.code} value={block.code}>
-                        {block.code} · {time(block.startsAtMinute)}–
-                        {time(block.endsAtMinute)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="text-xs font-semibold">
-                  {t("room")}
-                  <input
-                    maxLength={200}
-                    value={schedule.location ?? ""}
-                    onChange={(event) =>
-                      update(index, { location: event.target.value })
-                    }
-                    className={fieldClass}
-                  />
-                </label>
-                <button
-                  type="button"
+                <FormField id={`subject-day-${index}`} label={t("editForm.day")}>
+                  {(field) => (
+                    <Select {...field} value={schedule.day} onChange={(event) => update(index, { day: event.target.value })}>
+                      {options.days.map((day) => (
+                        <option key={day} value={day}>{t(`days.${day}`)}</option>
+                      ))}
+                    </Select>
+                  )}
+                </FormField>
+                <FormField id={`subject-block-${index}`} label={t("block")}>
+                  {(field) => (
+                    <Select {...field} value={schedule.block} onChange={(event) => update(index, { block: event.target.value })}>
+                      {options.blocks.map((block) => (
+                        <option key={block.code} value={block.code}>
+                          {t("editForm.blockOption", {
+                            block: block.code,
+                            start: formatTime(block.startsAtMinute),
+                            end: formatTime(block.endsAtMinute),
+                          })}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </FormField>
+                <FormField id={`subject-room-${index}`} label={t("room")}>
+                  {(field) => (
+                    <Input
+                      {...field}
+                      maxLength={200}
+                      value={schedule.location ?? ""}
+                      onChange={(event) => update(index, { location: event.target.value })}
+                    />
+                  )}
+                </FormField>
+                <Button
+                  variant="secondary"
                   disabled={schedules.length <= 1}
                   aria-label={t("editForm.remove", { index: index + 1 })}
                   onClick={() =>
@@ -299,14 +281,14 @@ export default function EditSubjectDialog({
                       current.filter((_, position) => position !== index),
                     )
                   }
-                  className="rounded-xl border border-border px-3 py-2 text-sm text-destructive disabled:opacity-40"
+                  className="text-danger not-disabled:hover:bg-danger-surface"
                 >
                   {t("editForm.removeShort")}
-                </button>
+                </Button>
               </div>
             ))}
-            <button
-              type="button"
+            <Button
+              variant="secondary"
               disabled={
                 schedules.length >= options.days.length * options.blocks.length
               }
@@ -329,10 +311,9 @@ export default function EditSubjectDialog({
                   );
                 if (free) setSchedules((current) => [...current, free]);
               }}
-              className="rounded-xl border border-primary/30 px-4 py-2 text-sm font-bold text-primary disabled:opacity-40"
             >
               {t("editForm.add")}
-            </button>
+            </Button>
           </fieldset>
         )}
       </form>

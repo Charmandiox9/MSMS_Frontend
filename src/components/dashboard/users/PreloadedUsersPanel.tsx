@@ -1,7 +1,8 @@
 "use client";
 
+import Button from "@/components/ui/Button";
 import EmailInput from "@/components/ui/EmailInput";
-import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   LoaderCircle,
@@ -9,12 +10,11 @@ import {
   Plus,
   ShieldCheck,
   Trash2,
-  UserRoundPlus,
-  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
-import { CardsSkeleton } from "@/components/ui/LoadingSkeletons";
+import FormModal from "@/components/ui/FormModal";
+import PreloadedUsersSkeleton from "./PreloadedUsersSkeleton";
 
 export type UserRole = {
   id: string;
@@ -51,7 +51,7 @@ export default function PreloadedUsersPanel({
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [formRevision, setFormRevision] = useState(0);
 
   const loadPreloads = useCallback(async () => {
     try {
@@ -89,16 +89,16 @@ export default function PreloadedUsersPanel({
     };
   }, [t]);
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (dialogOpen && !dialog.open) dialog.showModal();
-    if (!dialogOpen && dialog.open) dialog.close();
-  }, [dialogOpen]);
-
   const resetForm = () => {
     setEmail("");
     setSelectedRoleIds([]);
+  };
+
+  const closePreloadDialog = () => {
+    if (saving) return;
+    setDialogOpen(false);
+    resetForm();
+    setFormRevision((revision) => revision + 1);
   };
 
   const submitPreload = async (event: FormEvent<HTMLFormElement>) => {
@@ -124,6 +124,7 @@ export default function PreloadedUsersPanel({
         .unwrap();
       setDialogOpen(false);
       resetForm();
+      setFormRevision((revision) => revision + 1);
       await loadPreloads();
     } catch {
       // Sonner presents the request error to the administrator.
@@ -163,7 +164,7 @@ export default function PreloadedUsersPanel({
       className="space-y-4 rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6"
       aria-labelledby="preloaded-users-heading"
     >
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <header className="flex flex-wrap items-start gap-4">
         <div>
           <h2
             id="preloaded-users-heading"
@@ -175,15 +176,17 @@ export default function PreloadedUsersPanel({
             {t("preloads.description")}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setDialogOpen(true)}
+        <Button
+          className="ms-auto"
+          onClick={() => {
+            resetForm();
+            setDialogOpen(true);
+          }}
           disabled={roles.length === 0}
-          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <Plus className="h-4 w-4" />
+          <Plus className="h-4 w-4" aria-hidden="true" />
           {t("preloads.createButton")}
-        </button>
+        </Button>
       </header>
 
       {error && (
@@ -196,7 +199,7 @@ export default function PreloadedUsersPanel({
       )}
 
       {loading ? (
-        <CardsSkeleton count={2} label={t("preloads.loading")} />
+        <PreloadedUsersSkeleton label={t("preloads.loading")} />
       ) : error ? null : preloads.length === 0 ? (
         <div className="flex items-start gap-3 rounded-2xl border border-dashed border-border bg-muted/20 px-4 py-5">
           <Mail className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
@@ -256,47 +259,52 @@ export default function PreloadedUsersPanel({
         </ul>
       )}
 
-      <dialog
-        ref={dialogRef}
-        aria-labelledby="preload-dialog-title"
-        onCancel={(event) => {
-          event.preventDefault();
-          setDialogOpen(false);
-        }}
-        onClose={() => setDialogOpen(false)}
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-3xl border border-border bg-card p-0 text-foreground shadow-2xl backdrop:bg-overlay"
+      <FormModal
+        key={formRevision}
+        isOpen={dialogOpen}
+        onClose={closePreloadDialog}
+        closeOnEscape={!saving}
+        closeOnBackdropClick={!saving}
+        showCloseButton={!saving}
+        title={t("preloads.dialogTitle")}
+        description={t("preloads.dialogDescription")}
+        closeLabel={t("preloads.close")}
+        size="2xl"
+        footer={
+          <>
+            <Button
+              type="button"
+              onClick={closePreloadDialog}
+              data-modal-dismiss
+              disabled={saving}
+              variant="tertiary"
+            >
+              {t("preloads.close")}
+            </Button>
+            <Button
+              type="submit"
+              form="preloaded-user-form"
+              disabled={saving || selectedRoleIds.length === 0}
+            >
+              {saving ? (
+                <LoaderCircle
+                  className="h-4 w-4 animate-spin"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Plus className="h-4 w-4" aria-hidden="true" />
+              )}
+              {saving ? t("preloads.saving") : t("preloads.save")}
+            </Button>
+          </>
+        }
       >
         <form
+          id="preloaded-user-form"
           onSubmit={(event) => void submitPreload(event)}
-          className="space-y-6 p-5 sm:p-7"
+          aria-busy={saving}
+          className="space-y-5"
         >
-          <header className="flex items-start justify-between gap-4">
-            <div className="flex items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                <UserRoundPlus className="h-5 w-5" />
-              </span>
-              <div>
-                <h3
-                  id="preload-dialog-title"
-                  className="text-lg font-bold text-foreground"
-                >
-                  {t("preloads.dialogTitle")}
-                </h3>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {t("preloads.dialogDescription")}
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setDialogOpen(false)}
-              aria-label={t("preloads.close")}
-              className="rounded-lg p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </header>
-
           <label className="block space-y-2">
             <span className="text-sm font-semibold text-foreground">
               {t("preloads.email")}
@@ -304,18 +312,18 @@ export default function PreloadedUsersPanel({
             <EmailInput
               autoComplete="email"
               required
+              disabled={saving}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder={t("preloads.emailPlaceholder")}
-              className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-focus focus:ring-2 focus:ring-focus/20"
             />
           </label>
 
-          <fieldset className="space-y-3">
-            <legend className="text-sm font-semibold text-foreground">
+          <fieldset disabled={saving} className="space-y-3">
+            <legend className="text-base font-semibold text-foreground">
               {t("preloads.roles")}
             </legend>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               {t("preloads.rolesHelp")}
             </p>
             <div className="grid gap-2 sm:grid-cols-2">
@@ -328,6 +336,7 @@ export default function PreloadedUsersPanel({
                   >
                     <input
                       type="checkbox"
+                      disabled={saving}
                       checked={checked}
                       onChange={(event) =>
                         setSelectedRoleIds((current) =>
@@ -344,31 +353,13 @@ export default function PreloadedUsersPanel({
               })}
             </div>
             {selectedRoleIds.length === 0 && (
-              <p className="text-sm text-warning">
+              <p role="status" className="text-sm text-warning">
                 {t("preloads.roleRequired")}
               </p>
             )}
           </fieldset>
-
-          <footer className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
-            <button
-              type="button"
-              onClick={() => setDialogOpen(false)}
-              className="min-h-11 rounded-xl border border-border px-4 py-2 text-sm font-semibold text-muted-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-            >
-              {t("preloads.close")}
-            </button>
-            <button
-              type="submit"
-              disabled={saving || selectedRoleIds.length === 0}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Plus className="h-4 w-4" />
-              {saving ? t("preloads.saving") : t("preloads.save")}
-            </button>
-          </footer>
         </form>
-      </dialog>
+      </FormModal>
     </section>
   );
 }

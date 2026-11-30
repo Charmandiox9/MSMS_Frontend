@@ -9,9 +9,7 @@ import {
   Clock3,
   Eye,
   RotateCcw,
-  Search,
   XCircle,
-  type LucideIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -27,6 +25,11 @@ import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
 import JustificationStatusBadge from "@/components/dashboard/justifications/JustificationStatusBadge";
 import JustificationDetailModal from "@/components/dashboard/justifications/JustificationDetailModal";
 import PaginationControls from "@/components/ui/PaginationControls";
+import Button from "@/components/ui/Button";
+import FormField from "@/components/ui/FormField";
+import { Input, Select } from "@/components/ui/FormControls";
+import SearchField from "@/components/ui/SearchField";
+import { AnalyticsList, MetricCard } from "./JustificationAnalytics";
 import type {
   Justification,
   JustificationReasonCategory,
@@ -111,7 +114,6 @@ function countBy(
 
 export default function JustificationsManagementPage() {
   const t = useTranslations("JustificationsManagementPage");
-  const tDetail = useTranslations("JustificationsPage.detail");
   const { activeRole } = useActiveRole();
 
   const [justifications, setJustifications] = useState<Justification[]>([]);
@@ -196,19 +198,6 @@ export default function JustificationsManagementPage() {
     [filtered],
   );
 
-  const openEvidence = async (id: string) => {
-    try {
-      const result = await apiFetch<{ downloadUrl: string }>(
-        `/justifications/${id}/evidence-url`,
-      );
-      window.open(result.downloadUrl, "_blank", "noopener,noreferrer");
-    } catch (cause) {
-      const message =
-        cause instanceof Error ? cause.message : tDetail("evidence");
-      toast.error(message);
-    }
-  };
-
   const handleResetFilters = () => {
     setStatus("ALL");
     setReason("ALL");
@@ -226,7 +215,7 @@ export default function JustificationsManagementPage() {
     Boolean(to);
 
   if (activeRole === null) {
-    return <PageSkeleton label={t("loading")} />;
+    return <PageSkeleton label={t("loading")} layout="justificationHistory" actionCount={0} />;
   }
 
   if (activeRole !== "SYSTEM_ADMIN" && activeRole !== "ACADEMIC_SECRETARY") {
@@ -283,95 +272,57 @@ export default function JustificationsManagementPage() {
       )}
 
       <section className="rounded-3xl border border-border bg-card p-5 shadow-sm md:p-6">
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
-          <div className="relative xl:col-span-2">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setPage(1);
-              }}
-              type="search"
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
+          <div className="sm:col-span-2">
+            <SearchField
+              label={t("history.searchLabel")}
               placeholder={t("history.search")}
-              className="h-10 w-full rounded-xl border border-border bg-background pl-10 pr-3 text-sm text-foreground outline-none transition focus:border-primary"
+              value={search}
+              onChange={(value) => { setSearch(value); setPage(1); }}
             />
           </div>
-
-          <select
-            aria-label={t("history.allStatuses")}
-            value={status}
-            onChange={(event) => {
-              setStatus(event.target.value as StatusFilter);
-              setPage(1);
-            }}
-            className="h-10 rounded-xl border border-border bg-background px-3 text-sm text-foreground outline-none transition focus:border-primary"
-          >
-            {STATUS_VALUES.map((value) => (
-              <option key={value} value={value}>
-                {value === "ALL"
-                  ? t("history.allStatuses")
-                  : t(
-                      `statuses.${value.toLowerCase()}` as Parameters<
-                        typeof t
-                      >[0],
-                    )}
-              </option>
-            ))}
-          </select>
-
-          <select
-            aria-label={t("history.allReasons")}
-            value={reason}
-            onChange={(event) => {
-              setReason(event.target.value as ReasonFilter);
-              setPage(1);
-            }}
-            className="h-10 rounded-xl border border-border bg-background px-3 text-sm text-foreground outline-none transition focus:border-primary"
-          >
-            {REASON_VALUES.map((value) => (
-              <option key={value} value={value}>
-                {value === "ALL"
-                  ? t("history.allReasons")
-                  : t(`reasonCategories.${value}` as Parameters<typeof t>[0])}
-              </option>
-            ))}
-          </select>
-
-          <div className="flex gap-2">
-            <input
-              aria-label={t("history.from")}
-              value={from}
-              onChange={(event) => {
-                setFrom(event.target.value);
-                setPage(1);
-              }}
-              type="date"
-              className="h-10 min-w-0 w-full rounded-xl border border-border bg-background px-2 text-xs text-foreground outline-none transition focus:border-primary"
-            />
-            <input
-              aria-label={t("history.to")}
-              value={to}
-              onChange={(event) => {
-                setTo(event.target.value);
-                setPage(1);
-              }}
-              type="date"
-              className="h-10 min-w-0 w-full rounded-xl border border-border bg-background px-2 text-xs text-foreground outline-none transition focus:border-primary"
-            />
-          </div>
+          <FormField id="justifications-status" label={t("history.statusFilter")}>
+            {(field) => (
+              <Select {...field} value={status} onChange={(event) => { setStatus(event.target.value as StatusFilter); setPage(1); }}>
+                {STATUS_VALUES.map((value) => (
+                  <option key={value} value={value}>
+                    {value === "ALL"
+                      ? t("history.allStatuses")
+                      : t("statuses." + value.toLowerCase() as Parameters<typeof t>[0])}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </FormField>
+          <FormField id="justifications-reason" label={t("history.reasonFilter")}>
+            {(field) => (
+              <Select {...field} value={reason} onChange={(event) => { setReason(event.target.value as ReasonFilter); setPage(1); }}>
+                {REASON_VALUES.map((value) => (
+                  <option key={value} value={value}>
+                    {value === "ALL" ? t("history.allReasons") : t("reasonCategories." + value as Parameters<typeof t>[0])}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </FormField>
+          <FormField id="justifications-from" label={t("history.from")}>
+            {(field) => (
+              <Input {...field} type="date" value={from} onChange={(event) => { setFrom(event.target.value); setPage(1); }} />
+            )}
+          </FormField>
+          <FormField id="justifications-to" label={t("history.to")}>
+            {(field) => (
+              <Input {...field} type="date" value={to} onChange={(event) => { setTo(event.target.value); setPage(1); }} />
+            )}
+          </FormField>
         </div>
 
         {hasActiveFilters && (
           <div className="mt-3 flex justify-end">
-            <button
-              type="button"
-              onClick={handleResetFilters}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground transition hover:text-foreground"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>{t("history.clearFilters")}</span>
-            </button>
+            <Button variant="tertiary" onClick={handleResetFilters}>
+              <RotateCcw aria-hidden="true" />
+              {t("history.clearFilters")}
+            </Button>
           </div>
         )}
       </section>
@@ -379,7 +330,7 @@ export default function JustificationsManagementPage() {
       {loading ? (
         <div className="space-y-6">
           <AnalyticsSkeleton label={t("loading")} />
-          <TableSkeleton columns={5} label={t("loading")} />
+          <TableSkeleton columns={7} label={t("loading")} />
         </div>
       ) : filtered.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-border px-4 py-16 text-center text-sm text-muted-foreground">
@@ -491,85 +442,8 @@ export default function JustificationsManagementPage() {
         item={selectedJustification}
         isOpen={Boolean(selectedJustification)}
         onClose={() => setSelectedJustification(null)}
-        onEvidence={openEvidence}
         mode="view"
       />
     </div>
-  );
-}
-
-function MetricCard({
-  icon: Icon,
-  label,
-  value,
-  tone = "default",
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: number;
-  tone?: "default" | "warning" | "success" | "destructive";
-}) {
-  const toneClasses = {
-    default: "bg-primary/10 text-primary",
-    warning: "bg-warning-surface text-warning",
-    success: "bg-success-surface text-success",
-    destructive: "bg-danger-surface text-danger",
-  };
-
-  return (
-    <div className="rounded-3xl border border-border bg-card p-5 shadow-sm">
-      <div
-        className={`mb-4 flex h-10 w-10 items-center justify-center rounded-2xl ${toneClasses[tone]}`}
-      >
-        <Icon className="h-5 w-5" />
-      </div>
-      <p className="text-sm font-medium text-muted-foreground">{label}</p>
-      <p className="mt-1 text-3xl font-black text-foreground">{value}</p>
-    </div>
-  );
-}
-
-function AnalyticsList({
-  title,
-  items,
-  icon: Icon,
-}: {
-  title: string;
-  items: [string, number][];
-  icon: LucideIcon;
-}) {
-  const t = useTranslations("JustificationsManagementPage.history");
-  const max = items[0]?.[1] ?? 1;
-
-  return (
-    <section className="rounded-3xl border border-border bg-card p-5 shadow-sm">
-      <div className="flex items-center gap-2.5">
-        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 text-primary">
-          <Icon className="h-4 w-4" />
-        </div>
-        <h2 className="font-bold text-foreground">{title}</h2>
-      </div>
-
-      <div className="mt-4 space-y-3.5">
-        {items.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("noData")}</p>
-        ) : (
-          items.map(([label, value]) => (
-            <div key={label}>
-              <div className="flex justify-between gap-3 text-xs">
-                <span className="truncate text-muted-foreground">{label}</span>
-                <span className="font-bold text-foreground">{value}</span>
-              </div>
-              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full bg-primary transition-all"
-                  style={{ width: `${Math.max(8, (value / max) * 100)}%` }}
-                />
-              </div>
-            </div>
-          ))
-        )}
-      </div>
-    </section>
   );
 }

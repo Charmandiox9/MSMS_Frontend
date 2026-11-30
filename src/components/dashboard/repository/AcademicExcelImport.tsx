@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import FileDropzone from "@/components/ui/FileDropzone";
 import FormModal from "@/components/ui/FormModal";
-import { primaryButton, secondaryButton } from "./repository-fields";
+import Button from "@/components/ui/Button";
 import AcademicImportButton from "@/components/dashboard/academic/AcademicImportButton";
 
 type Preview = {
@@ -266,6 +266,9 @@ export default function AcademicExcelImport({
             <p className="rounded-xl bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
               {t("sourceFile", { name: sourceFileName })}
             </p>
+            <p className="text-sm text-muted-foreground">
+              {t("acceptedFile")}
+            </p>
             <FileDropzone
               disabled={busy}
               onFileDrop={(file) => void chooseFile(file)}
@@ -371,14 +374,14 @@ export default function AcademicExcelImport({
                     </label>
                   ))}
                 {kind === "hourly" && hasMissingEmail && (
-                  <button
+                  <Button
                     type="button"
-                    className={secondaryButton}
+                    variant="secondary"
                     disabled={busy}
                     onClick={() => void reviewTeacherEmails()}
                   >
                     {t("reviewTeacherEmails")}
-                  </button>
+                  </Button>
                 )}
                 {[...preview.errors, ...preview.duplicates]
                   .slice(0, 30)
@@ -401,23 +404,22 @@ export default function AcademicExcelImport({
               </div>
             )}
             <div className="flex justify-end gap-3">
-              <button
+              <Button
                 type="button"
-                className={secondaryButton}
+                variant="tertiary"
                 disabled={busy}
                 data-modal-dismiss
                 onClick={() => setOpen(false)}
               >
                 {t("cancel")}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                className={primaryButton}
                 disabled={!canConfirm}
                 onClick={() => void importFile()}
               >
                 {confirmLabel}
-              </button>
+              </Button>
             </div>
           </div>
         </FormModal>

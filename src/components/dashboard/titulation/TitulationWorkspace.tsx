@@ -13,22 +13,18 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { useActiveRole } from "@/context/ActiveRoleContext";
 import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
+import Button from "@/components/ui/Button";
+import TitulationCasesSkeleton from "./TitulationCasesSkeleton";
 import PaginationControls from "@/components/ui/PaginationControls";
 import Modal from "@/components/ui/Modal";
 import SearchField from "@/components/ui/SearchField";
 import SearchHighlight from "@/components/ui/SearchHighlight";
 import FilterTabs from "@/components/ui/FilterTabs";
-import {
-  SkeletonStatus,
-  TableSkeleton,
-} from "@/components/ui/LoadingSkeletons";
+import { SkeletonStatus } from "@/components/ui/LoadingSkeletons";
 import Skeleton from "@/components/ui/Skeleton";
 import { useSearchQuery } from "@/hooks/useSearchQuery";
 import { apiFetch } from "@/lib/api";
-import {
-  academicPrimaryActionClass,
-  academicSecondaryActionClass,
-} from "@/components/dashboard/academic/academicActionStyles";
+import { academicSecondaryActionClass } from "@/components/dashboard/academic/academicActionStyles";
 import TitulationProcessForm from "./TitulationProcessForm";
 import TitulationRecordDetails from "./TitulationRecordDetails";
 import TitulationOutcomeBadge from "./TitulationOutcomeBadge";
@@ -534,14 +530,10 @@ export default function TitulationWorkspace() {
         subtitle={t("subtitle")}
         actions={
           canManage ? (
-            <button
-              type="button"
-              onClick={openCreate}
-              className={academicPrimaryActionClass}
-            >
+            <Button onClick={openCreate}>
               <Plus className="h-4 w-4" aria-hidden="true" />
               {t("createProcess")}
-            </button>
+            </Button>
           ) : undefined
         }
       />
@@ -735,7 +727,7 @@ export default function TitulationWorkspace() {
           </button>
         </section>
       ) : loading && !result?.total ? (
-        <TableSkeleton rows={4} columns={4} label={t("loading")} />
+        <TitulationCasesSkeleton label={t("loading")} showActions={canManage} />
       ) : result && result.total === 0 ? (
         <section className="rounded-2xl border border-border bg-card px-6 py-12 text-center shadow-sm">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground">

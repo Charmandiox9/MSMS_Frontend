@@ -1,4 +1,6 @@
 "use client";
+import Button from "@/components/ui/Button";
+import { Select } from "@/components/ui/FormControls";
 import { useEffect, useRef, useState } from "react";
 import { ApolloClient, HttpLink, InMemoryCache } from "@apollo/client";
 import type { DocumentNode } from "graphql";
@@ -18,20 +20,19 @@ import { apiFetch } from "@/lib/api";
 import { resolveApiBaseUrl } from "@/lib/runtime-config";
 import Modal from "@/components/ui/Modal";
 import PaginationControls from "@/components/ui/PaginationControls";
-import { PageSkeleton, TableSkeleton } from "@/components/ui/LoadingSkeletons";
+import { PageSkeleton } from "@/components/ui/LoadingSkeletons";
 import {
   PROJECT_STATUSES,
   type RepositoryKind,
   type RepositoryRecord,
 } from "@/types/academic-repository";
 import RepositoryEditor from "./RepositoryEditor";
+import RepositoryListSkeleton from "./RepositoryListSkeleton";
 import RepositoryDetails from "./RepositoryDetails";
 import AcademicExcelImport from "./AcademicExcelImport";
 import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
-import { academicPrimaryActionClass } from "@/components/dashboard/academic/AcademicImportButton";
 import {
   fieldClass,
-  primaryButton,
   secondaryButton,
 } from "./repository-fields";
 import {
@@ -229,7 +230,7 @@ export default function RepositoryPage({ kind }: { kind: RepositoryKind }) {
       setBusy(false);
     }
   };
-  if (activeRole === null) return <PageSkeleton label={t("loading")} />;
+  if (activeRole === null) return <PageSkeleton label={t("loading")} layout="repository" actionCount={kind === "projects" ? 2 : 1} filterCount={kind === "projects" ? 5 : 3} />;
   if (!allowed)
     return (
       <p className="py-16 text-center text-sm text-muted-foreground">
@@ -246,14 +247,6 @@ export default function RepositoryPage({ kind }: { kind: RepositoryKind }) {
         badge={<Icon className="h-7 w-7 text-primary" aria-hidden="true" />}
         actions={
           <>
-          <button
-            type="button"
-            className={academicPrimaryActionClass}
-            onClick={() => setDialog({ mode: "create" })}
-          >
-            <Plus className="h-4 w-4" />
-            {t(`${kind}.create`)}
-          </button>
           {kind === "projects" && (
             <AcademicExcelImport
               kind="projects"
@@ -261,6 +254,13 @@ export default function RepositoryPage({ kind }: { kind: RepositoryKind }) {
               onImported={refresh}
             />
           )}
+          <Button
+            type="button"
+            onClick={() => setDialog({ mode: "create" })}
+          >
+            <Plus className="h-4 w-4" />
+            {t(`${kind}.create`)}
+          </Button>
           </>
         }
       />
@@ -287,8 +287,8 @@ export default function RepositoryPage({ kind }: { kind: RepositoryKind }) {
           <>
             <label className="text-xs font-medium text-muted-foreground">
               {t("fields.status")}
-              <select
-                className={fieldClass}
+              <Select
+                className="mt-2"
                 value={status}
                 onChange={(event) => {
                   setStatus(event.target.value);
@@ -302,7 +302,7 @@ export default function RepositoryPage({ kind }: { kind: RepositoryKind }) {
                     {t(`statuses.${value}`)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="text-xs font-medium text-muted-foreground">
               {t("fields.reportingYear")}
@@ -323,8 +323,8 @@ export default function RepositoryPage({ kind }: { kind: RepositoryKind }) {
         )}
         <label className="text-xs font-medium text-muted-foreground">
           {t("sortBy")}
-          <select
-            className={fieldClass}
+          <Select
+            className="mt-2"
             value={sortBy}
             onChange={(event) => {
               setSortBy(event.target.value);
@@ -338,12 +338,12 @@ export default function RepositoryPage({ kind }: { kind: RepositoryKind }) {
             ).map((value) => (
               <option key={value} value={value}>{t(`sortFields.${value}`)}</option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className="text-xs font-medium text-muted-foreground">
           {t("sortOrder")}
-          <select
-            className={fieldClass}
+          <Select
+            className="mt-2"
             value={sortOrder}
             onChange={(event) => {
               setSortOrder(event.target.value as "asc" | "desc");
@@ -353,7 +353,7 @@ export default function RepositoryPage({ kind }: { kind: RepositoryKind }) {
           >
             <option value="desc">{t("descending")}</option>
             <option value="asc">{t("ascending")}</option>
-          </select>
+          </Select>
         </label>
       </div>
       {error ? (
@@ -371,7 +371,7 @@ export default function RepositoryPage({ kind }: { kind: RepositoryKind }) {
           </button>
         </div>
       ) : loading ? (
-        <TableSkeleton label={t("loading")} />
+        <RepositoryListSkeleton label={t("loading")} />
       ) : rows.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center">
           <Icon className="mx-auto h-9 w-9 text-primary/60" />
@@ -433,39 +433,37 @@ export default function RepositoryPage({ kind }: { kind: RepositoryKind }) {
                     {t("participantCount", { count: row.participants.length })}
                   </p>
                 </div>
-                <div className="flex shrink-0 gap-2">
-                  <button
+                <div className="flex shrink-0 flex-wrap gap-2">
+                  <Button
                     type="button"
                     disabled={busy}
-                    className={secondaryButton}
+                    variant="tertiary"
                     aria-label={t("viewRecord", { title: row.title })}
                     onClick={() => void open("details", row)}
                   >
-                    <Eye className="h-4 w-4" />
-                    <span className="sr-only lg:not-sr-only">{t("view")}</span>
-                  </button>
-                  <button
+                    <Eye aria-hidden="true" />
+                    {t("view")}
+                  </Button>
+                  <Button
                     type="button"
                     disabled={busy}
-                    className={secondaryButton}
+                    variant="secondary"
                     aria-label={t("editRecord", { title: row.title })}
                     onClick={() => void open("edit", row)}
                   >
-                    <Pencil className="h-4 w-4" />
-                    <span className="sr-only lg:not-sr-only">{t("edit")}</span>
-                  </button>
-                  <button
+                    <Pencil aria-hidden="true" />
+                    {t("edit")}
+                  </Button>
+                  <Button
                     type="button"
                     disabled={busy}
-                    className={`${secondaryButton} text-danger`}
+                    variant="danger"
                     aria-label={t("deleteRecord", { title: row.title })}
                     onClick={() => void open("delete", row)}
                   >
-                    <Trash2 className="h-4 w-4" />
-                    <span className="sr-only lg:not-sr-only">
-                      {t("delete")}
-                    </span>
-                  </button>
+                    <Trash2 aria-hidden="true" />
+                    {t("delete")}
+                  </Button>
                 </div>
               </li>
             ))}
@@ -516,22 +514,22 @@ export default function RepositoryPage({ kind }: { kind: RepositoryKind }) {
           closeLabel={t("close")}
         >
           <div className="flex justify-end gap-3">
-            <button
+            <Button
               type="button"
               disabled={busy}
-              className={secondaryButton}
+              variant="secondary"
               onClick={() => setDialog(null)}
             >
               {t("cancel")}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               disabled={busy}
-              className={`${primaryButton} bg-danger text-destructive-foreground`}
+              variant="danger"
               onClick={() => void remove()}
             >
               {t(busy ? "deleting" : "confirmDelete")}
-            </button>
+            </Button>
           </div>
         </Modal>
       )}

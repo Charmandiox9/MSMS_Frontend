@@ -87,8 +87,8 @@ describe("Academic reports", () => {
       target: { value: "projects" },
     });
     expect(await screen.findByText("Proyecto página 1")).toBeDefined();
-    expect(screen.getByText("45 registros")).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+    expect(screen.getByText("Página 1 de 3 · 45 registros")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Página siguiente" }));
     expect(await screen.findByText("Proyecto página 2")).toBeDefined();
     expect(
       api.requests.some(

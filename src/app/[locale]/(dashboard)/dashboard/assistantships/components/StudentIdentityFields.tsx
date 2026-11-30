@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@apollo/client/react";
 import { useTranslations } from "next-intl";
+import Button from "@/components/ui/Button";
+import SearchField from "@/components/ui/SearchField";
 import { STUDENTS, type Assistantship } from "../graphql";
 import type { AssistantshipStudentOption } from "../schema-types";
-import { buttonClass, Field, inputClass } from "./controls";
 
 const formatRut = (value: string) => {
   const digits = value
@@ -75,43 +76,26 @@ export default function StudentIdentityFields({
   } = identity;
 
   return (
-    <div className="space-y-3 sm:col-span-2">
-      <Field label={t("form.studentSearch")} htmlFor="register-student-search">
-        <input
-          id="register-student-search"
-          type="search"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          className={inputClass}
-          autoComplete="off"
-          maxLength={100}
-          placeholder={t("form.studentSearchPlaceholder")}
-          aria-describedby="register-student-search-hint"
-        />
-      </Field>
-      <p
-        id="register-student-search-hint"
-        className="text-xs text-muted-foreground"
-      >
-        {t("form.studentSearchHint")}
-      </p>
-
-      {debouncedSearch.length >= 2 && lookup.loading ? (
-        <p role="status" className="text-sm text-muted-foreground">
-          {t("loading")}
-        </p>
-      ) : null}
+    <div className="min-w-0 space-y-3 sm:col-span-2">
+      <SearchField
+        label={t("form.studentSearch")}
+        value={search}
+        onChange={setSearch}
+        maxLength={100}
+        placeholder={t("form.studentSearchPlaceholder")}
+        help={t("form.studentSearchHint")}
+        pending={debouncedSearch.length >= 2 && lookup.loading}
+      />
       {lookup.error ? (
-        <p role="alert" className="text-sm text-danger">
-          {t("errors.load")}{" "}
-          <button
-            type="button"
-            className={buttonClass}
+        <div className="flex flex-wrap items-center gap-2">
+          <p role="alert" className="text-sm text-danger">{t("errors.load")}</p>
+          <Button
+            variant="secondary"
             onClick={() => void lookup.refetch().catch(() => undefined)}
           >
             {t("retry")}
-          </button>
-        </p>
+          </Button>
+        </div>
       ) : null}
       {debouncedSearch.length >= 2 &&
       !lookup.loading &&
@@ -128,9 +112,9 @@ export default function StudentIdentityFields({
         >
           {students.map((option) => (
             <li key={option.id}>
-              <button
-                type="button"
-                className={`w-full rounded-lg border px-3 py-2 text-left text-sm transition-colors ${student?.id === option.id ? "border-primary bg-primary/10" : "border-transparent hover:bg-muted"}`}
+              <Button
+                variant="tertiary"
+                className={`flex w-full flex-col items-start gap-0 text-left ${student?.id === option.id ? "bg-selection" : ""}`}
                 aria-pressed={student?.id === option.id}
                 onClick={() => {
                   selectStudent(option);
@@ -140,10 +124,10 @@ export default function StudentIdentityFields({
                 <span className="block font-semibold text-foreground">
                   {option.name}
                 </span>
-                <span className="block text-xs text-muted-foreground">
+                <span className="block wrap-anywhere text-xs text-muted-foreground">
                   {option.rut ? formatRut(option.rut) : t("form.noRut")} · {option.email}
                 </span>
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

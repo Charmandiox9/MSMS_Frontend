@@ -155,7 +155,7 @@ describe("CareersPage", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Crear carrera" }),
     );
-    fireEvent.change(screen.getByLabelText("Código"), {
+    fireEvent.change(screen.getByLabelText("Código (opcional)"), {
       target: { value: "BIO-MAR" },
     });
     fireEvent.change(screen.getByLabelText("Nombre de la carrera"), {
@@ -201,7 +201,7 @@ describe("CareersPage", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Crear carrera" }),
     );
-    fireEvent.change(screen.getByLabelText("Código"), {
+    fireEvent.change(screen.getByLabelText("Código (opcional)"), {
       target: { value: "BIO-MAR" },
     });
     fireEvent.change(screen.getByLabelText("Nombre de la carrera"), {
@@ -212,6 +212,11 @@ describe("CareersPage", () => {
       target: { value: department.id },
     });
     fireEvent.click(screen.getByRole("button", { name: "Importar desde CSV" }));
+    expect(
+      screen.getByText(
+        "Formato aceptado: archivo CSV (.csv) en UTF-8 con encabezados nombre_asignatura,semestre.",
+      ),
+    ).toBeDefined();
     const file = new File(
       ["nombre_asignatura,semestre\nBiología marina,1"],
       "malla.csv",

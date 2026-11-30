@@ -1,5 +1,7 @@
 "use client";
 
+import Button from "@/components/ui/Button";
+import { Select, Textarea } from "@/components/ui/FormControls";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -170,7 +172,7 @@ export default function DataRightsRequests() {
     }
   };
 
-  if (activeRole === null) return <PageSkeleton label={t("loading")} />;
+  if (activeRole === null) return <PageSkeleton label={t("loading")} layout="cards" actionCount={0} />;
   const selectedView = activeView ?? (canManageQueue ? "queue" : "new");
   const availableViews: RequestView[] = canManageQueue
     ? ["queue", "new", "mine"]
@@ -226,9 +228,8 @@ export default function DataRightsRequests() {
       <form onSubmit={submitRequest} className="grid gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
         <label className="space-y-2 text-sm font-medium text-card-foreground" htmlFor="right-type">
           <span>{t("form.rightLabel")}</span>
-          <select
+          <Select
             id="right-type"
-            className="block min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             value={rightType}
             onChange={(event) => {
               setRightType(event.target.value as RightType);
@@ -238,16 +239,16 @@ export default function DataRightsRequests() {
             {rightTypes.map((right) => (
               <option key={right} value={right}>{t(`rights.${right}`)}</option>
             ))}
-          </select>
+          </Select>
         </label>
         {rightType !== "ACCESS" && (
           <>
             <label className="space-y-2 text-sm font-medium text-card-foreground sm:col-span-2" htmlFor="request-details">
               <span>{t(`form.detailsLabel.${rightType}`)}</span>
-              <textarea
+              <Textarea
                 id="request-details"
                 aria-describedby="request-details-hint"
-                className="block min-h-28 w-full resize-y rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="min-h-28"
                 maxLength={4000}
                 onChange={(event) => setDetails(event.target.value)}
                 required
@@ -258,13 +259,13 @@ export default function DataRightsRequests() {
             {rightType === "BLOCKING" && <p className="text-xs font-medium leading-5 text-muted-foreground sm:col-span-2">{t("form.blockingDeadline")}</p>}
           </>
         )}
-        <button
-          className="min-h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+        <Button
+          loading={submitting}
           disabled={submitting}
           type="submit"
         >
           {t(submitting ? "form.submitting" : "form.submit")}
-        </button>
+        </Button>
         <p className="text-xs leading-5 text-muted-foreground">{t("form.noSensitiveDetails")}</p>
       </form>
       </section>
@@ -276,7 +277,7 @@ export default function DataRightsRequests() {
         {loading ? <CardsSkeleton count={2} label={t("loading")} /> : mine.length === 0 ? (
           <div className="space-y-4 rounded-2xl border border-dashed border-border bg-card p-8">
             <p className="text-sm text-muted-foreground">{t("mine.empty")}</p>
-            <button type="button" onClick={() => setActiveView("new")} className="min-h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground">{t("mine.newRequest")}</button>
+            <Button type="button" onClick={() => setActiveView("new")}>{t("mine.newRequest")}</Button>
           </div>
         ) : (
           <ul className="space-y-3">
@@ -328,10 +329,9 @@ export default function DataRightsRequests() {
                     <div className="grid gap-3 sm:grid-cols-[1fr_2fr_auto] sm:items-end">
                       <label className="space-y-2 text-xs font-medium text-muted-foreground" htmlFor={`status-${request.id}`}>
                         <span>{t("queue.nextStatus")}</span>
-                        <select
+                        <Select
                           id={`status-${request.id}`}
                           key={`${request.id}-${request.status}`}
-                          className="block min-h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
                           defaultValue=""
                           onChange={(event) => {
                             const value = event.target.value as RequestStatus;
@@ -341,27 +341,26 @@ export default function DataRightsRequests() {
                         >
                           <option value="" disabled>{t("queue.chooseStatus")}</option>
                           {transitions[request.status].map((status) => <option key={status} value={status}>{t(`statuses.${status}`)}</option>)}
-                        </select>
+                        </Select>
                       </label>
                       <label className="space-y-2 text-xs font-medium text-muted-foreground" htmlFor={`response-${request.id}`}>
                         <span>{t("queue.responseLabel")}</span>
-                        <textarea
+                        <Textarea
                           id={`response-${request.id}`}
                           aria-describedby={`response-hint-${request.id}`}
                           maxLength={2000}
-                          className="block min-h-10 w-full resize-y rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
                           value={notes[request.id] ?? ""}
                           onChange={(event) => setNotes((current) => ({ ...current, [request.id]: event.target.value }))}
                         />
                       </label>
-                      <button
-                        className="min-h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60 sm:col-start-3"
+                      <Button
+                        loading={busyId === request.id} className="sm:col-start-3"
                         disabled={busyId === request.id || !nextStatuses[request.id]}
                         onClick={() => void updateStatus(request)}
                         type="button"
                       >
                         {t(busyId === request.id ? "queue.saving" : "queue.save")}
-                      </button>
+                      </Button>
                     </div>
                     <div className="space-y-2 text-xs leading-5 text-muted-foreground">
                       <p id={`response-hint-${request.id}`}>{t("queue.responseHint")}</p>
@@ -371,22 +370,22 @@ export default function DataRightsRequests() {
                       <div className="grid gap-3 rounded-xl bg-muted p-4 sm:grid-cols-[1fr_auto] sm:items-end">
                         <label className="space-y-2 text-xs font-medium text-foreground" htmlFor={`extension-${request.id}`}>
                           <span>{t("queue.extensionReasonLabel")}</span>
-                          <textarea
+                          <Textarea
                             id={`extension-${request.id}`}
                             maxLength={1000}
-                            className="block min-h-20 w-full resize-y rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
+                            className="min-h-20"
                             value={extensionReasons[request.id] ?? ""}
                             onChange={(event) => setExtensionReasons((current) => ({ ...current, [request.id]: event.target.value }))}
                           />
                         </label>
-                        <button
-                          className="min-h-10 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-foreground disabled:cursor-not-allowed disabled:opacity-60"
+                        <Button
+                          variant="secondary"
                           disabled={busyId === request.id}
                           onClick={() => void extendDeadline(request)}
                           type="button"
                         >
                           {t("queue.extendDeadline")}
-                        </button>
+                        </Button>
                       </div>
                     )}
                     </div>

@@ -42,18 +42,29 @@ function BudgetAlertCard({
   const current = percent.format(alert.currentPercentage / 100);
   const threshold = percent.format(alert.thresholdPercentage / 100);
   const progress = Math.max(0, Math.min(alert.currentPercentage, 100));
+  const thresholdReached = alert.currentPercentage >= alert.thresholdPercentage;
+  const overBudget = alert.currentPercentage >= 100;
+  const dangerLevel = thresholdReached || overBudget;
+  const severityClass = dangerLevel
+    ? "border-danger/40 bg-danger-surface"
+    : "border-warning/40 bg-warning-surface";
+  const severityTextClass = dangerLevel ? "text-danger" : "text-warning";
+  const progressClass = dangerLevel ? "bg-danger" : "bg-warning";
 
   return (
     <article
-      className={`${PANEL_CLASS} border-border bg-warning-surface text-foreground`}
+      className={`${PANEL_CLASS} ${severityClass} text-foreground`}
       role="status"
     >
       <div className="flex items-start gap-3">
-        <CircleAlert aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
+        <CircleAlert aria-hidden="true" className={`mt-0.5 h-5 w-5 shrink-0 ${severityTextClass}`} />
         <div className="min-w-0 flex-1">
           <Heading className="font-semibold">
             {variant === "section" ? alert.semesterName : t("cardTitle", { semester: alert.semesterName })}
           </Heading>
+          <p className={`mt-1 text-sm font-semibold ${severityTextClass}`}>
+            {t(overBudget ? "overBudget" : thresholdReached ? "thresholdReached" : "approachingThreshold")}
+          </p>
           <p className="mt-1 text-sm text-foreground">
             {t("message", { threshold, current })}
           </p>
@@ -72,7 +83,7 @@ function BudgetAlertCard({
             aria-valuetext={current}
             aria-label={t("progress")}
           >
-            <div className="h-full rounded-full bg-warning" style={{ width: `${progress}%` }} />
+            <div className={`h-full rounded-full ${progressClass}`} style={{ width: `${progress}%` }} />
           </div>
         </div>
       </div>

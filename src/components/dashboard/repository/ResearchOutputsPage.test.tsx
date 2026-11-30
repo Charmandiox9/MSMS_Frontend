@@ -37,10 +37,25 @@ describe('detalles GraphQL de resultados académicos', () => {
         [`PUT /academic/research-outputs/${id}`]: ok(latest) });
       renderAs(<ResearchOutputsPage />, [role]);
       await screen.findByText(record.title);
-      fireEvent.click(screen.getByRole('button', { name: `Editar ${record.title}` }));
-      const dialog = await screen.findByRole('dialog');
+      const viewButton = screen.getByRole('button', { name: 'Ver ' + record.title });
+      expect(viewButton.textContent).toContain('Ver');
+      expect(viewButton.className).toContain('border-control');
+      expect(screen.getByRole('button', { name: 'Editar ' + record.title }).textContent).toContain('Editar');
+      expect(screen.getByRole('button', { name: 'Eliminar ' + record.title }).textContent).toContain('Eliminar');
+      fireEvent.click(screen.getByRole('button', { name: `Ver ${record.title}` }));
+      const detailsDialog = await screen.findByRole('dialog');
+      expect(within(detailsDialog).getByText(latest.title)).toBeDefined();
+      fireEvent.click(within(detailsDialog).getByRole('button', { name: 'Editar' }));
+      await screen.findByDisplayValue(latest.title);
+      const dialog = screen.getByRole('dialog');
       expect(within(dialog).getByDisplayValue(latest.title)).toBeDefined();
       expect(within(dialog).getByDisplayValue(latest.notes)).toBeDefined();
+      const form = dialog.querySelector<HTMLFormElement>('#research-output-editor');
+      const saveButton = within(dialog).getByRole('button', { name: 'Guardar' });
+      expect(form).not.toBeNull();
+      expect(dialog.querySelector('footer')?.contains(saveButton)).toBe(true);
+      expect(form?.contains(dialog.querySelector('footer'))).toBe(false);
+      expect(saveButton.getAttribute('form')).toBe('research-output-editor');
       expect(api.calls(`GET /academic/research-outputs/${id}`)[0]).toMatchObject({
         operationName: 'RepositoryResearchOutputDetail', credentials: 'include' });
       fireEvent.submit(dialog.querySelector('form')!);

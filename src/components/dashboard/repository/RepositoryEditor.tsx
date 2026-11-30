@@ -1,9 +1,11 @@
 "use client";
+import Button from "@/components/ui/Button";
+import { Select } from "@/components/ui/FormControls";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import FormModal from "@/components/ui/FormModal";
-import { FormSkeleton } from "@/components/ui/LoadingSkeletons";
+import RepositoryEditorSkeleton from "./RepositoryEditorSkeleton";
 import { apiFetch } from "@/lib/api";
 import { createApiGraphqlClient } from '@/lib/graphql-client';
 import { PROJECT_OPTIONS, type ProjectOption } from './repository-queries';
@@ -18,13 +20,7 @@ import type {
 import DepartmentField from "../DepartmentField";
 import RepositoryFields from "./RepositoryFields";
 import RepositoryParticipants from "./RepositoryParticipants";
-import {
-  fieldClass,
-  fieldsPayload,
-  initialValues,
-  primaryButton,
-  secondaryButton,
-} from "./repository-fields";
+import { fieldsPayload, initialValues } from "./repository-fields";
 
 async function projectOptions(client: ApolloClient, errorMessage: string) {
   const first = await client.query({ query: PROJECT_OPTIONS, variables: { filters: { page: 1, pageSize: 100 } }, fetchPolicy: 'no-cache' });
@@ -142,98 +138,120 @@ export default function RepositoryEditor({
       closeOnEscape={!saving}
       closeOnBackdropClick={!saving}
       closeLabel={t("close")}
-    >
-      <form onSubmit={submit} className="space-y-5">
-        {loading ? (
-          <FormSkeleton label={t("loading")} />
-        ) : loadError ? (
-          <div
-            role="alert"
-            className="rounded-xl border border-danger/30 bg-danger-surface p-4 text-sm text-foreground"
-          >
-            {loadError}
-            <button
-              type="button"
-              className={`${secondaryButton} ml-3`}
-              onClick={() => {
-                setLoading(true);
-                setRetry((value) => value + 1);
-              }}
-            >
-              {t("retry")}
-            </button>
-          </div>
-        ) : null}
-        {kind === "projects" && <DepartmentField value={departmentId} onChange={setDepartmentId} disabled={saving || loading || !!loadError} />}
-        <RepositoryFields
-          kind={kind}
-          values={values}
-          disabled={saving || loading || !!loadError}
-          onChange={(key, value) =>
-            setValues((current) => ({ ...current, [key]: value }))
-          }
-        />
-        {kind === "research" && (
-          <fieldset
-            disabled={saving || loading || !!loadError}
-            className="rounded-2xl border border-border p-5"
-          >
-            <legend className="px-2 text-sm font-bold">
-              {t("groups.project")}
-            </legend>
-            <label className="text-sm font-medium">
-              {t("fields.projectId")}
-              <select
-                value={projectId}
-                className={fieldClass}
-                onChange={(event) => setProjectId(event.target.value)}
-              >
-                <option value="">{t("noProject")}</option>
-                {projects.map((project) => (
-                  <option
-                    key={project.id}
-                    value={project.id}
-                    disabled={
-                      !!project.researchId && project.researchId !== record?.id
-                    }
-                  >
-                    {project.code ? `${project.code} · ` : ""}
-                    {project.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <p className="mt-2 text-xs text-muted-foreground">
-              {t("projectHint")}
-            </p>
-          </fieldset>
-        )}
-        <RepositoryParticipants
-          kind={kind}
-          value={participants}
-          teachers={teachers}
-          disabled={saving || loading || !!loadError}
-          onChange={setParticipants}
-        />
-        <div className="sticky bottom-0 flex justify-end gap-3 border-t border-border bg-card py-4">
-          <button
+      footer={
+        <>
+          <Button
             type="button"
             disabled={saving}
-            className={secondaryButton}
+            variant="tertiary"
             data-modal-dismiss
             onClick={onClose}
           >
             {t("cancel")}
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
-            disabled={saving || loading || !!loadError}
-            className={primaryButton}
+            form="repository-editor"
+            disabled={saving || loading || Boolean(loadError)}
+            loading={saving}
           >
             {t(saving ? "saving" : "save")}
-          </button>
+          </Button>
+        </>
+      }
+    >
+      {loading ? (
+        <RepositoryEditorSkeleton
+          kind={kind}
+          participantCount={participants.length}
+          label={t("loading")}
+        />
+      ) : loadError ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-danger/30 bg-danger-surface p-4 text-sm text-foreground"
+        >
+          {loadError}
+          <Button
+            type="button"
+            variant="secondary"
+            className="ml-3"
+            disabled={loading}
+            onClick={() => {
+              setLoadError(null);
+              setLoading(true);
+              setRetry((value) => value + 1);
+            }}
+          >
+            {t("retry")}
+          </Button>
         </div>
-      </form>
+      ) : (
+        <form
+          id="repository-editor"
+          onSubmit={(event) => void submit(event)}
+          aria-busy={saving}
+          className="space-y-5"
+        >
+          {kind === "projects" && (
+            <DepartmentField
+              value={departmentId}
+              onChange={setDepartmentId}
+              disabled={saving}
+            />
+          )}
+          <RepositoryFields
+            kind={kind}
+            values={values}
+            disabled={saving}
+            onChange={(key, value) =>
+              setValues((current) => ({ ...current, [key]: value }))
+            }
+          />
+          {kind === "research" && (
+            <fieldset
+              disabled={saving}
+              className="rounded-2xl border border-border p-5"
+            >
+              <legend className="px-2 text-sm font-bold">
+                {t("groups.project")}
+              </legend>
+              <label className="text-sm font-medium">
+                {t("fields.projectId")}
+                <Select
+                  value={projectId}
+                  className="mt-2"
+                  onChange={(event) => setProjectId(event.target.value)}
+                >
+                  <option value="">{t("noProject")}</option>
+                  {projects.map((project) => (
+                    <option
+                      key={project.id}
+                      value={project.id}
+                      disabled={
+                        !!project.researchId && project.researchId !== record?.id
+                      }
+                    >
+                      {project.code ? `${project.code} · ` : ""}
+                      {project.title}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+              <p className="mt-2 text-xs text-muted-foreground">
+                {t("projectHint")}
+              </p>
+            </fieldset>
+          )}
+          <RepositoryParticipants
+            kind={kind}
+            value={participants}
+            teachers={teachers}
+            disabled={saving}
+            onChange={setParticipants}
+          />
+        </form>
+      )}
     </FormModal>
   );
 }

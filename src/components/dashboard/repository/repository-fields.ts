@@ -1,3 +1,5 @@
+import { controlClass } from "@/components/ui/FormControls";
+import { buttonStyles } from "@/components/ui/button-styles";
 import type {
   RepositoryFieldGroup,
   RepositoryFormValues,
@@ -134,9 +136,6 @@ export function fieldsPayload(
     }),
   );
 }
-export const fieldClass =
-  "mt-1 block w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:opacity-60";
-export const primaryButton =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground transition hover:opacity-90 disabled:opacity-50";
-export const secondaryButton =
-  "inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground transition hover:bg-muted disabled:opacity-50";
+export const fieldClass = "mt-2 " + controlClass;
+export const primaryButton = buttonStyles("primary");
+export const secondaryButton = buttonStyles("secondary");
