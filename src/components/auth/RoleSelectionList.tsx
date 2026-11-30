@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronRight } from "lucide-react";
+import { Check, Circle } from "lucide-react";
 import { useId } from "react";
 import type { UserRoleCode } from "@/types/auth";
 
@@ -29,16 +29,16 @@ export default function RoleSelectionList({
       <div
         role="group"
         aria-label={legend}
-        className={compact ? "space-y-1" : "space-y-2"}
+        className={compact ? "max-h-48 space-y-1 overflow-y-auto overscroll-contain" : "space-y-2"}
       >
         <div
           aria-current="true"
           className={`flex ${compact ? "min-h-11 gap-2 rounded-lg px-3 py-2" : "min-h-14 gap-3 rounded-xl px-4 py-3"} items-center bg-selection`}
         >
-          <span className={`min-w-0 flex-1 break-words ${compact ? "text-sm" : "text-base"} font-medium text-foreground`}>
+          <span className="min-w-0 flex-1 break-words text-base font-medium text-foreground">
             {roleName(selectedRole)}
           </span>
-          <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-muted-foreground">
+          <span className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-muted-foreground">
             <Check aria-hidden="true" className="size-4 text-primary" />
             {currentRoleStatus}
           </span>
@@ -50,10 +50,10 @@ export default function RoleSelectionList({
             onClick={() => onSelect(role)}
             className={`flex ${compact ? "min-h-11 gap-2 rounded-lg px-3 py-2" : "min-h-14 gap-3 rounded-xl px-4 py-3"} w-full items-center text-left text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus`}
           >
-            <span className={`min-w-0 flex-1 break-words ${compact ? "text-sm" : "text-base"} font-medium`}>
+            <Circle aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+            <span className="min-w-0 flex-1 break-words text-base font-medium">
               {roleName(role)}
             </span>
-            <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
           </button>
         ))}
       </div>

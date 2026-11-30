@@ -156,6 +156,18 @@ describe("DashboardAccountMenu", () => {
     expect(document.activeElement).toBe(trigger);
   });
 
+  it("closes the role list when the user presses outside it", () => {
+    const { panel } = renderMenu();
+    fireEvent.click(within(panel).getByRole("button", {
+      name: "Cambiar rol. Rol actual: Administrador del sistema",
+    }));
+
+    expect(screen.getByRole("region", { name: "Roles disponibles" })).toBeDefined();
+    fireEvent.pointerDown(document.body);
+
+    expect(screen.queryByRole("region", { name: "Roles disponibles" })).toBeNull();
+  });
+
   it("keeps a shared route and announces the new active role", () => {
     mocks.pathname = "/dashboard/titulation";
     const { trigger, panel, onNavigate } = renderMenu();
