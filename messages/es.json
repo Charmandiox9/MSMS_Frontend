@@ -266,6 +266,10 @@
     "hourly": "Profesores por hora",
     "assistantships": "Ayudantías",
     "accumulated": "Acumulado",
+    "statusModerate": "Uso moderado del límite",
+    "statusWarning": "Cerca del límite",
+    "statusCritical": "Muy cerca del límite",
+    "statusExceeded": "Límite superado",
     "noCommitments": "Aún no hay compromisos valorizados para el semestre."
   },
   "Editorial": {

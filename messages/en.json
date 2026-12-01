@@ -266,6 +266,10 @@
     "hourly": "Hourly teaching",
     "assistantships": "Assistantships",
     "accumulated": "Cumulative",
+    "statusModerate": "Moderate limit usage",
+    "statusWarning": "Approaching limit",
+    "statusCritical": "Very close to limit",
+    "statusExceeded": "Limit exceeded",
     "noCommitments": "No commitments can be valued for this semester yet."
   },
   "Editorial": {
