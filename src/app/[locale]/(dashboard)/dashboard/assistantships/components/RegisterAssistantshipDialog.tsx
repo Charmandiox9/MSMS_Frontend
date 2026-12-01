@@ -28,11 +28,30 @@ import StudentIdentityFields, {
 import ScheduleFields, { type ScheduleDraft } from "./ScheduleFields";
 import RegistrationAcademicFields from "./RegistrationAcademicFields";
 import AssistantshipPeriodFields from "./AssistantshipPeriodFields";
+import PaymentPreviewCard from "./PaymentPreviewCard";
+import { offsetIsoDate } from "./payment-preview";
 import { useAssistantshipTariffLabels } from "./use-assistantship-tariff-labels";
 import type {
   AssistantshipCareerOption,
   AssistantshipBlockOption,
 } from "../schema-types";
+
+function defaultPeriodForSemester(
+  semester?: SemesterOption,
+  initialRecord?: Assistantship,
+): { startsOn: string; endsOn: string } {
+  if (!semester) return { startsOn: "", endsOn: "" };
+  const suggestedStart = offsetIsoDate(semester.startsOn, 7);
+  const suggestedEnd = offsetIsoDate(semester.endsOn, -7);
+  const hasSuggested = suggestedStart <= suggestedEnd;
+  const existing = initialRecord?.semesterId === semester.id ? initialRecord : undefined;
+  return {
+    startsOn: existing?.startsOn ?? (hasSuggested ? suggestedStart : ""),
+    endsOn: existing
+      ? existing.endsOn ?? semester.endsOn
+      : hasSuggested ? suggestedEnd : "",
+  };
+}
 
 export default function RegisterAssistantshipDialog({
   semesters,
@@ -75,6 +94,22 @@ export default function RegisterAssistantshipDialog({
   );
   const [courseId, setCourseId] = useState(initialRecord?.courseId ?? "");
   const [tariffId, setTariffId] = useState(initialRecord?.tariffId ?? "");
+  const [weeklyHours, setWeeklyHours] = useState(
+    initialRecord?.weeklyHours != null ? String(initialRecord.weeklyHours) : "",
+  );
+  const initialSemesterIdValue =
+    initialRecord?.semesterId ??
+    application?.semesterId ??
+    initialSemesterId ??
+    semesters.find((semester) => semester.isActive)?.id ??
+    semesters[0]?.id ??
+    "";
+  const initialPeriod = defaultPeriodForSemester(
+    semesters.find((item) => item.id === initialSemesterIdValue),
+    initialRecord,
+  );
+  const [startsOn, setStartsOn] = useState(initialPeriod.startsOn);
+  const [endsOn, setEndsOn] = useState(initialPeriod.endsOn);
   const identity = useAssistantshipStudent(
     initialRecord ?? (application ? {
       assistantEmail: application.student?.email ?? application.studentEmail,
@@ -141,10 +176,33 @@ export default function RegisterAssistantshipDialog({
   const availableTariffs = (tariffs.data?.assistantshipTariffs ?? []).filter(
     (tariff) => !application || tariff.basis !== "LEGACY_MONTHLY_WEEKLY_HOUR",
   );
-  const selectedTariffBasis =
-    initialRecord?.tariffId === tariffId
-      ? initialRecord.tariffBasis
-      : availableTariffs.find((tariff) => tariff.id === tariffId)?.basis;
+  const matchedTariff = availableTariffs.find((tariff) => tariff.id === tariffId);
+  const selectedTariff =
+    initialRecord?.tariffId === tariffId && initialRecord.tariffRateClp !== null
+      ? {
+          basis: initialRecord.tariffBasis,
+          monthlyRateClp: initialRecord.tariffRateClp,
+          referenceMonthlyHours: initialRecord.tariffReferenceMonthlyHours,
+        }
+      : matchedTariff
+        ? {
+            basis: matchedTariff.basis,
+            monthlyRateClp: matchedTariff.monthlyRateClp,
+            referenceMonthlyHours: matchedTariff.referenceMonthlyHours,
+          }
+        : undefined;
+  const selectedTariffBasis = selectedTariff?.basis;
+  const previewSchedules = schedules.flatMap((schedule) => {
+    const block = effectiveBlocks.find((item) => item.code === schedule.block);
+    if (!block) return [];
+    return [
+      {
+        weekday: Number(schedule.weekday),
+        startsAtMinute: block.startsAtMinute,
+        endsAtMinute: block.endsAtMinute,
+      },
+    ];
+  });
   const [register, { loading: saving }] = useMutation(REGISTER);
   const [update, { loading: updating }] = useMutation(UPDATE);
   const busy = saving || updating;
@@ -307,6 +365,12 @@ export default function RegisterAssistantshipDialog({
             setAssignmentId("");
             setCourseId("");
             setTariffId("");
+            const nextPeriod = defaultPeriodForSemester(
+              semesters.find((item) => item.id === value),
+              initialRecord,
+            );
+            setStartsOn(nextPeriod.startsOn);
+            setEndsOn(nextPeriod.endsOn);
           }}
           selection={historical ? {
             historical: true,
@@ -367,7 +431,14 @@ export default function RegisterAssistantshipDialog({
           blocks={effectiveBlocks}
         />
 
-        <AssistantshipPeriodFields semester={semester} initialRecord={initialRecord} />
+        <AssistantshipPeriodFields
+          semester={semester}
+          initialRecord={initialRecord}
+          startsOn={startsOn}
+          endsOn={endsOn}
+          onStartsOnChange={setStartsOn}
+          onEndsOnChange={setEndsOn}
+        />
 
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField
@@ -421,7 +492,8 @@ export default function RegisterAssistantshipDialog({
               <Input
                 {...field}
                 name="weeklyHours"
-                defaultValue={initialRecord?.weeklyHours ?? ""}
+                value={weeklyHours}
+                onChange={(event) => setWeeklyHours(event.target.value)}
                 type="number"
                 min="0.01"
                 max="168"
@@ -445,6 +517,15 @@ export default function RegisterAssistantshipDialog({
             <p role="status" className="rounded-xl bg-muted p-3 text-xs text-muted-foreground sm:col-span-2">
               {t(application ? "form.noScheduledTariffs" : "form.noTariffs")}
             </p>
+          )}
+          {selectedTariff && (
+            <PaymentPreviewCard
+              tariff={selectedTariff}
+              startsOn={startsOn}
+              endsOn={endsOn}
+              schedules={previewSchedules}
+              weeklyHours={Number(weeklyHours)}
+            />
           )}
         </div>
 
