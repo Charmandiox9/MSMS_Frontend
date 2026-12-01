@@ -29,6 +29,7 @@ export default function RoleSelectionList({
       <div
         role="group"
         aria-label={legend}
+        data-lenis-prevent={compact ? true : undefined}
         className={compact ? "max-h-48 space-y-1 overflow-y-auto overscroll-contain" : "space-y-2"}
       >
         <div

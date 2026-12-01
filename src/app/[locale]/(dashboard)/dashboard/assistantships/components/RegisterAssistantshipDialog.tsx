@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -27,12 +27,40 @@ import StudentIdentityFields, {
 } from "./StudentIdentityFields";
 import ScheduleFields, { type ScheduleDraft } from "./ScheduleFields";
 import RegistrationAcademicFields from "./RegistrationAcademicFields";
-import AssistantshipPeriodFields from "./AssistantshipPeriodFields";
+import AssistantshipPeriodFields, {
+  todayDateString,
+} from "./AssistantshipPeriodFields";
+import PaymentPreviewCard from "./PaymentPreviewCard";
+import { offsetIsoDate } from "./payment-preview";
+import {
+  assistantshipDraftKey,
+  clearAssistantshipDraft,
+  readAssistantshipDraft,
+  writeAssistantshipDraft,
+  type AssistantshipRegistrationDraft,
+} from "./registration-draft";
 import { useAssistantshipTariffLabels } from "./use-assistantship-tariff-labels";
 import type {
   AssistantshipCareerOption,
   AssistantshipBlockOption,
 } from "../schema-types";
+
+function defaultPeriodForSemester(
+  semester?: SemesterOption,
+  initialRecord?: Assistantship,
+): { startsOn: string; endsOn: string } {
+  if (!semester) return { startsOn: "", endsOn: "" };
+  const suggestedStart = offsetIsoDate(semester.startsOn, 7);
+  const suggestedEnd = offsetIsoDate(semester.endsOn, -7);
+  const hasSuggested = suggestedStart <= suggestedEnd;
+  const existing = initialRecord?.semesterId === semester.id ? initialRecord : undefined;
+  return {
+    startsOn: existing?.startsOn ?? (hasSuggested ? suggestedStart : ""),
+    endsOn: existing
+      ? existing.endsOn ?? semester.endsOn
+      : hasSuggested ? suggestedEnd : "",
+  };
+}
 
 export default function RegisterAssistantshipDialog({
   semesters,
@@ -74,7 +102,39 @@ export default function RegisterAssistantshipDialog({
     initialRecord?.careerId ?? "",
   );
   const [courseId, setCourseId] = useState(initialRecord?.courseId ?? "");
+  const [courseNrc, setCourseNrc] = useState(initialRecord?.nrc ?? "");
+  const [assistantshipNrc, setAssistantshipNrc] = useState(
+    initialRecord?.assistantshipNrc ?? "",
+  );
   const [tariffId, setTariffId] = useState(initialRecord?.tariffId ?? "");
+  const [weeklyHours, setWeeklyHours] = useState(
+    initialRecord?.weeklyHours != null ? String(initialRecord.weeklyHours) : "",
+  );
+  const [approvedOn, setApprovedOn] = useState(
+    initialRecord?.approvedOn ?? todayDateString(),
+  );
+  const [approvalConfirmed, setApprovalConfirmed] = useState(
+    Boolean(initialRecord),
+  );
+  const [notifySchedule, setNotifySchedule] = useState(false);
+  const draftKey = assistantshipDraftKey(initialRecord?.id, application?.id);
+  const [savedDraft, setSavedDraft] = useState<AssistantshipRegistrationDraft | null>(
+    () => readAssistantshipDraft(draftKey),
+  );
+  const [hasEdited, setHasEdited] = useState(false);
+  const initialSemesterIdValue =
+    initialRecord?.semesterId ??
+    application?.semesterId ??
+    initialSemesterId ??
+    semesters.find((semester) => semester.isActive)?.id ??
+    semesters[0]?.id ??
+    "";
+  const initialPeriod = defaultPeriodForSemester(
+    semesters.find((item) => item.id === initialSemesterIdValue),
+    initialRecord,
+  );
+  const [startsOn, setStartsOn] = useState(initialPeriod.startsOn);
+  const [endsOn, setEndsOn] = useState(initialPeriod.endsOn);
   const identity = useAssistantshipStudent(
     initialRecord ?? (application ? {
       assistantEmail: application.student?.email ?? application.studentEmail,
@@ -141,13 +201,110 @@ export default function RegisterAssistantshipDialog({
   const availableTariffs = (tariffs.data?.assistantshipTariffs ?? []).filter(
     (tariff) => !application || tariff.basis !== "LEGACY_MONTHLY_WEEKLY_HOUR",
   );
-  const selectedTariffBasis =
-    initialRecord?.tariffId === tariffId
-      ? initialRecord.tariffBasis
-      : availableTariffs.find((tariff) => tariff.id === tariffId)?.basis;
+  const matchedTariff = availableTariffs.find((tariff) => tariff.id === tariffId);
+  const selectedTariff =
+    initialRecord?.tariffId === tariffId && initialRecord.tariffRateClp !== null
+      ? {
+          basis: initialRecord.tariffBasis,
+          monthlyRateClp: initialRecord.tariffRateClp,
+          referenceMonthlyHours: initialRecord.tariffReferenceMonthlyHours,
+        }
+      : matchedTariff
+        ? {
+            basis: matchedTariff.basis,
+            monthlyRateClp: matchedTariff.monthlyRateClp,
+            referenceMonthlyHours: matchedTariff.referenceMonthlyHours,
+          }
+        : undefined;
+  const selectedTariffBasis = selectedTariff?.basis;
+  const previewSchedules = schedules.flatMap((schedule) => {
+    const block = effectiveBlocks.find((item) => item.code === schedule.block);
+    if (!block) return [];
+    return [
+      {
+        weekday: Number(schedule.weekday),
+        startsAtMinute: block.startsAtMinute,
+        endsAtMinute: block.endsAtMinute,
+      },
+    ];
+  });
   const [register, { loading: saving }] = useMutation(REGISTER);
   const [update, { loading: updating }] = useMutation(UPDATE);
   const busy = saving || updating;
+
+  useEffect(() => {
+    if (!hasEdited) return;
+    writeAssistantshipDraft(draftKey, {
+      semesterId,
+      assignmentId,
+      selectedCareerId,
+      courseId,
+      courseNrc,
+      studentSearch: identity.search,
+      studentId: student?.id ?? "",
+      assistantshipNrc,
+      tariffId,
+      weeklyHours,
+      approvedOn,
+      startsOn,
+      endsOn,
+      approvalConfirmed,
+      notifySchedule,
+      schedules,
+    });
+  }, [
+    hasEdited,
+    draftKey,
+    semesterId,
+    assignmentId,
+    selectedCareerId,
+    courseId,
+    courseNrc,
+    identity.search,
+    student?.id,
+    assistantshipNrc,
+    tariffId,
+    weeklyHours,
+    approvedOn,
+    startsOn,
+    endsOn,
+    approvalConfirmed,
+    notifySchedule,
+    schedules,
+  ]);
+
+  const restoreDraft = () => {
+    if (!savedDraft) return;
+    if (!linkedAssignment && savedDraft.semesterId) {
+      setSemesterId(savedDraft.semesterId);
+      setAssignmentId(savedDraft.assignmentId);
+    }
+    setSelectedCareerId(savedDraft.selectedCareerId);
+    setCourseId(savedDraft.courseId);
+    setCourseNrc(savedDraft.courseNrc);
+    if (savedDraft.studentSearch || savedDraft.studentId) {
+      identity.restore({
+        search: savedDraft.studentSearch,
+        studentId: savedDraft.studentId,
+      });
+    }
+    setAssistantshipNrc(savedDraft.assistantshipNrc);
+    setTariffId(savedDraft.tariffId);
+    setWeeklyHours(savedDraft.weeklyHours);
+    if (savedDraft.approvedOn) setApprovedOn(savedDraft.approvedOn);
+    setStartsOn(savedDraft.startsOn);
+    setEndsOn(savedDraft.endsOn);
+    setApprovalConfirmed(savedDraft.approvalConfirmed);
+    setNotifySchedule(savedDraft.notifySchedule);
+    setSchedules(savedDraft.schedules);
+    setSavedDraft(null);
+    setHasEdited(true);
+  };
+
+  const discardDraft = () => {
+    clearAssistantshipDraft(draftKey);
+    setSavedDraft(null);
+  };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -189,7 +346,7 @@ export default function RegisterAssistantshipDialog({
     savingRef.current = true;
     try {
       const notifySchedule =
-        !initialRecord && !application && form.get("notifySchedule") === "on";
+        !initialRecord && form.get("notifySchedule") === "on";
       const operation = initialRecord
         ? update({ variables: { id: initialRecord.id, input } }).then(() => null)
         : register({ variables: { input: { ...input, ...(notifySchedule ? { notifySchedule } : {}) } } })
@@ -202,6 +359,7 @@ export default function RegisterAssistantshipDialog({
         error: (error: unknown) => t(`errors.${assistantshipErrorKey(error)}`),
       });
       await operation;
+      clearAssistantshipDraft(draftKey);
       onRegistered(semesterId);
     } catch {
       /* The toast shows the translated error; retain the form for correction. */
@@ -289,10 +447,27 @@ export default function RegisterAssistantshipDialog({
       <form
         id="assistantship-form"
         onSubmit={(event) => void submit(event)}
+        onChangeCapture={() => setHasEdited(true)}
         aria-busy={busy}
         inert={busy}
         className={`space-y-6 ${busy ? "opacity-60" : ""}`}
       >
+        {savedDraft && (
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm"
+          >
+            <p className="text-foreground">{t("form.draftNotice")}</p>
+            <div className="flex items-center gap-2">
+              <Button variant="secondary" onClick={restoreDraft}>
+                {t("form.restoreDraft")}
+              </Button>
+              <Button variant="tertiary" onClick={discardDraft}>
+                {t("form.discardDraft")}
+              </Button>
+            </div>
+          </div>
+        )}
         {application && (
           <p className="rounded-xl border border-border bg-muted p-3 text-sm">
             {applicationsText("completionContext", { name: application.name, subject: application.subject })}
@@ -307,6 +482,12 @@ export default function RegisterAssistantshipDialog({
             setAssignmentId("");
             setCourseId("");
             setTariffId("");
+            const nextPeriod = defaultPeriodForSemester(
+              semesters.find((item) => item.id === value),
+              initialRecord,
+            );
+            setStartsOn(nextPeriod.startsOn);
+            setEndsOn(nextPeriod.endsOn);
           }}
           selection={historical ? {
             historical: true,
@@ -314,7 +495,8 @@ export default function RegisterAssistantshipDialog({
             careers,
             courses: courses.data?.assistantshipCareerCourses ?? [],
             courseId,
-            nrc: initialRecord?.nrc ?? "",
+            nrc: courseNrc,
+            onNrcChange: setCourseNrc,
             onCareerChange: (value) => {
               setSelectedCareerId(value);
               setCourseId("");
@@ -352,120 +534,154 @@ export default function RegisterAssistantshipDialog({
                 <Input
                   {...field}
                   name="assistantshipNrc"
-                  defaultValue={initialRecord?.assistantshipNrc ?? ""}
+                  value={assistantshipNrc}
+                  onChange={(event) => setAssistantshipNrc(event.target.value)}
                   required
                   maxLength={50}
                 />
               )}
             </FormField>
-            <FormField id="register-hours" label={t("form.hours")}>
-              {(field) => (
-                <Input
-                  {...field}
-                  name="weeklyHours"
-                  defaultValue={initialRecord?.weeklyHours ?? ""}
-                  type="number"
-                  min="0.01"
-                  max="168"
-                  step="0.01"
-                  required
-                />
-              )}
-            </FormField>
-            <FormField
-              id="register-tariff"
-              label={t("form.tariff")}
-              description={
-                selectedTariffBasis
-                  ? tariffLabels.calculation(selectedTariffBasis)
-                  : t("form.tariffBasis")
-              }
-            >
-              {(field) => tariffs.loading ? (
-                <SkeletonStatus label={t("loading")}>
-                  <Skeleton className="h-11 w-full rounded-lg" />
-                </SkeletonStatus>
-              ) : (
-                <Select
-                  {...field}
-                  value={tariffId}
-                  required
-                  disabled={!availableTariffs.length}
-                  onChange={(event) => setTariffId(event.target.value)}
-                >
-                  <option value="">{t("form.selectTariff")}</option>
-                  {availableTariffs.map((tariff) => {
-                    const snapshot =
-                      initialRecord?.tariffId === tariff.id &&
-                      initialRecord.tariffRateClp !== null
-                        ? initialRecord
-                        : undefined;
-                    return (
-                      <option key={tariff.id} value={tariff.id}>
-                        {t("tariffs.namedPrice", {
-                          name: tariff.name,
-                          price: tariffLabels.price(
-                            snapshot?.tariffRateClp ?? tariff.monthlyRateClp,
-                            snapshot?.tariffBasis ?? tariff.basis,
-                            snapshot
-                              ? snapshot.tariffReferenceMonthlyHours
-                              : tariff.referenceMonthlyHours,
-                          ),
-                        })}
-                      </option>
-                    );
-                  })}
-                </Select>
-              )}
-            </FormField>
-            {tariffs.error && (
-              <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
-                <p role="alert" className="text-sm text-danger">{t("tariffs.loadError")}</p>
-                <Button
-                  variant="secondary"
-                  onClick={() => void tariffs.refetch().catch(() => undefined)}
-                >
-                  {t("retry")}
-                </Button>
-              </div>
-            )}
-            {!tariffs.loading && !tariffs.error && !availableTariffs.length && (
-              <p role="status" className="rounded-xl bg-muted p-3 text-xs text-muted-foreground sm:col-span-2">
-                {t(application ? "form.noScheduledTariffs" : "form.noTariffs")}
-              </p>
-            )}
           </div>
-        </fieldset>
-
-        <AssistantshipPeriodFields semester={semester} initialRecord={initialRecord} />
-
-        <fieldset className="rounded-xl border border-border bg-muted/40 px-4 py-3">
-          <legend className="px-1 text-sm font-semibold text-foreground">
-            {t("form.approvalSection")}
-          </legend>
-          <label className="flex min-h-11 items-start gap-3 text-sm font-medium leading-relaxed text-foreground">
-            <input
-              name="approvalConfirmed"
-              defaultChecked={Boolean(initialRecord)}
-              type="checkbox"
-              required
-              className="mt-1 size-4 shrink-0 accent-primary"
-            />
-            {t("form.confirmApproval")}
-          </label>
         </fieldset>
 
         <ScheduleFields
           value={schedules}
-          onChange={setSchedules}
+          onChange={(next) => {
+            setHasEdited(true);
+            setSchedules(next);
+          }}
           blocks={effectiveBlocks}
         />
-        {!initialRecord && !application && (
-          <label className="flex min-h-11 items-center gap-3 rounded-xl border border-border px-3 py-2 text-sm">
-            <input type="checkbox" name="notifySchedule" className="size-4 shrink-0 accent-primary" />
-            {t("form.notifySchedule")}
-          </label>
-        )}
+
+        <AssistantshipPeriodFields
+          semester={semester}
+          approvedOn={approvedOn}
+          startsOn={startsOn}
+          endsOn={endsOn}
+          onApprovedOnChange={setApprovedOn}
+          onStartsOnChange={setStartsOn}
+          onEndsOnChange={setEndsOn}
+        />
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField
+            id="register-tariff"
+            label={t("form.tariff")}
+            description={
+              selectedTariffBasis
+                ? tariffLabels.calculation(selectedTariffBasis)
+                : t("form.tariffBasis")
+            }
+          >
+            {(field) => tariffs.loading ? (
+              <SkeletonStatus label={t("loading")}>
+                <Skeleton className="h-11 w-full rounded-lg" />
+              </SkeletonStatus>
+            ) : (
+              <Select
+                {...field}
+                value={tariffId}
+                required
+                disabled={!availableTariffs.length}
+                onChange={(event) => setTariffId(event.target.value)}
+              >
+                <option value="">{t("form.selectTariff")}</option>
+                {availableTariffs.map((tariff) => {
+                  const snapshot =
+                    initialRecord?.tariffId === tariff.id &&
+                    initialRecord.tariffRateClp !== null
+                      ? initialRecord
+                      : undefined;
+                  return (
+                    <option key={tariff.id} value={tariff.id}>
+                      {t("tariffs.namedPrice", {
+                        name: tariff.name,
+                        price: tariffLabels.price(
+                          snapshot?.tariffRateClp ?? tariff.monthlyRateClp,
+                          snapshot?.tariffBasis ?? tariff.basis,
+                          snapshot
+                            ? snapshot.tariffReferenceMonthlyHours
+                            : tariff.referenceMonthlyHours,
+                        ),
+                      })}
+                    </option>
+                  );
+                })}
+              </Select>
+            )}
+          </FormField>
+          <FormField id="register-hours" label={t("form.hours")}>
+            {(field) => (
+              <Input
+                {...field}
+                name="weeklyHours"
+                value={weeklyHours}
+                onChange={(event) => setWeeklyHours(event.target.value)}
+                type="number"
+                min="0.01"
+                max="168"
+                step="0.01"
+                required
+              />
+            )}
+          </FormField>
+          {tariffs.error && (
+            <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+              <p role="alert" className="text-sm text-danger">{t("tariffs.loadError")}</p>
+              <Button
+                variant="secondary"
+                onClick={() => void tariffs.refetch().catch(() => undefined)}
+              >
+                {t("retry")}
+              </Button>
+            </div>
+          )}
+          {!tariffs.loading && !tariffs.error && !availableTariffs.length && (
+            <p role="status" className="rounded-xl bg-muted p-3 text-xs text-muted-foreground sm:col-span-2">
+              {t(application ? "form.noScheduledTariffs" : "form.noTariffs")}
+            </p>
+          )}
+          {selectedTariff && (
+            <PaymentPreviewCard
+              tariff={selectedTariff}
+              startsOn={startsOn}
+              endsOn={endsOn}
+              schedules={previewSchedules}
+              weeklyHours={Number(weeklyHours)}
+            />
+          )}
+        </div>
+
+        <div className="space-y-3">
+          <fieldset className="rounded-xl border border-border bg-muted/40 px-4 py-3">
+            <legend className="px-1 text-sm font-semibold text-foreground">
+              {t("form.approvalSection")}
+            </legend>
+            <label className="flex min-h-11 items-start gap-3 text-sm font-medium leading-relaxed text-foreground">
+              <input
+                name="approvalConfirmed"
+                checked={approvalConfirmed}
+                onChange={(event) => setApprovalConfirmed(event.target.checked)}
+                type="checkbox"
+                required
+                className="mt-1 size-4 shrink-0 accent-primary"
+              />
+              {t("form.confirmApproval")}
+            </label>
+          </fieldset>
+          {!initialRecord && (
+            <label className="flex min-h-11 items-center gap-3 rounded-xl border border-border px-3 py-2 text-sm">
+              <input
+                type="checkbox"
+                name="notifySchedule"
+                checked={notifySchedule}
+                onChange={(event) => setNotifySchedule(event.target.checked)}
+                className="size-4 shrink-0 accent-primary"
+              />
+              {t("form.notifySchedule")}
+            </label>
+          )}
+        </div>
       </form>
     </FormModal>
   );

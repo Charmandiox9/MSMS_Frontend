@@ -34,6 +34,7 @@ interface AssistantshipDetailModalProps {
   blocks: AssistantshipBlockOption[];
   onClose: () => void;
   onEdit?: (item: Assistantship) => void;
+  onReviewLoad?: (item: Assistantship) => void;
 }
 
 export default function AssistantshipDetailModal({
@@ -42,8 +43,10 @@ export default function AssistantshipDetailModal({
   blocks,
   onClose,
   onEdit,
+  onReviewLoad,
 }: AssistantshipDetailModalProps) {
   const t = useTranslations("AssistantshipsPage");
+  const appT = useTranslations("AssistantshipApplications");
   const modalText = useTranslations("Modal");
   const format = useFormatter();
   const tariffLabels = useAssistantshipTariffLabels();
@@ -86,6 +89,17 @@ export default function AssistantshipDetailModal({
             <Button variant="secondary" onClick={onClose}>
               {t("form.close")}
             </Button>
+            {onReviewLoad && item.studentId && item.semesterId && (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  onClose();
+                  onReviewLoad(item);
+                }}
+              >
+                {appT("load.open")}
+              </Button>
+            )}
             {onEdit && (
               <Button
                 onClick={() => {

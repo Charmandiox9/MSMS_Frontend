@@ -164,4 +164,36 @@ describe("Dashboard budget alerts", () => {
     expect(screen.queryByRole("region", { name: es.SemesterBudgetAlerts.sectionTitle })).toBeNull();
     expect(screen.queryByRole("region", { name: es.SemesterBudgetAlerts.title })).toBeNull();
   });
+
+  it("highlights analyst budget commitments with progressive colors and alert icons near or over limits", async () => {
+    fetchDashboard.mockImplementation(async (request: string) => {
+      if (request === endpoint) return [];
+      if (request === overviewEndpoint) {
+        return {
+          state: "ready",
+          semesterName: "2026-20",
+          totalClp: 1000000,
+          allocatedClp: 900000,
+          unallocatedClp: 100000,
+          estimatedClp: 860000,
+          unpricedAssistantships: 0,
+          allocations: [
+            { id: "ay", name: "Ayudantías", allocatedClp: 200000, estimatedClp: 415500 },
+            { id: "ph", name: "Profesores por hora", allocatedClp: 700000, estimatedClp: 520000 },
+          ],
+          monthly: [
+            { month: "2026-08", hourlyClp: 520000, assistantshipsClp: 415500, accumulatedClp: 860000 },
+          ],
+        };
+      }
+      return { projects: 5 };
+    });
+
+    renderDashboard();
+    const budget = screen.getByRole("region", { name: es.AnalystBudget.title });
+    const exceededIcons = await within(budget).findAllByLabelText(es.AnalystBudget.statusExceeded);
+    expect(exceededIcons.length).toBeGreaterThanOrEqual(1);
+    expect(within(budget).getByLabelText(es.AnalystBudget.statusWarning)).toBeDefined();
+    expect(within(budget).getAllByLabelText(es.AnalystBudget.statusCritical).length).toBeGreaterThanOrEqual(1);
+  });
 });

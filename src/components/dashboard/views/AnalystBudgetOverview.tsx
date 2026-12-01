@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState, type ReactNode } from "react";
+import { AlertCircle, AlertTriangle } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { apiFetch } from "@/lib/api";
 import { MetricsSkeleton } from "@/components/ui/LoadingSkeletons";
@@ -30,6 +31,88 @@ type BudgetOverview =
         accumulatedClp: number;
       }[];
     };
+
+type UsageTone = {
+  textClass: string;
+  icon?: "alert" | "warning";
+  labelKey?: "statusModerate" | "statusWarning" | "statusCritical" | "statusExceeded";
+};
+
+function budgetUsageTone(estimated: number, limit: number): UsageTone {
+  if (limit <= 0) {
+    return estimated > 0
+      ? {
+          textClass: "font-semibold text-red-700 dark:text-red-400",
+          icon: "alert",
+          labelKey: "statusExceeded",
+        }
+      : { textClass: "text-foreground" };
+  }
+  const ratio = estimated / limit;
+  if (ratio >= 1) {
+    return {
+      textClass: "font-semibold text-red-700 dark:text-red-400",
+      icon: "alert",
+      labelKey: "statusExceeded",
+    };
+  }
+  if (ratio >= 0.85) {
+    return {
+      textClass: "font-semibold text-rose-600 dark:text-rose-400",
+      icon: "alert",
+      labelKey: "statusCritical",
+    };
+  }
+  if (ratio >= 0.7) {
+    return {
+      textClass: "font-medium text-orange-600 dark:text-orange-400",
+      icon: "warning",
+      labelKey: "statusWarning",
+    };
+  }
+  if (ratio >= 0.5) {
+    return {
+      textClass: "text-amber-600 dark:text-amber-400",
+      labelKey: "statusModerate",
+    };
+  }
+  return { textClass: "text-foreground" };
+}
+
+function BudgetAmount({
+  amount,
+  limit,
+  formatMoney,
+  t,
+  extraClassName = "",
+}: {
+  amount: number;
+  limit: number;
+  formatMoney: (value: number) => string;
+  t: (key: "statusModerate" | "statusWarning" | "statusCritical" | "statusExceeded") => string;
+  extraClassName?: string;
+}) {
+  const tone = budgetUsageTone(amount, limit);
+  const statusLabel = tone.labelKey ? t(tone.labelKey) : undefined;
+  const Icon =
+    tone.icon === "alert"
+      ? AlertTriangle
+      : tone.icon === "warning"
+        ? AlertCircle
+        : null;
+
+  return (
+    <span
+      className={`inline-flex items-center justify-end gap-1.5 ${tone.textClass} ${extraClassName}`}
+      title={statusLabel}
+    >
+      {Icon && statusLabel && (
+        <Icon className="size-4 shrink-0" aria-label={statusLabel} />
+      )}
+      <span>{formatMoney(amount)}</span>
+    </span>
+  );
+}
 
 function BudgetTable({
   title,
@@ -167,7 +250,16 @@ export default function AnalystBudgetOverview() {
                   {t(label)}
                 </dt>
                 <dd className="mt-1 wrap-anywhere text-lg font-bold tabular-nums text-foreground">
-                  {money(amount)}
+                  {label === "estimated" ? (
+                    <BudgetAmount
+                      amount={amount}
+                      limit={budget.totalClp}
+                      formatMoney={money}
+                      t={t}
+                    />
+                  ) : (
+                    money(amount)
+                  )}
                 </dd>
               </div>
             ))}
@@ -189,9 +281,16 @@ export default function AnalystBudgetOverview() {
                     <th scope="row">{item.name}</th>
                     <td>{money(item.allocatedClp)}</td>
                     <td>
-                      {item.estimatedClp === null
-                        ? t("untracked")
-                        : money(item.estimatedClp)}
+                      {item.estimatedClp === null ? (
+                        t("untracked")
+                      ) : (
+                        <BudgetAmount
+                          amount={item.estimatedClp}
+                          limit={item.allocatedClp}
+                          formatMoney={money}
+                          t={t}
+                        />
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -226,7 +325,12 @@ export default function AnalystBudgetOverview() {
                     <td>{money(item.hourlyClp)}</td>
                     <td>{money(item.assistantshipsClp)}</td>
                     <td className="font-semibold">
-                      {money(item.accumulatedClp)}
+                      <BudgetAmount
+                        amount={item.accumulatedClp}
+                        limit={budget.totalClp}
+                        formatMoney={money}
+                        t={t}
+                      />
                     </td>
                   </tr>
                 ))}

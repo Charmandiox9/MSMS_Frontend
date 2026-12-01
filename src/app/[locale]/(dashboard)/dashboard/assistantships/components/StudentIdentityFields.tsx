@@ -49,6 +49,10 @@ export function useAssistantshipStudent(initialRecord?: Pick<Assistantship, "ass
     },
     selectStudent: (value: AssistantshipStudentOption) =>
       setSelectedStudentId(value.id),
+    restore: ({ search: nextSearch, studentId }: { search: string; studentId: string }) => {
+      setSearch(nextSearch);
+      setSelectedStudentId(studentId);
+    },
     students,
     student,
     lookup,

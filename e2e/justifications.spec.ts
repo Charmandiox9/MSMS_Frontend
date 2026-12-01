@@ -40,6 +40,9 @@ test.describe('justificaciones: coordinación de apoyo docente', () => {
     await expect(reject).toBeDisabled();
     await dialog.getByLabel(/Motivo del rechazo/).fill('El certificado no corresponde a la fecha');
     await reject.click();
+    await expect(dialog.getByRole('alert')).toContainText('Esta decisión rechazará la justificación');
+    expect((await backendState()).decisions).toHaveLength(0);
+    await dialog.getByRole('button', { name: 'Confirmar rechazo' }).click();
 
     await expect(page.getByText('Justificación rechazada y notificada.')).toBeVisible();
     const state = await backendState();
@@ -53,7 +56,7 @@ test.describe('justificaciones: coordinación de apoyo docente', () => {
     await page.getByRole('button', { name: /Física II · NRC 5678/ }).click();
 
     const popup = context.waitForEvent('page');
-    await page.getByRole('dialog').getByRole('button', { name: 'Abrir evidencia' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Ver evidencia (se abre en una pestaña nueva)' }).click();
     const evidence = await popup;
 
     await expect(evidence).toHaveURL(/\/evidence\/justifications\/forms\/antiguo\.pdf\?X-Amz-Signature=e2e$/);
@@ -88,9 +91,11 @@ test.describe('justificaciones: gestión de secretaría', () => {
     await page.goto('/dashboard/justifications/management');
 
     await page.getByRole('row', { name: /Física II/ }).click();
-    const popup = context.waitForEvent('page');
-    await page.getByRole('dialog').getByRole('button', { name: 'Abrir evidencia' }).click();
-
-    await expect(await popup).toHaveURL(/antiguo\.pdf/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('dialog').getByRole('button', { name: 'Descargar evidencia' }).click(),
+    ]);
+    expect(download.suggestedFilename()).toBe('antiguo.pdf');
+    expect(await download.failure()).toBeNull();
   });
 });
