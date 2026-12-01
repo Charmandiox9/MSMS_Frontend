@@ -358,101 +358,7 @@ export default function RegisterAssistantshipDialog({
                 />
               )}
             </FormField>
-            <FormField id="register-hours" label={t("form.hours")}>
-              {(field) => (
-                <Input
-                  {...field}
-                  name="weeklyHours"
-                  defaultValue={initialRecord?.weeklyHours ?? ""}
-                  type="number"
-                  min="0.01"
-                  max="168"
-                  step="0.01"
-                  required
-                />
-              )}
-            </FormField>
-            <FormField
-              id="register-tariff"
-              label={t("form.tariff")}
-              description={
-                selectedTariffBasis
-                  ? tariffLabels.calculation(selectedTariffBasis)
-                  : t("form.tariffBasis")
-              }
-            >
-              {(field) => tariffs.loading ? (
-                <SkeletonStatus label={t("loading")}>
-                  <Skeleton className="h-11 w-full rounded-lg" />
-                </SkeletonStatus>
-              ) : (
-                <Select
-                  {...field}
-                  value={tariffId}
-                  required
-                  disabled={!availableTariffs.length}
-                  onChange={(event) => setTariffId(event.target.value)}
-                >
-                  <option value="">{t("form.selectTariff")}</option>
-                  {availableTariffs.map((tariff) => {
-                    const snapshot =
-                      initialRecord?.tariffId === tariff.id &&
-                      initialRecord.tariffRateClp !== null
-                        ? initialRecord
-                        : undefined;
-                    return (
-                      <option key={tariff.id} value={tariff.id}>
-                        {t("tariffs.namedPrice", {
-                          name: tariff.name,
-                          price: tariffLabels.price(
-                            snapshot?.tariffRateClp ?? tariff.monthlyRateClp,
-                            snapshot?.tariffBasis ?? tariff.basis,
-                            snapshot
-                              ? snapshot.tariffReferenceMonthlyHours
-                              : tariff.referenceMonthlyHours,
-                          ),
-                        })}
-                      </option>
-                    );
-                  })}
-                </Select>
-              )}
-            </FormField>
-            {tariffs.error && (
-              <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
-                <p role="alert" className="text-sm text-danger">{t("tariffs.loadError")}</p>
-                <Button
-                  variant="secondary"
-                  onClick={() => void tariffs.refetch().catch(() => undefined)}
-                >
-                  {t("retry")}
-                </Button>
-              </div>
-            )}
-            {!tariffs.loading && !tariffs.error && !availableTariffs.length && (
-              <p role="status" className="rounded-xl bg-muted p-3 text-xs text-muted-foreground sm:col-span-2">
-                {t(application ? "form.noScheduledTariffs" : "form.noTariffs")}
-              </p>
-            )}
           </div>
-        </fieldset>
-
-        <AssistantshipPeriodFields semester={semester} initialRecord={initialRecord} />
-
-        <fieldset className="rounded-xl border border-border bg-muted/40 px-4 py-3">
-          <legend className="px-1 text-sm font-semibold text-foreground">
-            {t("form.approvalSection")}
-          </legend>
-          <label className="flex min-h-11 items-start gap-3 text-sm font-medium leading-relaxed text-foreground">
-            <input
-              name="approvalConfirmed"
-              defaultChecked={Boolean(initialRecord)}
-              type="checkbox"
-              required
-              className="mt-1 size-4 shrink-0 accent-primary"
-            />
-            {t("form.confirmApproval")}
-          </label>
         </fieldset>
 
         <ScheduleFields
@@ -460,12 +366,111 @@ export default function RegisterAssistantshipDialog({
           onChange={setSchedules}
           blocks={effectiveBlocks}
         />
-        {!initialRecord && (
-          <label className="flex min-h-11 items-center gap-3 rounded-xl border border-border px-3 py-2 text-sm">
-            <input type="checkbox" name="notifySchedule" className="size-4 shrink-0 accent-primary" />
-            {t("form.notifySchedule")}
-          </label>
-        )}
+
+        <AssistantshipPeriodFields semester={semester} initialRecord={initialRecord} />
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField
+            id="register-tariff"
+            label={t("form.tariff")}
+            description={
+              selectedTariffBasis
+                ? tariffLabels.calculation(selectedTariffBasis)
+                : t("form.tariffBasis")
+            }
+          >
+            {(field) => tariffs.loading ? (
+              <SkeletonStatus label={t("loading")}>
+                <Skeleton className="h-11 w-full rounded-lg" />
+              </SkeletonStatus>
+            ) : (
+              <Select
+                {...field}
+                value={tariffId}
+                required
+                disabled={!availableTariffs.length}
+                onChange={(event) => setTariffId(event.target.value)}
+              >
+                <option value="">{t("form.selectTariff")}</option>
+                {availableTariffs.map((tariff) => {
+                  const snapshot =
+                    initialRecord?.tariffId === tariff.id &&
+                    initialRecord.tariffRateClp !== null
+                      ? initialRecord
+                      : undefined;
+                  return (
+                    <option key={tariff.id} value={tariff.id}>
+                      {t("tariffs.namedPrice", {
+                        name: tariff.name,
+                        price: tariffLabels.price(
+                          snapshot?.tariffRateClp ?? tariff.monthlyRateClp,
+                          snapshot?.tariffBasis ?? tariff.basis,
+                          snapshot
+                            ? snapshot.tariffReferenceMonthlyHours
+                            : tariff.referenceMonthlyHours,
+                        ),
+                      })}
+                    </option>
+                  );
+                })}
+              </Select>
+            )}
+          </FormField>
+          <FormField id="register-hours" label={t("form.hours")}>
+            {(field) => (
+              <Input
+                {...field}
+                name="weeklyHours"
+                defaultValue={initialRecord?.weeklyHours ?? ""}
+                type="number"
+                min="0.01"
+                max="168"
+                step="0.01"
+                required
+              />
+            )}
+          </FormField>
+          {tariffs.error && (
+            <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+              <p role="alert" className="text-sm text-danger">{t("tariffs.loadError")}</p>
+              <Button
+                variant="secondary"
+                onClick={() => void tariffs.refetch().catch(() => undefined)}
+              >
+                {t("retry")}
+              </Button>
+            </div>
+          )}
+          {!tariffs.loading && !tariffs.error && !availableTariffs.length && (
+            <p role="status" className="rounded-xl bg-muted p-3 text-xs text-muted-foreground sm:col-span-2">
+              {t(application ? "form.noScheduledTariffs" : "form.noTariffs")}
+            </p>
+          )}
+        </div>
+
+        <div className="space-y-3">
+          <fieldset className="rounded-xl border border-border bg-muted/40 px-4 py-3">
+            <legend className="px-1 text-sm font-semibold text-foreground">
+              {t("form.approvalSection")}
+            </legend>
+            <label className="flex min-h-11 items-start gap-3 text-sm font-medium leading-relaxed text-foreground">
+              <input
+                name="approvalConfirmed"
+                defaultChecked={Boolean(initialRecord)}
+                type="checkbox"
+                required
+                className="mt-1 size-4 shrink-0 accent-primary"
+              />
+              {t("form.confirmApproval")}
+            </label>
+          </fieldset>
+          {!initialRecord && (
+            <label className="flex min-h-11 items-center gap-3 rounded-xl border border-border px-3 py-2 text-sm">
+              <input type="checkbox" name="notifySchedule" className="size-4 shrink-0 accent-primary" />
+              {t("form.notifySchedule")}
+            </label>
+          )}
+        </div>
       </form>
     </FormModal>
   );
