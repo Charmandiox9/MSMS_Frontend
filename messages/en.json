@@ -1827,7 +1827,7 @@
       "startsOn": "Start date",
       "endsOn": "End date",
       "confirmApproval": "I confirm that the student passed this course before the assistantship starts and that the completion date is correct.",
-      "notifySchedule": "Email the student their confirmed schedule",
+      "notifySchedule": "Email the student their confirmed schedule and a monthly breakdown of estimated pay",
       "scheduleEmailSent": "Assistantship registered and schedule confirmation sent.",
       "scheduleEmailFailed": "Assistantship registered. The schedule confirmation could not be sent.",
       "schedule": "Assistantship schedule",

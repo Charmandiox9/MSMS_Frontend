@@ -24,6 +24,7 @@ import {
   type Filters,
 } from "../graphql";
 import { installFakeApi } from "@/test/fake-api";
+import type { ApplicationDetail } from "../applications";
 import { renderAs } from "@/test/render";
 import AssistantshipsManager, { AssistantshipsWorkspace } from "./AssistantshipsManager";
 import RegisterAssistantshipDialog from "./RegisterAssistantshipDialog";
@@ -574,15 +575,17 @@ describe("assistantship management", { timeout: 15000 }, () => {
     expect(screen.getByRole("button", { name: "Reintentar" })).toBeDefined();
   });
 
-  const fillRegistration = async () => {
+  const fillRegistration = async (linkedApplication = false) => {
     fireEvent.change(screen.getByLabelText("NRC de la ayudantía"), {
       target: { value: "20001" },
     });
-    const assignmentSelect = await screen.findByLabelText(
-      "Asignatura, NRC y profesor",
-    );
-    await screen.findByRole("option", { name: /Biología marina/ });
-    fireEvent.change(assignmentSelect, { target: { value: "assignment" } });
+    if (!linkedApplication) {
+      const assignmentSelect = await screen.findByLabelText(
+        "Asignatura, NRC y profesor",
+      );
+      await screen.findByRole("option", { name: /Biología marina/ });
+      fireEvent.change(assignmentSelect, { target: { value: "assignment" } });
+    }
     fireEvent.change(
       screen.getByLabelText("Buscar estudiante por nombre, RUT o correo"),
       {
@@ -602,7 +605,41 @@ describe("assistantship management", { timeout: 15000 }, () => {
     fireEvent.click(screen.getByRole("checkbox", { name: /Confirmo que el estudiante/ }));
   };
 
-  it("keeps the modal open while saving and closes only after the mutation succeeds", async () => {
+  const approvedApplication: ApplicationDetail = {
+    id: "application",
+    name: "Ana Pérez",
+    studentEmail: "ana@example.test",
+    studentId: "student",
+    student: { id: "student", name: "Ana Pérez", email: "ana@example.test", career: null },
+    subject: "Biología marina",
+    submittedAt: "2026-07-10T12:00:00Z",
+    status: "APPROVED",
+    assistantshipId: null,
+    semesterId: semester.id,
+    teachingAssignmentId: "assignment",
+    selectionTeacherId: null,
+    assignment: {
+      id: "assignment",
+      semesterId: semester.id,
+      courseName: "Biología marina",
+      nrc: "12345",
+      teacherName: "Docente",
+    },
+    rut: "123456789",
+    phone: "",
+    submittedCareer: "Biología Marina",
+    address: "",
+    motivation: "",
+    ppa: "",
+    reviewedAt: null,
+    reviewNote: null,
+    notification: "NOT_REQUESTED",
+  };
+
+  it.each([
+    { flow: "manual registration", application: undefined },
+    { flow: "approved application", application: approvedApplication },
+  ])("requests the schedule email and waits for the mutation in $flow", async ({ application }) => {
     const onRegistered = vi.fn();
     const result = vi.fn(() => ({ data: { registerAssistantship: { ...item, scheduleNotificationSent: true } } }));
     render(
@@ -610,8 +647,14 @@ describe("assistantship management", { timeout: 15000 }, () => {
         <MockedProvider
           mocks={[
             studentMock,
-            tariffsMock,
-            assignmentsMock,
+            application ? {
+              ...tariffsMock,
+              result: { data: { assistantshipTariffs: [{
+                ...tariffsMock.result.data.assistantshipTariffs[0],
+                basis: "SCHEDULED_HOURLY",
+              }] } },
+            } : tariffsMock,
+            ...(!application ? [assignmentsMock] : []),
             {
               request: { query: REGISTER, variables: () => true },
               result,
@@ -622,16 +665,19 @@ describe("assistantship management", { timeout: 15000 }, () => {
           <RegisterAssistantshipDialog
             semesters={[semester]}
             blocks={optionsMock.result.data.assistantshipOptions.blocks}
+            application={application}
             onClose={vi.fn()}
             onRegistered={onRegistered}
           />
         </MockedProvider>
       </NextIntlClientProvider>,
     );
-    await fillRegistration();
+    await fillRegistration(Boolean(application));
     expect(screen.getByLabelText("Inicio", { exact: true })).toHaveProperty("value", "2026-08-08");
     expect(screen.getByLabelText("Término", { exact: true })).toHaveProperty("value", "2026-12-24");
-    const scheduleEmail = screen.getByRole("checkbox", { name: /Notificar al estudiante.*horario/ });
+    const scheduleEmail = screen.getByRole("checkbox", {
+      name: /Notificar al estudiante.*horario.*desglose mensual del pago estimado/,
+    });
     expect(scheduleEmail).toHaveProperty("checked", false);
     fireEvent.click(scheduleEmail);
     fireEvent.click(screen.getByRole("button", { name: "Agregar horario" }));
@@ -659,6 +705,7 @@ describe("assistantship management", { timeout: 15000 }, () => {
           weeklyHours: 4,
           approvalConfirmed: true,
           notifySchedule: true,
+          ...(application ? { applicationId: application.id } : {}),
           schedules: [{ weekday: 1, startsAtMinute: 1290, endsAtMinute: 1380 }],
         }),
       }),

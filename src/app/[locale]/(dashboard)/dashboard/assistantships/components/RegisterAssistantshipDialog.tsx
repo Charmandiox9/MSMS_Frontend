@@ -189,7 +189,7 @@ export default function RegisterAssistantshipDialog({
     savingRef.current = true;
     try {
       const notifySchedule =
-        !initialRecord && !application && form.get("notifySchedule") === "on";
+        !initialRecord && form.get("notifySchedule") === "on";
       const operation = initialRecord
         ? update({ variables: { id: initialRecord.id, input } }).then(() => null)
         : register({ variables: { input: { ...input, ...(notifySchedule ? { notifySchedule } : {}) } } })
@@ -460,7 +460,7 @@ export default function RegisterAssistantshipDialog({
           onChange={setSchedules}
           blocks={effectiveBlocks}
         />
-        {!initialRecord && !application && (
+        {!initialRecord && (
           <label className="flex min-h-11 items-center gap-3 rounded-xl border border-border px-3 py-2 text-sm">
             <input type="checkbox" name="notifySchedule" className="size-4 shrink-0 accent-primary" />
             {t("form.notifySchedule")}

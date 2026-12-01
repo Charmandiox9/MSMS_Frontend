@@ -1827,7 +1827,7 @@
       "startsOn": "Inicio",
       "endsOn": "Término",
       "confirmApproval": "Confirmo que el estudiante aprobó esta asignatura antes del inicio de la ayudantía y que la fecha indicada es correcta.",
-      "notifySchedule": "Notificar al estudiante por correo sobre el horario confirmado",
+      "notifySchedule": "Notificar al estudiante por correo con el horario confirmado y el desglose mensual del pago estimado",
       "scheduleEmailSent": "Ayudantía registrada y confirmación de horario enviada.",
       "scheduleEmailFailed": "Ayudantía registrada. No se pudo enviar la confirmación del horario.",
       "schedule": "Horario de la ayudantía",
