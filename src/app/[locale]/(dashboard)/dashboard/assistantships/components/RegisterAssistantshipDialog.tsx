@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -27,9 +27,18 @@ import StudentIdentityFields, {
 } from "./StudentIdentityFields";
 import ScheduleFields, { type ScheduleDraft } from "./ScheduleFields";
 import RegistrationAcademicFields from "./RegistrationAcademicFields";
-import AssistantshipPeriodFields from "./AssistantshipPeriodFields";
+import AssistantshipPeriodFields, {
+  todayDateString,
+} from "./AssistantshipPeriodFields";
 import PaymentPreviewCard from "./PaymentPreviewCard";
 import { offsetIsoDate } from "./payment-preview";
+import {
+  assistantshipDraftKey,
+  clearAssistantshipDraft,
+  readAssistantshipDraft,
+  writeAssistantshipDraft,
+  type AssistantshipRegistrationDraft,
+} from "./registration-draft";
 import { useAssistantshipTariffLabels } from "./use-assistantship-tariff-labels";
 import type {
   AssistantshipCareerOption,
@@ -93,10 +102,26 @@ export default function RegisterAssistantshipDialog({
     initialRecord?.careerId ?? "",
   );
   const [courseId, setCourseId] = useState(initialRecord?.courseId ?? "");
+  const [courseNrc, setCourseNrc] = useState(initialRecord?.nrc ?? "");
+  const [assistantshipNrc, setAssistantshipNrc] = useState(
+    initialRecord?.assistantshipNrc ?? "",
+  );
   const [tariffId, setTariffId] = useState(initialRecord?.tariffId ?? "");
   const [weeklyHours, setWeeklyHours] = useState(
     initialRecord?.weeklyHours != null ? String(initialRecord.weeklyHours) : "",
   );
+  const [approvedOn, setApprovedOn] = useState(
+    initialRecord?.approvedOn ?? todayDateString(),
+  );
+  const [approvalConfirmed, setApprovalConfirmed] = useState(
+    Boolean(initialRecord),
+  );
+  const [notifySchedule, setNotifySchedule] = useState(false);
+  const draftKey = assistantshipDraftKey(initialRecord?.id, application?.id);
+  const [savedDraft, setSavedDraft] = useState<AssistantshipRegistrationDraft | null>(
+    () => readAssistantshipDraft(draftKey),
+  );
+  const [hasEdited, setHasEdited] = useState(false);
   const initialSemesterIdValue =
     initialRecord?.semesterId ??
     application?.semesterId ??
@@ -207,6 +232,80 @@ export default function RegisterAssistantshipDialog({
   const [update, { loading: updating }] = useMutation(UPDATE);
   const busy = saving || updating;
 
+  useEffect(() => {
+    if (!hasEdited) return;
+    writeAssistantshipDraft(draftKey, {
+      semesterId,
+      assignmentId,
+      selectedCareerId,
+      courseId,
+      courseNrc,
+      studentSearch: identity.search,
+      studentId: student?.id ?? "",
+      assistantshipNrc,
+      tariffId,
+      weeklyHours,
+      approvedOn,
+      startsOn,
+      endsOn,
+      approvalConfirmed,
+      notifySchedule,
+      schedules,
+    });
+  }, [
+    hasEdited,
+    draftKey,
+    semesterId,
+    assignmentId,
+    selectedCareerId,
+    courseId,
+    courseNrc,
+    identity.search,
+    student?.id,
+    assistantshipNrc,
+    tariffId,
+    weeklyHours,
+    approvedOn,
+    startsOn,
+    endsOn,
+    approvalConfirmed,
+    notifySchedule,
+    schedules,
+  ]);
+
+  const restoreDraft = () => {
+    if (!savedDraft) return;
+    if (!linkedAssignment && savedDraft.semesterId) {
+      setSemesterId(savedDraft.semesterId);
+      setAssignmentId(savedDraft.assignmentId);
+    }
+    setSelectedCareerId(savedDraft.selectedCareerId);
+    setCourseId(savedDraft.courseId);
+    setCourseNrc(savedDraft.courseNrc);
+    if (savedDraft.studentSearch || savedDraft.studentId) {
+      identity.restore({
+        search: savedDraft.studentSearch,
+        studentId: savedDraft.studentId,
+      });
+    }
+    setAssistantshipNrc(savedDraft.assistantshipNrc);
+    setTariffId(savedDraft.tariffId);
+    setWeeklyHours(savedDraft.weeklyHours);
+    if (savedDraft.approvedOn) setApprovedOn(savedDraft.approvedOn);
+    setStartsOn(savedDraft.startsOn);
+    setEndsOn(savedDraft.endsOn);
+    setApprovalConfirmed(savedDraft.approvalConfirmed);
+    setNotifySchedule(savedDraft.notifySchedule);
+    setSchedules(savedDraft.schedules);
+    setSavedDraft(null);
+    setHasEdited(true);
+  };
+
+  const discardDraft = () => {
+    clearAssistantshipDraft(draftKey);
+    setSavedDraft(null);
+  };
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (savingRef.current || !lookupReady || !selectedTariffBasis) return;
@@ -260,6 +359,7 @@ export default function RegisterAssistantshipDialog({
         error: (error: unknown) => t(`errors.${assistantshipErrorKey(error)}`),
       });
       await operation;
+      clearAssistantshipDraft(draftKey);
       onRegistered(semesterId);
     } catch {
       /* The toast shows the translated error; retain the form for correction. */
@@ -347,10 +447,27 @@ export default function RegisterAssistantshipDialog({
       <form
         id="assistantship-form"
         onSubmit={(event) => void submit(event)}
+        onChangeCapture={() => setHasEdited(true)}
         aria-busy={busy}
         inert={busy}
         className={`space-y-6 ${busy ? "opacity-60" : ""}`}
       >
+        {savedDraft && (
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm"
+          >
+            <p className="text-foreground">{t("form.draftNotice")}</p>
+            <div className="flex items-center gap-2">
+              <Button variant="secondary" onClick={restoreDraft}>
+                {t("form.restoreDraft")}
+              </Button>
+              <Button variant="tertiary" onClick={discardDraft}>
+                {t("form.discardDraft")}
+              </Button>
+            </div>
+          </div>
+        )}
         {application && (
           <p className="rounded-xl border border-border bg-muted p-3 text-sm">
             {applicationsText("completionContext", { name: application.name, subject: application.subject })}
@@ -378,7 +495,8 @@ export default function RegisterAssistantshipDialog({
             careers,
             courses: courses.data?.assistantshipCareerCourses ?? [],
             courseId,
-            nrc: initialRecord?.nrc ?? "",
+            nrc: courseNrc,
+            onNrcChange: setCourseNrc,
             onCareerChange: (value) => {
               setSelectedCareerId(value);
               setCourseId("");
@@ -416,7 +534,8 @@ export default function RegisterAssistantshipDialog({
                 <Input
                   {...field}
                   name="assistantshipNrc"
-                  defaultValue={initialRecord?.assistantshipNrc ?? ""}
+                  value={assistantshipNrc}
+                  onChange={(event) => setAssistantshipNrc(event.target.value)}
                   required
                   maxLength={50}
                 />
@@ -427,15 +546,19 @@ export default function RegisterAssistantshipDialog({
 
         <ScheduleFields
           value={schedules}
-          onChange={setSchedules}
+          onChange={(next) => {
+            setHasEdited(true);
+            setSchedules(next);
+          }}
           blocks={effectiveBlocks}
         />
 
         <AssistantshipPeriodFields
           semester={semester}
-          initialRecord={initialRecord}
+          approvedOn={approvedOn}
           startsOn={startsOn}
           endsOn={endsOn}
+          onApprovedOnChange={setApprovedOn}
           onStartsOnChange={setStartsOn}
           onEndsOnChange={setEndsOn}
         />
@@ -537,7 +660,8 @@ export default function RegisterAssistantshipDialog({
             <label className="flex min-h-11 items-start gap-3 text-sm font-medium leading-relaxed text-foreground">
               <input
                 name="approvalConfirmed"
-                defaultChecked={Boolean(initialRecord)}
+                checked={approvalConfirmed}
+                onChange={(event) => setApprovalConfirmed(event.target.checked)}
                 type="checkbox"
                 required
                 className="mt-1 size-4 shrink-0 accent-primary"
@@ -547,7 +671,13 @@ export default function RegisterAssistantshipDialog({
           </fieldset>
           {!initialRecord && (
             <label className="flex min-h-11 items-center gap-3 rounded-xl border border-border px-3 py-2 text-sm">
-              <input type="checkbox" name="notifySchedule" className="size-4 shrink-0 accent-primary" />
+              <input
+                type="checkbox"
+                name="notifySchedule"
+                checked={notifySchedule}
+                onChange={(event) => setNotifySchedule(event.target.checked)}
+                className="size-4 shrink-0 accent-primary"
+              />
               {t("form.notifySchedule")}
             </label>
           )}

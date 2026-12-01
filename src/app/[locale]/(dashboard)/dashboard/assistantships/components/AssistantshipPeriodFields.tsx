@@ -3,7 +3,7 @@ import { Input } from "@/components/ui/FormControls";
 import FormField from "@/components/ui/FormField";
 import type { Assistantship, SemesterOption } from "../graphql";
 
-function todayDateString() {
+export function todayDateString() {
   const now = new Date();
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, "0");
@@ -13,21 +13,22 @@ function todayDateString() {
 
 export default function AssistantshipPeriodFields({
   semester,
-  initialRecord,
+  approvedOn,
   startsOn,
   endsOn,
+  onApprovedOnChange,
   onStartsOnChange,
   onEndsOnChange,
 }: {
   semester?: SemesterOption;
-  initialRecord?: Assistantship;
+  approvedOn: string;
   startsOn: string;
   endsOn: string;
+  onApprovedOnChange: (value: string) => void;
   onStartsOnChange: (value: string) => void;
   onEndsOnChange: (value: string) => void;
 }) {
   const t = useTranslations("AssistantshipsPage");
-  const defaultApprovedOn = initialRecord?.approvedOn ?? todayDateString();
 
   return (
     <fieldset className="space-y-3">
@@ -40,7 +41,8 @@ export default function AssistantshipPeriodFields({
             <Input
               {...field}
               name="approvedOn"
-              defaultValue={defaultApprovedOn}
+              value={approvedOn}
+              onChange={(event) => onApprovedOnChange(event.target.value)}
               type="date"
               required
             />
