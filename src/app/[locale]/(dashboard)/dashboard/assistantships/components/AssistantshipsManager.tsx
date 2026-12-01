@@ -38,7 +38,9 @@ import AssistantshipDetailModal from "./AssistantshipDetailModal";
 import RegisterAssistantshipDialog from "./RegisterAssistantshipDialog";
 import AssistantshipTariffsDialog from "./AssistantshipTariffsDialog";
 import AssistantshipApplicationsDialog from "./AssistantshipApplicationsDialog";
+import AssistantshipLoadReview from "./AssistantshipLoadReview";
 import AssistantshipWorkflowGuide from "./AssistantshipWorkflowGuide";
+import Modal from "@/components/ui/Modal";
 import type { ApplicationDetail } from "../applications";
 
 function createClient() {
@@ -99,6 +101,12 @@ export function AssistantshipsWorkspace({ canManage }: { canManage: boolean }) {
   const [editing, setEditing] = useState<Assistantship | null>(null);
   const [detailItem, setDetailItem] = useState<Assistantship | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
+  const [loadReviewTarget, setLoadReviewTarget] = useState<{
+    semesterId: string;
+    studentId: string;
+    studentName: string;
+  } | null>(null);
+  const [loadReviewBusy, setLoadReviewBusy] = useState(false);
   const [tariffSemesterId, setTariffSemesterId] = useState<string | null>(null);
   const [applicationsOpen, setApplicationsOpen] = useState(false);
   const [applicationReviewId, setApplicationReviewId] = useState<string | null>(null);
@@ -378,7 +386,47 @@ export function AssistantshipsWorkspace({ canManage }: { canManage: boolean }) {
             setEditing(item);
             setDialogOpen(true);
           } : undefined}
+          onReviewLoad={canManage ? (item) => {
+            if (!item.studentId || !item.semesterId) return;
+            setDetailOpen(false);
+            setDetailItem(null);
+            setLoadReviewTarget({
+              semesterId: item.semesterId,
+              studentId: item.studentId,
+              studentName: item.assistantName,
+            });
+          } : undefined}
         />
+      )}
+
+      {canManage && loadReviewTarget && (
+        <Modal
+          isOpen
+          onClose={() => {
+            if (!loadReviewBusy) setLoadReviewTarget(null);
+          }}
+          closeOnEscape={!loadReviewBusy}
+          closeOnBackdropClick={!loadReviewBusy}
+          showCloseButton={!loadReviewBusy}
+          size="2xl"
+          title={loadReviewTarget.studentName}
+          closeLabel={t("form.close")}
+          footer={
+            <Button
+              variant="tertiary"
+              disabled={loadReviewBusy}
+              onClick={() => setLoadReviewTarget(null)}
+            >
+              {t("form.close")}
+            </Button>
+          }
+        >
+          <AssistantshipLoadReview
+            semesterId={loadReviewTarget.semesterId}
+            studentId={loadReviewTarget.studentId}
+            onBusy={setLoadReviewBusy}
+          />
+        </Modal>
       )}
 
       {canManage && applicationsOpen && (
