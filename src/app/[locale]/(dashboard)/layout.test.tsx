@@ -130,7 +130,7 @@ describe('DashboardLayout (sesión)', () => {
     expect(within(navigation).getByRole('link', { name: 'Gestión de justificaciones' })).toBeDefined();
     expect(within(navigation).getByRole('link', { name: 'Departamentos & Carreras' })).toBeDefined();
     expect(within(navigation).getByRole('link', { name: 'Proyectos' })).toBeDefined();
-    expect(within(navigation).getByRole('link', { name: 'Configuración' })).toBeDefined();
+    expect(within(navigation).getByRole('link', { name: 'Semestres y presupuesto' })).toBeDefined();
     expect(within(navigation).queryByRole('button')).toBeNull();
     expect(within(navigation).queryByRole('link', { name: 'Usuarios' })).toBeNull();
     expect(screen.getByRole('main').closest('.dashboard-workspace')).not.toBeNull();

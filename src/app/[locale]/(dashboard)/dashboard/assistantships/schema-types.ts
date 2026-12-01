@@ -33,10 +33,14 @@ export interface AssistantshipView {
   tariffId: string | null;
   tariffName: string | null;
   tariffRateClp: number | null;
+  tariffBasis: AssistantshipTariffBasis;
+  tariffReferenceMonthlyHours: number | null;
   estimatedAmountClp: number | null;
   state: AssistantshipState;
   schedules: Array<AssistantshipScheduleView>;
 }
+
+export type AssistantshipTariffBasis = "LEGACY_MONTHLY_WEEKLY_HOUR" | "SCHEDULED_HOURLY" | "SCHEDULED_MONTHLY_REFERENCE";
 
 export type AssistantshipState = "SCHEDULED" | "ACTIVE" | "COMPLETED";
 
@@ -45,6 +49,8 @@ export interface AssistantshipTariffOption {
   semesterId: string;
   name: string;
   monthlyRateClp: number;
+  basis: AssistantshipTariffBasis;
+  referenceMonthlyHours: number | null;
 }
 
 export interface AssistantshipBudgetSummary {
@@ -142,6 +148,8 @@ export interface SaveAssistantshipTariffInput {
   semesterId: string;
   name: string;
   monthlyRateClp: number;
+  basis?: AssistantshipTariffBasis | null;
+  referenceMonthlyHours?: number | null;
 }
 
 export interface RegisterAssistantshipInput {

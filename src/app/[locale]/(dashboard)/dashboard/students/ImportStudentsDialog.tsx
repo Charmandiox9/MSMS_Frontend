@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { FormSkeleton } from "@/components/ui/LoadingSkeletons";
+import { SkeletonStatus } from "@/components/ui/LoadingSkeletons";
+import Skeleton from "@/components/ui/Skeleton";
 import AcademicCsvImportDialog from "@/components/dashboard/academic/AcademicCsvImportDialog";
 import { apiFetch } from "@/lib/api";
 import type { StudentImportResult } from "@/types/students";
@@ -39,7 +40,15 @@ export default function ImportStudentsDialog({
       description={t("importDescription")}
       format="codigo_carrera;carrera;ADMISION;RUT;NOMBRE;AP_PATERNO;AP_MATERNO;EMAIL_ESTUDIANTE;EMAIL_PERSONAL;FECHA_NACIMIENTO"
       instructions={t("importRules")}
-      context={!catalog ? <FormSkeleton label={t("loading")} /> : <p className="text-sm text-muted-foreground">{t("genericImportHint")}</p>}
+      context={
+        !catalog ? (
+          <SkeletonStatus label={t("loading")}>
+            <Skeleton className="h-4 w-3/4 max-w-full" />
+          </SkeletonStatus>
+        ) : (
+          <p className="text-sm text-muted-foreground">{t("genericImportHint")}</p>
+        )
+      }
       template={{ fileName: "estudiantes.csv", content: templateContent }}
       fileLabel={t("file")}
       templateLabel={t("template")}

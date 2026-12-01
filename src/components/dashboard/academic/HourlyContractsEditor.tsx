@@ -1,5 +1,6 @@
 "use client";
 
+import { Input, Select } from "@/components/ui/FormControls";
 import { useEffect, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { apiFetch } from "@/lib/api";
@@ -11,10 +12,6 @@ import {
   type TeacherHourlyContracts,
 } from "@/types/hourly-payments";
 import type { CurrentCourseCatalog } from "@/types/academic";
-
-const fieldClass =
-  "mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30";
-
 export default function HourlyContractsEditor({
   semesterId,
   teacherId,
@@ -238,13 +235,12 @@ export default function HourlyContractsEditor({
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="text-sm">
                   {t("course")}
-                  <select
+                  <Select
                     required
                     value={line.nrc}
                     onChange={(event) =>
                       update(index, { nrc: event.target.value })
                     }
-                    className={fieldClass}
                   >
                     <option value="">{t("select")}</option>
                     {courses.map((course) => (
@@ -252,17 +248,16 @@ export default function HourlyContractsEditor({
                         {course.nrc} · {course.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <label className="text-sm">
                   {t("rate")}
-                  <select
+                  <Select
                     required
                     value={line.payRateId}
                     onChange={(event) =>
                       update(index, { payRateId: event.target.value })
                     }
-                    className={fieldClass}
                   >
                     <option value="">{t("select")}</option>
                     {catalog.rates.map((rate) => (
@@ -273,11 +268,11 @@ export default function HourlyContractsEditor({
                         {money(rate.hourlyRateClp)}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <label className="text-sm">
                   {t("component")}
-                  <select
+                  <Select
                     value={line.component}
                     onChange={(event) =>
                       update(index, {
@@ -285,30 +280,28 @@ export default function HourlyContractsEditor({
                           .value as HourlyContractInput["component"],
                       })
                     }
-                    className={fieldClass}
                   >
                     {teachingComponents.map((component) => (
                       <option key={component} value={component}>
                         {t(`components.${component}`)}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <label className="text-sm">
                   {t("parallel")}
-                  <input
+                  <Input
                     required
                     maxLength={50}
                     value={line.parallel}
                     onChange={(event) =>
                       update(index, { parallel: event.target.value })
                     }
-                    className={fieldClass}
                   />
                 </label>
                 <label className="text-sm">
                   {t("hours")}
-                  <input
+                  <Input
                     required
                     type="number"
                     min="0.01"
@@ -318,12 +311,11 @@ export default function HourlyContractsEditor({
                     onChange={(event) =>
                       update(index, { directHours: Number(event.target.value) })
                     }
-                    className={fieldClass}
                   />
                 </label>
                 <label className="text-sm">
                   {t("startsOn")}
-                  <input
+                  <Input
                     required
                     type="date"
                     value={line.startsOn}
@@ -331,12 +323,11 @@ export default function HourlyContractsEditor({
                     onChange={(event) =>
                       update(index, { startsOn: event.target.value })
                     }
-                    className={fieldClass}
                   />
                 </label>
                 <label className="text-sm">
                   {t("endsOn")}
-                  <input
+                  <Input
                     required
                     type="date"
                     value={line.endsOn}
@@ -344,7 +335,6 @@ export default function HourlyContractsEditor({
                     onChange={(event) =>
                       update(index, { endsOn: event.target.value })
                     }
-                    className={fieldClass}
                   />
                 </label>
               </div>

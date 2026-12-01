@@ -1,3 +1,4 @@
+import { Input, Select } from "@/components/ui/FormControls";
 import EmailInput from "@/components/ui/EmailInput";
 import { Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -45,8 +46,8 @@ export default function RepositoryParticipants({
           >
             <label className="text-sm font-medium">
               {t("fields.teacherId")}
-              <select
-                className={fieldClass}
+              <Select
+                className="mt-2"
                 value={item.teacherId ?? ""}
                 onChange={(event) => {
                   const teacher = teachers.find(
@@ -67,12 +68,12 @@ export default function RepositoryParticipants({
                     {teacher.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="text-sm font-medium">
               {t("fields.name")}
-              <input
-                className={fieldClass}
+              <Input
+                className="mt-2"
                 required
                 maxLength={200}
                 value={item.name}
@@ -84,8 +85,8 @@ export default function RepositoryParticipants({
             </label>
             <label className="text-sm font-medium">
               {t("fields.role")}
-              <input
-                className={fieldClass}
+              <Input
+                className="mt-2"
                 required
                 maxLength={100}
                 value={item.role}
@@ -110,8 +111,8 @@ export default function RepositoryParticipants({
                 </label>
                 <label className="text-sm font-medium">
                   {t("fields.gender")}
-                  <input
-                    className={fieldClass}
+                  <Input
+                    className="mt-2"
                     maxLength={100}
                     value={item.gender ?? ""}
                     onChange={(event) =>

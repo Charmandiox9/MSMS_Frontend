@@ -1,6 +1,10 @@
 "use client";
+import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
+import Button from "@/components/ui/Button";
+import { Input, Select } from "@/components/ui/FormControls";
+import PaginationControls from "@/components/ui/PaginationControls";
 import { useEffect, useState } from "react";
-import { Download, Loader2 } from "lucide-react";
+import { Download } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
@@ -27,8 +31,6 @@ type Report = {
   rows: Record<string, string | number | null>[];
   totalRows?: number;
 };
-const control =
-  "h-11 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:border-primary";
 
 export default function AcademicReports() {
   const t = useTranslations("ReportsPage");
@@ -177,7 +179,7 @@ export default function AcademicReports() {
       setExporting(false);
     }
   };
-  if (!activeRole) return <PageSkeleton label={t("loading")} />;
+  if (!activeRole) return <PageSkeleton label={t("loading")} layout="table" actionCount={1} filterCount={4} filterColumnsClassName="md:grid-cols-4" tableColumns={6} />;
   if (!allowed)
     return (
       <p role="alert" className="py-12 text-muted-foreground">
@@ -197,30 +199,24 @@ export default function AcademicReports() {
   ].includes(dataset);
   return (
     <section className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-black text-foreground">{t("title")}</h1>
-          <p className="mt-2 text-sm text-muted-foreground">{t("subtitle")}</p>
-        </div>
-        <button
-          type="button"
-          disabled={loading || error || exporting || !report?.rows.length}
-          onClick={() => void exportReport()}
-          className="flex items-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground disabled:opacity-50"
-        >
-          {exporting ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Download className="h-4 w-4" />
-          )}
-          {t("export")}
-        </button>
-      </header>
+      <DashboardPageHeader
+        title={t("title")}
+        subtitle={t("subtitle")}
+        actions={
+          <Button
+            loading={exporting}
+            disabled={loading || error || !report?.rows.length}
+            onClick={() => void exportReport()}
+          >
+            {!exporting && <Download aria-hidden="true" className="size-4" />}
+            {t("export")}
+          </Button>
+        }
+      />
       <div className="grid gap-3 rounded-2xl border border-border bg-card p-4 md:grid-cols-4">
         <label className="grid gap-2 text-xs font-semibold text-muted-foreground">
           {t("dataset")}
-          <select
-            className={control}
+          <Select
             value={dataset}
             onChange={(event) => {
               setPage(1);
@@ -232,12 +228,11 @@ export default function AcademicReports() {
                 {t(`datasets.${item}`)}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className="grid gap-2 text-xs font-semibold text-muted-foreground">
           {t("semester")}
-          <select
-            className={control}
+          <Select
             value={semesterId}
             onChange={(event) => {
               setPage(1);
@@ -250,13 +245,12 @@ export default function AcademicReports() {
                 {item.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className="grid gap-2 text-xs font-semibold text-muted-foreground">
           {t("search")}
-          <input
+          <Input
             type="search"
-            className={control}
             value={search}
             onChange={(event) => {
               setPage(1);
@@ -267,8 +261,7 @@ export default function AcademicReports() {
         {supportsYear && (
           <label className="grid gap-2 text-xs font-semibold text-muted-foreground">
             {t("year")}
-            <input
-              className={control}
+            <Input
               type="number"
               min={1900}
               max={2200}
@@ -287,13 +280,12 @@ export default function AcademicReports() {
           className="rounded-2xl border border-destructive/30 p-5 text-destructive"
         >
           {t("error")}
-          <button
-            type="button"
+          <Button
+            variant="tertiary"
             onClick={() => setRetry((current) => current + 1)}
-            className="ml-3 underline"
           >
             {t("retry")}
-          </button>
+          </Button>
         </div>
       ) : loading ? (
         <TableSkeleton columns={6} label={t("loading")} />
@@ -335,30 +327,14 @@ export default function AcademicReports() {
               </tbody>
             </table>
           </div>
-          <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-4 text-sm text-muted-foreground">
-            <p>{t("rows", { count: rowCount })}</p>
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                disabled={page === 1}
-                onClick={() => setPage((current) => current - 1)}
-                className="disabled:opacity-40"
-              >
-                {t("previous")}
-              </button>
-              <span>
-                {page} / {pages}
-              </span>
-              <button
-                type="button"
-                disabled={page === pages}
-                onClick={() => setPage((current) => current + 1)}
-                className="disabled:opacity-40"
-              >
-                {t("next")}
-              </button>
-            </div>
-          </footer>
+          <PaginationControls
+            variant="tableFooter"
+            page={page}
+            totalPages={pages}
+            onPageChange={setPage}
+            totalItems={rowCount}
+            showSinglePage
+          />
         </div>
       )}
     </section>

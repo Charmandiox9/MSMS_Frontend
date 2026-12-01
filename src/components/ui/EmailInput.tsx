@@ -1,5 +1,6 @@
 "use client";
 
+import { Input } from "./FormControls";
 import type { ComponentProps } from "react";
 
 /** Normalize on blur so typing and cursor movement remain native. */
@@ -9,7 +10,7 @@ export default function EmailInput({
   ...props
 }: Omit<ComponentProps<"input">, "type">) {
   return (
-    <input
+    <Input
       {...props}
       type="email"
       autoCapitalize="none"

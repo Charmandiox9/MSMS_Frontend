@@ -14,15 +14,20 @@ export default function LoginSquid() {
     const updateViewport = () => setIsDesktop(desktopQuery.matches);
 
     updateViewport();
-    desktopQuery.addEventListener('change', updateViewport);
-    return () => desktopQuery.removeEventListener('change', updateViewport);
+    if (typeof desktopQuery.addEventListener === 'function') {
+      desktopQuery.addEventListener('change', updateViewport);
+      return () => desktopQuery.removeEventListener('change', updateViewport);
+    }
+
+    desktopQuery.addListener(updateViewport);
+    return () => desktopQuery.removeListener(updateViewport);
   }, []);
 
   if (!isDesktop) return null;
 
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 z-[1] w-[72.5%] opacity-90">
-      <Hero3D />
+      <Hero3D variant="login" />
     </div>
   );
 }

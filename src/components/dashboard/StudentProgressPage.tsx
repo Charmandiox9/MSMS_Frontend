@@ -18,7 +18,11 @@ import { Link } from "@/i18n/routing";
 import { useActiveRole } from "@/context/ActiveRoleContext";
 import { apiFetch } from "@/lib/api";
 import { PageSkeleton } from "@/components/ui/LoadingSkeletons";
-import Modal from "@/components/ui/Modal";
+import FormField from "@/components/ui/FormField";
+import FormModal from "@/components/ui/FormModal";
+import Button from "@/components/ui/Button";
+import { Input, Select } from "@/components/ui/FormControls";
+import DashboardPageHeader from "./DashboardPageHeader";
 import type { CourseOption, StudentProgress } from "@/types/careers";
 
 interface SemesterOption { id: string; name: string }
@@ -71,6 +75,7 @@ function CurriculumNotice({
 
 export default function StudentProgressPage({ studentId }: { studentId: string }) {
   const t = useTranslations("StudentProgressPage");
+  const formId = useId();
   const { activeRole } = useActiveRole();
   const canManage = activeRole === "SYSTEM_ADMIN" || activeRole === "ACADEMIC_SECRETARY";
   const [progress, setProgress] = useState<StudentProgress | null>(null);
@@ -131,20 +136,59 @@ export default function StudentProgressPage({ studentId }: { studentId: string }
     }
   };
 
-  if (loading || !activeRole) return <PageSkeleton label={t("loading")} />;
-  if (error || !progress) return <div role="alert" className="rounded-xl bg-destructive/10 p-4 text-sm text-danger">{error ?? t("errors.load")}<button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1); }} className="ml-3 underline">{t("retry")}</button></div>;
+  if (loading || !activeRole) return <PageSkeleton label={t("loading")} layout="progress" actionCount={1} />;
+  if (error || !progress) {
+    return (
+      <div role="alert" className="flex flex-wrap items-center gap-2 rounded-xl bg-danger-surface p-4 text-sm text-danger">
+        {error ?? t("errors.load")}
+        <Button
+          variant="tertiary"
+          onClick={() => {
+            setLoading(true);
+            setReload((value) => value + 1);
+          }}
+        >
+          {t("retry")}
+        </Button>
+      </div>
+    );
+  }
 
   const courseIds = new Set(progress.courses.map((course) => course.courseId));
   const otherAttempts = progress.attempts.filter((attempt) => !courseIds.has(attempt.courseId));
   const version = progress.student.curriculumVersion;
+  const career = version?.career ?? progress.student.career;
 
   return (
     <div className="space-y-6">
-      <Link href="/dashboard/students" className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"><ArrowLeft className="h-4 w-4" />{t("back")}</Link>
-      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div><p className="text-xs font-bold uppercase tracking-widest text-primary">{t("eyebrow")}</p><h1 className="mt-2 text-3xl font-black tracking-tight text-foreground">{progress.student.name}</h1>{progress.student.email && <p className="mt-1 text-sm text-muted-foreground">{progress.student.email}</p>}{(version?.career ?? progress.student.career) && <p className="mt-2 text-sm font-semibold text-foreground">{version?.career.name ?? progress.student.career?.name}{version && ` · ${t("cohort", { year: version.cohortYear })}`}</p>}</div>
-        {canManage && version && <button type="button" onClick={() => setEditorOpen(true)} className="inline-flex min-h-11 items-center gap-2 self-start rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:opacity-90 sm:self-auto"><Plus className="h-4 w-4" />{t("recordAttempt")}</button>}
-      </header>
+      <Link
+        href="/dashboard/students"
+        className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      >
+        <ArrowLeft aria-hidden="true" className="size-4" />
+        {t("back")}
+      </Link>
+      <DashboardPageHeader
+        eyebrow={t("eyebrow")}
+        title={progress.student.name}
+        subtitle={(progress.student.email || career) && (
+          <>
+            {progress.student.email && <span className="block">{progress.student.email}</span>}
+            {career && (
+              <span className="block font-semibold text-foreground">
+                {career.name}
+                {version && ` · ${t("cohort", { year: version.cohortYear })}`}
+              </span>
+            )}
+          </>
+        )}
+        actions={canManage && version && (
+          <Button onClick={() => setEditorOpen(true)}>
+            <Plus aria-hidden="true" className="size-4" />
+            {t("recordAttempt")}
+          </Button>
+        )}
+      />
       {!version ? (
         <CurriculumNotice
           icon={progress.student.career ? BookOpenCheck : GraduationCap}
@@ -189,14 +233,107 @@ export default function StudentProgressPage({ studentId }: { studentId: string }
           {otherAttempts.length > 0 && <section className="space-y-3"><h2 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">{t("otherAttempts")}</h2><ul className="space-y-2">{otherAttempts.map((attempt) => <li key={attempt.id} className="rounded-xl border border-border bg-card p-4 text-sm"><span className="font-bold text-foreground">{attempt.course.code ? `${attempt.course.code} · ` : ""}{attempt.course.name}</span><span className="ml-2 text-xs text-muted-foreground">{t("attempt", { number: attempt.attemptNumber })} · {attempt.semester.name} · {t(`outcomes.${attempt.outcome}`)}</span></li>)}</ul></section>}
         </>
       )}
-      {editorOpen && version && <Modal isOpen title={t("recordTitle")} description={t("recordDescription")} size="lg" closeLabel={t("close")} onClose={() => { if (!saving) setEditorOpen(false); }} closeOnEscape={!saving} closeOnBackdropClick={!saving} footer={<><button type="button" disabled={saving} onClick={() => setEditorOpen(false)} className="rounded-xl border border-border px-4 py-2 text-sm font-bold">{t("cancel")}</button><button form="course-attempt" type="submit" disabled={saving || !courseId || !semesterId} className="rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground disabled:opacity-50">{t("save")}</button></>}>
-        <form id="course-attempt" onSubmit={(event) => void submit(event)} className="space-y-4">
-          <label className="block text-sm font-semibold">{t("course")}<select required value={courseId} onChange={(event) => setCourseId(event.target.value)} className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm">{<option value="">{t("selectCourse")}</option>}{courseOptions.map((course) => <option key={course.id} value={course.id}>{course.code ? `${course.code} · ` : ""}{course.name}</option>)}</select></label>
-          <label className="block text-sm font-semibold">{t("semesterSelect")}<select required value={semesterId} onChange={(event) => setSemesterId(event.target.value)} className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"><option value="">{t("selectSemester")}</option>{semesters.map((semester) => <option key={semester.id} value={semester.id}>{semester.name}</option>)}</select></label>
-          <label className="block text-sm font-semibold">{t("result")}<select value={outcome} onChange={(event) => setOutcome(event.target.value as "PASSED" | "FAILED")} className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"><option value="PASSED">{t("outcomes.PASSED")}</option><option value="FAILED">{t("outcomes.FAILED")}</option></select></label>
-          <label className="block text-sm font-semibold">{t("nrcOptional")}<input maxLength={50} value={nrc} onChange={(event) => setNrc(event.target.value)} className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm" /></label>
-        </form>
-      </Modal>}
+      {editorOpen && version && (
+        <FormModal
+          isOpen
+          title={t("recordTitle")}
+          description={t("recordDescription")}
+          size="lg"
+          closeLabel={t("close")}
+          showCloseButton={!saving}
+          onClose={() => {
+            if (!saving) setEditorOpen(false);
+          }}
+          closeOnEscape={!saving}
+          closeOnBackdropClick={!saving}
+          footer={
+            <>
+              <Button
+                variant="tertiary"
+                disabled={saving}
+                data-modal-dismiss
+                onClick={() => setEditorOpen(false)}
+              >
+                {t("cancel")}
+              </Button>
+              <Button
+                form={formId}
+                type="submit"
+                disabled={!courseId || !semesterId}
+                loading={saving}
+              >
+                {t(saving ? "saving" : "save")}
+              </Button>
+            </>
+          }
+        >
+          <form
+            id={formId}
+            onSubmit={(event) => void submit(event)}
+            aria-busy={saving}
+            className="space-y-4"
+          >
+            <FormField id={`${formId}-course`} label={t("course")}>
+              {(attributes) => (
+                <Select
+                  {...attributes}
+                  required
+                  value={courseId}
+                  onChange={(event) => setCourseId(event.target.value)}
+                >
+                  <option value="">{t("selectCourse")}</option>
+                  {courseOptions.map((course) => (
+                    <option key={course.id} value={course.id}>
+                      {course.code ? `${course.code} · ` : ""}{course.name}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </FormField>
+            <FormField id={`${formId}-semesterSelect`} label={t("semesterSelect")}>
+              {(attributes) => (
+                <Select
+                  {...attributes}
+                  required
+                  value={semesterId}
+                  onChange={(event) => setSemesterId(event.target.value)}
+                >
+                  <option value="">{t("selectSemester")}</option>
+                  {semesters.map((semester) => (
+                    <option key={semester.id} value={semester.id}>
+                      {semester.name}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </FormField>
+            <FormField id={`${formId}-result`} label={t("result")}>
+              {(attributes) => (
+                <Select
+                  {...attributes}
+                  value={outcome}
+                  onChange={(event) =>
+                    setOutcome(event.target.value as "PASSED" | "FAILED")
+                  }
+                >
+                  <option value="PASSED">{t("outcomes.PASSED")}</option>
+                  <option value="FAILED">{t("outcomes.FAILED")}</option>
+                </Select>
+              )}
+            </FormField>
+            <FormField id={`${formId}-nrcOptional`} label={t("nrcOptional")}>
+              {(attributes) => (
+                <Input
+                  {...attributes}
+                  maxLength={50}
+                  value={nrc}
+                  onChange={(event) => setNrc(event.target.value)}
+                />
+              )}
+            </FormField>
+          </form>
+        </FormModal>
+      )}
     </div>
   );
 }

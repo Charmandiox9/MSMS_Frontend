@@ -13,11 +13,11 @@ import {
   User,
 } from "lucide-react";
 import Modal from "@/components/ui/Modal";
+import Button from "@/components/ui/Button";
 import type { Assistantship } from "../graphql";
 import type { AssistantshipBlockOption } from "../schema-types";
-
-const time = (minute: number) =>
-  `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
+import { formatScheduleTime } from "../assistantship-schedule";
+import { useAssistantshipTariffLabels } from "./use-assistantship-tariff-labels";
 
 const stateBadgeClasses = {
   ACTIVE:
@@ -44,7 +44,9 @@ export default function AssistantshipDetailModal({
   onEdit,
 }: AssistantshipDetailModalProps) {
   const t = useTranslations("AssistantshipsPage");
+  const modalText = useTranslations("Modal");
   const format = useFormatter();
+  const tariffLabels = useAssistantshipTariffLabels();
 
   if (!item) return null;
 
@@ -70,6 +72,7 @@ export default function AssistantshipDetailModal({
       size="2xl"
       eyebrow={t("detail.eyebrow")}
       title={item.assistantName}
+      closeLabel={modalText("close")}
       description={`${item.courseName}${item.courseCode ? ` · ${item.courseCode}` : ""}`}
       footer={
         <div className="flex w-full flex-wrap items-center justify-between gap-3">
@@ -79,26 +82,20 @@ export default function AssistantshipDetailModal({
             </span>{" "}
             {item.assistantshipNrc ?? "—"}
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="btn-cta-secondary"
-            >
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+            <Button variant="secondary" onClick={onClose}>
               {t("form.close")}
-            </button>
+            </Button>
             {onEdit && (
-              <button
-                type="button"
+              <Button
                 onClick={() => {
                   onClose();
                   onEdit(item);
                 }}
-                className="btn-cta-primary"
               >
                 <Pencil className="h-4 w-4" aria-hidden="true" />
                 {t("edit")}
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -226,7 +223,18 @@ export default function AssistantshipDetailModal({
           {item.tariffName ? (
             <div className="grid gap-4 text-sm sm:grid-cols-3">
               <div><p className="text-xs text-muted-foreground">{t("tariffs.selected")}</p><p className="font-semibold text-foreground">{item.tariffName}</p></div>
-              <div><p className="text-xs text-muted-foreground">{t("tariffs.monthlyRate")}</p><p className="font-semibold text-foreground">{format.number(item.tariffRateClp ?? 0, { style: "currency", currency: "CLP", maximumFractionDigits: 0 })}</p></div>
+              <div>
+                <p className="text-xs text-muted-foreground">
+                  {tariffLabels.amountLabel(item.tariffBasis)}
+                </p>
+                <p className="font-semibold text-foreground">
+                  {item.tariffRateClp === null ? "—" : tariffLabels.price(
+                    item.tariffRateClp,
+                    item.tariffBasis,
+                    item.tariffReferenceMonthlyHours,
+                  )}
+                </p>
+              </div>
               <div><p className="text-xs text-muted-foreground">{t("tariffs.estimatedTotal")}</p><p className="font-semibold text-foreground">{item.estimatedAmountClp === null ? "—" : format.number(item.estimatedAmountClp, { style: "currency", currency: "CLP", maximumFractionDigits: 0 })}</p></div>
             </div>
           ) : <p className="text-sm text-muted-foreground">{t("tariffs.legacyUnpriced")}</p>}
@@ -251,7 +259,7 @@ export default function AssistantshipDetailModal({
                     </p>
                     <p className="text-muted-foreground font-mono">
                       {blockLabel(schedule.startsAtMinute, schedule.endsAtMinute)}
-                      {time(schedule.startsAtMinute)} – {time(schedule.endsAtMinute)}
+                      {formatScheduleTime(schedule.startsAtMinute)} – {formatScheduleTime(schedule.endsAtMinute)}
                     </p>
                   </div>
                   {schedule.location && (

@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   fireEvent,
   render,
@@ -23,7 +23,9 @@ import {
   type Assistantship,
   type Filters,
 } from "../graphql";
-import { AssistantshipsWorkspace } from "./AssistantshipsManager";
+import { installFakeApi } from "@/test/fake-api";
+import { renderAs } from "@/test/render";
+import AssistantshipsManager, { AssistantshipsWorkspace } from "./AssistantshipsManager";
 import RegisterAssistantshipDialog from "./RegisterAssistantshipDialog";
 
 const notifications = vi.hoisted(() => ({
@@ -85,6 +87,8 @@ const item: Assistantship & { __typename: "AssistantshipView" } = {
   tariffId: "tariff",
   tariffName: "Base",
   tariffRateClp: 10000,
+  tariffBasis: "LEGACY_MONTHLY_WEEKLY_HOUR",
+  tariffReferenceMonthlyHours: null,
   estimatedAmountClp: 204000,
   state: "ACTIVE",
   schedules: [],
@@ -115,7 +119,7 @@ const optionsMock = {
 };
 const tariffsMock = {
   request: { query: TARIFFS, variables: () => true },
-  result: { data: { assistantshipTariffs: [{ id: "tariff", semesterId: semester.id, name: "Base", monthlyRateClp: 10000 }] } },
+  result: { data: { assistantshipTariffs: [{ id: "tariff", semesterId: semester.id, name: "Base", monthlyRateClp: 10000, basis: "LEGACY_MONTHLY_WEEKLY_HOUR", referenceMonthlyHours: null }] } },
   maxUsageCount: 30,
 };
 const budgetMock = {
@@ -171,45 +175,99 @@ beforeAll(() => {
   };
 });
 beforeEach(() => vi.clearAllMocks());
+afterEach(() => vi.unstubAllGlobals());
 
 describe("assistantship management", { timeout: 15000 }, () => {
-  it("provides read-only history to the analyst", async () => {
-    render(
-      <NextIntlClientProvider locale="es" messages={messages}>
-        <MockedProvider
-          mocks={[
-            optionsMock,
-            budgetMock,
-            {
-              request: { query: HISTORY, variables: () => true },
-              result: {
-                data: {
-                  assistantships: {
-                    items: [item],
-                    total: 1,
-                    assistants: 1,
-                    semesters: 1,
-                    page: 1,
-                    totalPages: 1,
-                  },
-                },
-              },
+  it.each(["ACADEMIC_PROCESS_ANALYST", "TEACHING_SUPPORT_COORDINATOR"] as const)(
+    "exposes assistantship management actions for %s",
+    async (role) => {
+      const responses = {
+        AssistantshipOptions: optionsMock.result,
+        AssistantshipBudgetSummary: budgetMock.result,
+        Assistantships: {
+          data: {
+            assistantships: {
+              items: [item],
+              total: 1,
+              assistants: 1,
+              semesters: 1,
+              page: 1,
+              totalPages: 1,
             },
-          ]}
-        >
-          <AssistantshipsWorkspace readOnly />
-        </MockedProvider>
-      </NextIntlClientProvider>,
-    );
+          },
+        },
+      };
+      installFakeApi({
+        "POST /graphql": ({ body }) => {
+          const { operationName } = body as {
+            operationName: keyof typeof responses;
+          };
+          return { body: responses[operationName] };
+        },
+      });
+      renderAs(<AssistantshipsManager />, [role]);
+
+      expect(await screen.findByText("Ana Pérez")).toBeDefined();
+      expect(
+        await screen.findByRole("button", { name: "Configurar tarifas" }),
+      ).toBeDefined();
+      expect(
+        screen.getByRole<HTMLButtonElement>("button", {
+          name: "Registrar ayudantía",
+        }).disabled,
+      ).toBe(false);
+      expect(screen.getByRole("button", { name: "Editar" })).toBeDefined();
+      expect(
+        screen.getByRole("button", { name: "Revisar postulaciones" }),
+      ).toBeDefined();
+    },
+  );
+
+  it("keeps management actions hidden for academic secretaries", async () => {
+    const responses = {
+      AssistantshipOptions: optionsMock.result,
+      AssistantshipBudgetSummary: budgetMock.result,
+      Assistantships: {
+        data: {
+          assistantships: {
+            items: [item],
+            total: 1,
+            assistants: 1,
+            semesters: 1,
+            page: 1,
+            totalPages: 1,
+          },
+        },
+      },
+    };
+    installFakeApi({
+      "POST /graphql": ({ body }) => {
+        const { operationName } = body as {
+          operationName: keyof typeof responses;
+        };
+        return { body: responses[operationName] };
+      },
+    });
+
+    renderAs(<AssistantshipsManager />, ["ACADEMIC_SECRETARY"]);
+
     expect(await screen.findByText("Ana Pérez")).toBeDefined();
+    expect(
+      screen.queryByRole("button", { name: "Configurar tarifas" }),
+    ).toBeNull();
     expect(
       screen.queryByRole("button", { name: "Registrar ayudantía" }),
     ).toBeNull();
     expect(screen.queryByRole("button", { name: "Editar" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Ver detalle" })).toBeDefined();
   });
 
   it("prefills an existing assistantship and sends the update mutation", async () => {
-    const result = vi.fn(() => ({ data: { updateAssistantship: item } }));
+    const result = vi.fn(() => ({
+      data: {
+        updateAssistantship: { ...item, scheduleNotificationSent: false },
+      },
+    }));
     const onRegistered = vi.fn();
     render(
       <NextIntlClientProvider locale="es" messages={messages}>
@@ -305,7 +363,7 @@ describe("assistantship management", { timeout: 15000 }, () => {
         timeZone="America/Santiago"
       >
         <MockedProvider mocks={[optionsMock, budgetMock, historyMock]}>
-          <AssistantshipsWorkspace />
+          <AssistantshipsWorkspace canManage />
         </MockedProvider>
       </NextIntlClientProvider>,
     );
@@ -359,7 +417,13 @@ describe("assistantship management", { timeout: 15000 }, () => {
       (variables: { input: Record<string, unknown> }) => {
         void variables;
         return {
-          data: { registerAssistantship: { ...item, semesterId: past.id } },
+          data: {
+            registerAssistantship: {
+              ...item,
+              semesterId: past.id,
+              scheduleNotificationSent: false,
+            },
+          },
         };
       },
     );
@@ -394,6 +458,7 @@ describe("assistantship management", { timeout: 15000 }, () => {
                 query: CAREER_COURSES,
                 variables: { careerId: "career" },
               },
+              delay: 100,
               result: {
                 data: {
                   assistantshipCareerCourses: [
@@ -417,14 +482,29 @@ describe("assistantship management", { timeout: 15000 }, () => {
         </MockedProvider>
       </NextIntlClientProvider>,
     );
+    const academicFields = screen.getByRole("group", {
+      name: "Semestre y asignatura",
+    });
+    const academicGrid = academicFields.querySelector(".grid");
+    expect(academicGrid?.className).toContain("sm:grid-cols-2");
+    expect(academicGrid?.className).not.toContain("xl:grid-cols-4");
     fireEvent.change(
       screen.getByLabelText("Buscar estudiante por nombre, RUT o correo"),
       {
         target: { value: "12345678-9" },
       },
     );
-    fireEvent.click(await screen.findByRole("button", { name: /Ana Pérez/ }));
-    await screen.findByRole("option", { name: /Biología marina · BIO101/ });
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Ana Pérez/ }, { timeout: 5000 }),
+    );
+    expect(academicFields.querySelector("#register-assignment")).toBeNull();
+    expect(academicFields.querySelector('[role="status"]')).not.toBeNull();
+    await screen.findByRole(
+      "option",
+      { name: /Biología marina · BIO101/ },
+      { timeout: 5000 },
+    );
+    expect(academicFields.querySelector("#register-assignment")).not.toBeNull();
     fireEvent.change(screen.getByLabelText("Asignatura de la carrera"), {
       target: { value: "course" },
     });
@@ -486,7 +566,7 @@ describe("assistantship management", { timeout: 15000 }, () => {
             },
           ]}
         >
-          <AssistantshipsWorkspace />
+          <AssistantshipsWorkspace canManage />
         </MockedProvider>
       </NextIntlClientProvider>,
     );
@@ -672,7 +752,7 @@ describe("assistantship management", { timeout: 15000 }, () => {
             },
           ]}
         >
-          <AssistantshipsWorkspace readOnly />
+          <AssistantshipsWorkspace canManage />
         </MockedProvider>
       </NextIntlClientProvider>,
     );
@@ -722,18 +802,21 @@ describe("assistantship management", { timeout: 15000 }, () => {
             },
           ]}
         >
-          <AssistantshipsWorkspace />
+          <AssistantshipsWorkspace canManage />
         </MockedProvider>
       </NextIntlClientProvider>,
     );
-    expect(await screen.findByText("Ana Pérez")).toBeDefined();
-    const exportBtn = screen.getByRole("button", {
+    const history = screen.getByRole("region", { name: "Registro por semestre" });
+    const exportBtn = within(history).getByRole("button", {
       name: "Exportar historial",
-    });
+    }) as HTMLButtonElement;
+    expect(exportBtn.disabled).toBe(true);
+    expect(await within(history).findByText("Ana Pérez")).toBeDefined();
+    expect(exportBtn.disabled).toBe(false);
     fireEvent.click(exportBtn);
 
     expect(createObjectURLMock).toHaveBeenCalled();
-    expect(revokeObjectURLMock).toHaveBeenCalled();
+    await waitFor(() => expect(revokeObjectURLMock).toHaveBeenCalled());
     expect(notifications.success).toHaveBeenCalledWith(
       "Historial exportado correctamente.",
     );

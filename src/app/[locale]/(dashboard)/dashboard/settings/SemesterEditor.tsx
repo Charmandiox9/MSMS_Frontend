@@ -1,5 +1,7 @@
 "use client";
 
+import Button from "@/components/ui/Button";
+import { Input } from "@/components/ui/FormControls";
 import { useId, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -14,8 +16,6 @@ export type Semester = {
   isActive: boolean;
 };
 
-const fieldClass =
-  "mt-1.5 block h-11 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-base text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 export default function SemesterEditor({
   semester,
@@ -71,6 +71,7 @@ export default function SemesterEditor({
       isOpen
       title={t(semester ? "edit" : "activationTitle")}
       description={semester ? undefined : t("activationHint")}
+      size="2xl"
       onClose={() => {
         if (!saving) onClose();
       }}
@@ -79,23 +80,23 @@ export default function SemesterEditor({
       closeLabel={t("close")}
       footer={
         <>
-          <button
+          <Button
             type="button"
             data-modal-dismiss
             onClick={onClose}
             disabled={saving}
-            className="min-h-11 rounded-lg border border-border px-4 text-sm font-semibold"
+            variant="tertiary"
           >
             {t("cancel")}
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
             form={id}
             disabled={saving}
-            className="min-h-11 rounded-lg bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-50"
+            loading={saving}
           >
             {t(saving ? "saving" : semester ? "saveChanges" : "activate")}
-          </button>
+          </Button>
         </>
       }
     >
@@ -116,36 +117,33 @@ export default function SemesterEditor({
         )}
         <label className="min-w-0 text-sm font-semibold sm:col-span-2">
           {t("name")}
-          <input
+          <Input
             name="name"
             required
             maxLength={100}
             defaultValue={semester?.name}
             disabled={saving}
-            placeholder={t("namePlaceholder")}
-            className={fieldClass}
+            placeholder={t("namePlaceholder")} className="mt-2"
           />
         </label>
         <label className="min-w-0 text-sm font-semibold">
           {t("startsOn")}
-          <input
+          <Input
             name="startsOn"
             required
             type="date"
             defaultValue={semester?.startsOn.slice(0, 10)}
-            disabled={saving}
-            className={fieldClass}
+            disabled={saving} className="mt-2"
           />
         </label>
         <label className="min-w-0 text-sm font-semibold">
           {t("endsOn")}
-          <input
+          <Input
             name="endsOn"
             required
             type="date"
             defaultValue={semester?.endsOn.slice(0, 10)}
-            disabled={saving}
-            className={fieldClass}
+            disabled={saving} className="mt-2"
           />
         </label>
       </form>

@@ -1,5 +1,6 @@
 'use client';
 
+import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
 import { LayoutDashboard } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -8,12 +9,7 @@ export default function GenericDashboard() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-black tracking-tight text-foreground md:text-3xl">
-          {t('title')}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t('subtitle')}</p>
-      </div>
+      <DashboardPageHeader title={t('title')} subtitle={t('subtitle')} />
 
       <div className="flex min-h-[300px] flex-col items-center justify-center rounded-2xl border border-border bg-card p-8 text-center">
         <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/30 bg-primary/10 text-primary">

@@ -75,6 +75,8 @@ describe("DashboardAccountMenu", () => {
     fireEvent.click(rolePickerButton);
 
     const options = screen.getByRole("region", { name: "Roles disponibles" });
+    expect(options.className).toContain("overflow-visible");
+    expect(options.className).not.toContain("overflow-y-auto");
     const currentRole = within(options).getByText("Administrador del sistema").closest("[aria-current]");
     expect(currentRole?.getAttribute("aria-current")).toBe("true");
     expect(within(options).getByText("En uso")).toBeDefined();
@@ -94,6 +96,26 @@ describe("DashboardAccountMenu", () => {
         name: "Cambiar rol. Rol actual: Administrador del sistema",
       }));
       expect(within(dialog).getByRole("region", { name: "Roles disponibles" })).toBeDefined();
+    } finally {
+      dialog.remove();
+    }
+  });
+
+  it("keeps the role picker inside a custom modal dialog", () => {
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    document.body.append(dialog);
+    try {
+      const { panel } = renderMenu(session, vi.fn(), dialog);
+      fireEvent.click(
+        within(panel).getByRole("button", {
+          name: "Cambiar rol. Rol actual: Administrador del sistema",
+        }),
+      );
+
+      expect(
+        within(dialog).getByRole("region", { name: "Roles disponibles" }),
+      ).toBeDefined();
     } finally {
       dialog.remove();
     }
@@ -132,6 +154,18 @@ describe("DashboardAccountMenu", () => {
     fireEvent.keyDown(rolePickerButton, { key: "Escape" });
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(trigger);
+  });
+
+  it("closes the role list when the user presses outside it", () => {
+    const { panel } = renderMenu();
+    fireEvent.click(within(panel).getByRole("button", {
+      name: "Cambiar rol. Rol actual: Administrador del sistema",
+    }));
+
+    expect(screen.getByRole("region", { name: "Roles disponibles" })).toBeDefined();
+    fireEvent.pointerDown(document.body);
+
+    expect(screen.queryByRole("region", { name: "Roles disponibles" })).toBeNull();
   });
 
   it("keeps a shared route and announces the new active role", () => {

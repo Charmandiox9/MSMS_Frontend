@@ -1,5 +1,5 @@
+import Button from "@/components/ui/Button";
 import { FileUp, LoaderCircle } from "lucide-react";
-import { academicSecondaryActionClass } from "./academicActionStyles";
 
 export {
   academicPrimaryActionClass,
@@ -18,11 +18,11 @@ export default function AcademicImportButton({
   loading?: boolean;
 }) {
   return (
-    <button
+    <Button
       type="button"
       onClick={onClick}
       disabled={disabled || loading}
-      className={academicSecondaryActionClass}
+      variant="secondary"
     >
       {loading ? (
         <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -30,6 +30,6 @@ export default function AcademicImportButton({
         <FileUp className="h-4 w-4" aria-hidden="true" />
       )}
       {label}
-    </button>
+    </Button>
   );
 }

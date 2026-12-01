@@ -1,5 +1,6 @@
 "use client";
 
+import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
 import { Clock, ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import RoleDashboardStats from "@/components/dashboard/RoleDashboardStats";
@@ -9,12 +10,7 @@ export default function PrivacyOfficerDashboard() {
 
   return (
     <div className="space-y-8">
-      <header>
-        <h1 className="text-2xl font-black tracking-tight text-foreground md:text-3xl">
-          {t("title")}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t("subtitle")}</p>
-      </header>
+      <DashboardPageHeader title={t("title")} subtitle={t("subtitle")} />
 
       <RoleDashboardStats
         endpoint="/dashboard/privacy-officer"
