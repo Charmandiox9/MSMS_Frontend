@@ -9,6 +9,14 @@ function offsetDate(value: string, days: number) {
   return date.toISOString().slice(0, 10);
 }
 
+function todayDateString() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 export default function AssistantshipPeriodFields({
   semester,
   initialRecord,
@@ -25,6 +33,7 @@ export default function AssistantshipPeriodFields({
   const defaultEnd = existingPeriod
     ? existingPeriod.endsOn ?? semester?.endsOn
     : hasSuggestedPeriod ? suggestedEnd : undefined;
+  const defaultApprovedOn = initialRecord?.approvedOn ?? todayDateString();
 
   return (
     <fieldset className="space-y-3">
@@ -37,7 +46,7 @@ export default function AssistantshipPeriodFields({
             <Input
               {...field}
               name="approvedOn"
-              defaultValue={initialRecord?.approvedOn}
+              defaultValue={defaultApprovedOn}
               type="date"
               required
             />

@@ -672,6 +672,11 @@ describe("assistantship management", { timeout: 15000 }, () => {
         </MockedProvider>
       </NextIntlClientProvider>,
     );
+    const now = new Date();
+    const expectedToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    expect(
+      screen.getByLabelText("Fecha de aprobación", { exact: true }),
+    ).toHaveProperty("value", expectedToday);
     await fillRegistration(Boolean(application));
     expect(screen.getByLabelText("Inicio", { exact: true })).toHaveProperty("value", "2026-08-08");
     expect(screen.getByLabelText("Término", { exact: true })).toHaveProperty("value", "2026-12-24");
