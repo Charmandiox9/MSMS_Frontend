@@ -35,7 +35,14 @@ test.beforeEach(async ({ page }) => {
           pageSize: 100,
           totalPages: 1,
         };
-      } else if (path === "courses/current")
+      } else if (path === `semesters/${semester.id}/budget/hourly-teachers`)
+        body = {
+          semesterName: semester.name,
+          categoryName: null,
+          allocatedClp: null,
+          estimatedClp: 0,
+        };
+      else if (path === "courses/current")
         body = {
           semester,
           courses: courses.map((course) => ({

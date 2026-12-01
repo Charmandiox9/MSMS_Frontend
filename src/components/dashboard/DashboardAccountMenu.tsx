@@ -219,6 +219,7 @@ export default function DashboardAccountMenu({
         id={panelId}
         hidden={view === null}
         aria-labelledby={accountLabelId}
+        data-lenis-prevent
         className="absolute inset-x-3 bottom-full z-10 mb-1 max-h-[75dvh] overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-2 text-foreground shadow-lg"
       >
         {view === "account" && (

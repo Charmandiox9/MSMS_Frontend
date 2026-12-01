@@ -3,28 +3,32 @@ import { Input } from "@/components/ui/FormControls";
 import FormField from "@/components/ui/FormField";
 import type { Assistantship, SemesterOption } from "../graphql";
 
-function offsetDate(value: string, days: number) {
-  const date = new Date(`${value}T00:00:00.000Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
+export function todayDateString() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 export default function AssistantshipPeriodFields({
   semester,
-  initialRecord,
+  approvedOn,
+  startsOn,
+  endsOn,
+  onApprovedOnChange,
+  onStartsOnChange,
+  onEndsOnChange,
 }: {
   semester?: SemesterOption;
-  initialRecord?: Assistantship;
+  approvedOn: string;
+  startsOn: string;
+  endsOn: string;
+  onApprovedOnChange: (value: string) => void;
+  onStartsOnChange: (value: string) => void;
+  onEndsOnChange: (value: string) => void;
 }) {
   const t = useTranslations("AssistantshipsPage");
-  const suggestedStart = semester && offsetDate(semester.startsOn, 7);
-  const suggestedEnd = semester && offsetDate(semester.endsOn, -7);
-  const hasSuggestedPeriod = suggestedStart && suggestedEnd && suggestedStart <= suggestedEnd;
-  const existingPeriod = initialRecord?.semesterId === semester?.id ? initialRecord : undefined;
-  const defaultStart = existingPeriod?.startsOn ?? (hasSuggestedPeriod ? suggestedStart : undefined);
-  const defaultEnd = existingPeriod
-    ? existingPeriod.endsOn ?? semester?.endsOn
-    : hasSuggestedPeriod ? suggestedEnd : undefined;
 
   return (
     <fieldset className="space-y-3">
@@ -37,7 +41,8 @@ export default function AssistantshipPeriodFields({
             <Input
               {...field}
               name="approvedOn"
-              defaultValue={initialRecord?.approvedOn}
+              value={approvedOn}
+              onChange={(event) => onApprovedOnChange(event.target.value)}
               type="date"
               required
             />
@@ -46,13 +51,13 @@ export default function AssistantshipPeriodFields({
         <FormField id="register-start" label={t("form.startsOn")}>
           {(field) => (
             <Input
-              key={`start-${semester?.id}`}
               {...field}
               name="startsOn"
               type="date"
               min={semester?.startsOn}
               max={semester?.endsOn}
-              defaultValue={defaultStart}
+              value={startsOn}
+              onChange={(event) => onStartsOnChange(event.target.value)}
               required
             />
           )}
@@ -60,13 +65,13 @@ export default function AssistantshipPeriodFields({
         <FormField id="register-end" label={t("form.endsOn")}>
           {(field) => (
             <Input
-              key={`end-${semester?.id}`}
               {...field}
               name="endsOn"
               type="date"
               min={semester?.startsOn}
               max={semester?.endsOn}
-              defaultValue={defaultEnd}
+              value={endsOn}
+              onChange={(event) => onEndsOnChange(event.target.value)}
               required
             />
           )}

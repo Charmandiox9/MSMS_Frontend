@@ -106,4 +106,69 @@ describe("AssistantshipTariffsDialog", () => {
       ),
     ).toBeDefined();
   });
+
+  it("filters configured tariffs by calculation method", async () => {
+    render(
+      <NextIntlClientProvider locale="es" messages={messages}>
+        <MockedProvider
+          mocks={[
+            {
+              request: {
+                query: TARIFFS,
+                variables: { semesterId: "sem" },
+              },
+              result: {
+                data: {
+                  assistantshipTariffs: [
+                    {
+                      id: "tariff-1",
+                      semesterId: "sem",
+                      name: "Base",
+                      monthlyRateClp: 10000,
+                      basis: "SCHEDULED_HOURLY",
+                      referenceMonthlyHours: null,
+                    },
+                    {
+                      id: "tariff-2",
+                      semesterId: "sem",
+                      name: "Nuevo",
+                      monthlyRateClp: 30000,
+                      basis: "LEGACY_MONTHLY_WEEKLY_HOUR",
+                      referenceMonthlyHours: null,
+                    },
+                  ],
+                },
+              },
+            },
+          ]}
+        >
+          <AssistantshipTariffsDialog
+            semesterId="sem"
+            semesterName="2026-2"
+            onClose={vi.fn()}
+          />
+        </MockedProvider>
+      </NextIntlClientProvider>,
+    );
+
+    expect(await screen.findByText("Base")).toBeDefined();
+    expect(screen.getByText("Nuevo")).toBeDefined();
+
+    const filterSelect = screen.getByLabelText("Filtrar por modalidad");
+    fireEvent.change(filterSelect, { target: { value: "SCHEDULED_HOURLY" } });
+    expect(screen.getByText("Base")).toBeDefined();
+    expect(screen.queryByText("Nuevo")).toBeNull();
+
+    fireEvent.change(filterSelect, {
+      target: { value: "SCHEDULED_MONTHLY_REFERENCE" },
+    });
+    expect(screen.queryByText("Base")).toBeNull();
+    expect(
+      screen.getByText("No hay tarifas configuradas para la modalidad seleccionada."),
+    ).toBeDefined();
+
+    fireEvent.change(filterSelect, { target: { value: "ALL" } });
+    expect(screen.getByText("Base")).toBeDefined();
+    expect(screen.getByText("Nuevo")).toBeDefined();
+  });
 });

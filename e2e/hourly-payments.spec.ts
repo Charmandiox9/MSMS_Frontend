@@ -63,6 +63,16 @@ for (const mobile of [false, true]) {
         };
       else if (path === "courses/current")
         body = { semester, courses: [{ ...course, teachers: [] }] };
+      else if (
+        path === `semesters/${semester.id}/budget/hourly-teachers` &&
+        request.method() === "GET"
+      )
+        body = {
+          semesterName: semester.name,
+          categoryName: null,
+          allocatedClp: null,
+          estimatedClp: 0,
+        };
       else if (path === "hourly-payments/rates" && request.method() === "GET")
         body = { semester, rates: [rate] };
       else if (

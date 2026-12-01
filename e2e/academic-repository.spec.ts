@@ -128,6 +128,15 @@ for (const account of ["analyst", "secretary", "admin"] as const) {
     context,
   }, testInfo) => {
     const errors: string[] = [];
+    const dismissSaveNotice = async (message: string) => {
+      if (account === "secretary") {
+        await page
+          .getByRole("listitem")
+          .filter({ hasText: message })
+          .getByRole("button", { name: "Close toast" })
+          .click();
+      }
+    };
     page.on("pageerror", (error) => errors.push(error.message));
     if (account === "secretary") {
       await page.setViewportSize({ width: 390, height: 844 });
@@ -165,6 +174,7 @@ for (const account of ["analyst", "secretary", "admin"] as const) {
     await expect(
       page.getByRole("button", { name: "Observatorio costero", exact: true }),
     ).toBeVisible();
+    await dismissSaveNotice("Registro creado.");
     await page
       .getByRole("button", { name: "Ver Observatorio costero", exact: true })
       .click();
@@ -225,6 +235,7 @@ for (const account of ["analyst", "secretary", "admin"] as const) {
         exact: true,
       }),
     ).toBeVisible();
+    await dismissSaveNotice("Registro creado.");
     await page
       .getByRole("button", {
         name: "Ver Estudio de biodiversidad",
@@ -247,6 +258,7 @@ for (const account of ["analyst", "secretary", "admin"] as const) {
     await expect(
       page.getByRole("button", { name: "Estudio actualizado", exact: true }),
     ).toBeVisible();
+    await dismissSaveNotice("Registro actualizado.");
     await page
       .getByRole("button", {
         name: "Eliminar Estudio actualizado",

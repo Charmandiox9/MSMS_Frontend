@@ -14,6 +14,7 @@ type CourseSelection = {
   courseId: string;
   courses: AssistantshipCourseOption[];
   nrc: string;
+  onNrcChange?: (value: string) => void;
   onCareerChange: (value: string) => void;
   onCourseChange: (value: string) => void;
 } | {
@@ -129,7 +130,17 @@ export default function RegistrationAcademicFields({
         {historical && (
           <FormField id="register-course-nrc" label={t("form.courseNrc")}>
             {(field) => (
-              <Input {...field} name="courseNrc" maxLength={50} defaultValue={selection.nrc} />
+              <Input
+                {...field}
+                name="courseNrc"
+                maxLength={50}
+                {...(selection.onNrcChange
+                  ? {
+                      value: selection.nrc,
+                      onChange: (event) => selection.onNrcChange?.(event.target.value),
+                    }
+                  : { defaultValue: selection.nrc })}
+              />
             )}
           </FormField>
         )}

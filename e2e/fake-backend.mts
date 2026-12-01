@@ -132,7 +132,11 @@ const server = createServer(async (req, res) => {
   }
   if (path === '/__state') return send(res, 200, state);
   if (path.startsWith('/evidence/')) {
-    res.writeHead(200, { 'Content-Type': 'text/plain' }).end(`evidencia ${path}`);
+    const download = url.searchParams.get('download') === '1';
+    if (download) res.setHeader('Content-Disposition', 'attachment');
+    res.writeHead(200, {
+      'Content-Type': download ? 'application/octet-stream' : 'text/plain',
+    }).end(`evidencia ${path}`);
     return;
   }
 
@@ -216,8 +220,9 @@ const server = createServer(async (req, res) => {
     if (!allow('ACADEMIC_SECRETARY', 'TEACHING_SUPPORT_COORDINATOR')) return forbid();
     const item = state.justifications.find((candidate) => candidate.id === match![1]);
     if (!item) return error(res, 404, 'Justificación no encontrada');
+    const download = url.searchParams.get('mode') === 'preview' ? '' : '&download=1';
     return send(res, 200, {
-      downloadUrl: `http://localhost:${PORT}/evidence/${String(item.evidenceKey)}?X-Amz-Signature=e2e`,
+      downloadUrl: `http://localhost:${PORT}/evidence/${String(item.evidenceKey)}?X-Amz-Signature=e2e${download}`,
       expiresIn: 300,
     });
   }
