@@ -42,6 +42,7 @@ export default function AssistantshipTariffsDialog({
   const rateInput = useRef<HTMLInputElement>(null);
   const referenceHoursInput = useRef<HTMLInputElement>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [basisFilter, setBasisFilter] = useState<"ALL" | AssistantshipTariffBasis>("ALL");
   const [pendingDelete, setPendingDelete] =
     useState<AssistantshipTariffOption | null>(null);
   const [formRevision, setFormRevision] = useState(0);
@@ -52,6 +53,11 @@ export default function AssistantshipTariffsDialog({
   const [saveTariff, { loading: saving }] = useMutation(SAVE_TARIFF);
   const [deleteTariff, { loading: deleting }] = useMutation(DELETE_TARIFF);
   const busy = saving || deleting;
+  const tariffs = data?.assistantshipTariffs ?? [];
+  const filteredTariffs =
+    basisFilter === "ALL"
+      ? tariffs
+      : tariffs.filter((tariff) => tariff.basis === basisFilter);
   const group = new Intl.NumberFormat(numberLocale)
     .formatToParts(10000)
     .find((part) => part.type === "group")?.value;
@@ -304,7 +310,7 @@ export default function AssistantshipTariffsDialog({
             </Button>
           </div>
         ) : null}
-        {!loading && !error && !data?.assistantshipTariffs.length ? (
+        {!loading && !error && !tariffs.length ? (
           <p
             role="status"
             className="rounded-xl border border-dashed border-border bg-muted/30 p-4 text-sm text-muted-foreground"
@@ -312,8 +318,44 @@ export default function AssistantshipTariffsDialog({
             {t("empty")}
           </p>
         ) : null}
+        {!loading && !error && tariffs.length > 0 ? (
+          <div className="space-y-3">
+            <FormField id="assistantship-tariff-filter" label={t("filterBasisLabel")}>
+              {(field) => (
+                <Select
+                  {...field}
+                  value={basisFilter}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    if (value === "ALL") {
+                      setBasisFilter("ALL");
+                      return;
+                    }
+                    const next = assistantshipTariffBases.find((option) => option === value);
+                    if (next) setBasisFilter(next);
+                  }}
+                >
+                  <option value="ALL">{t("filterAll")}</option>
+                  {assistantshipTariffBases.map((option) => (
+                    <option key={option} value={option}>
+                      {t(`basisOptions.${option}`)}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </FormField>
+            {!filteredTariffs.length ? (
+              <p
+                role="status"
+                className="rounded-xl border border-dashed border-border bg-muted/30 p-4 text-sm text-muted-foreground"
+              >
+                {t("emptyFiltered")}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
         <ul className="space-y-2">
-          {data?.assistantshipTariffs.map((tariff) => (
+          {filteredTariffs.map((tariff) => (
             <li
               key={tariff.id}
               className="flex flex-col gap-3 rounded-xl border border-border p-3 sm:flex-row sm:items-center sm:justify-between"
