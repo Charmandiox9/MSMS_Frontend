@@ -1592,6 +1592,9 @@
     }
   },
   "AssistantshipApplications": {
+    "inductionCertificate": "Teaching Assistant Induction Program certificate",
+    "openInductionCertificate": "View certificate in Drive (opens in a new tab)",
+    "noInductionCertificate": "No certificate attached",
     "title": "Assistantship applications",
     "workflow": {
       "title": "Selection and confirmation flow",

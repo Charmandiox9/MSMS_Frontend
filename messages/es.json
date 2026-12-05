@@ -1592,6 +1592,9 @@
     }
   },
   "AssistantshipApplications": {
+    "inductionCertificate": "Certificado del Programa de Inducción de Ayudantes",
+    "openInductionCertificate": "Ver certificado en Drive (nueva pestaña)",
+    "noInductionCertificate": "Sin certificado adjunto",
     "title": "Postulaciones de ayudantía",
     "workflow": {
       "title": "Flujo de selección y confirmación",
