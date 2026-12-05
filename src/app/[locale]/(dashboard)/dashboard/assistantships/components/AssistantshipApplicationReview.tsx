@@ -229,6 +229,26 @@ export default function AssistantshipApplicationReview({
                 </dd>
               </div>
             ))}
+            <div className="sm:col-span-2">
+              <dt className="text-xs font-semibold text-muted-foreground">
+                {t("inductionCertificate")}
+              </dt>
+              <dd className="mt-1 text-sm">
+                {detail.inductionCertificateUrl ? (
+                  <a
+                    href={detail.inductionCertificateUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-11 items-center gap-2 font-semibold text-primary hover:underline"
+                  >
+                    {t("openInductionCertificate")}
+                    <ExternalLink aria-hidden="true" className="size-4" />
+                  </a>
+                ) : (
+                  t("noInductionCertificate")
+                )}
+              </dd>
+            </div>
           </dl>
           <div className="space-y-1 rounded-xl border border-border bg-muted/50 p-3 text-sm">
             <p className="font-semibold">{t("studentRecord")}</p>
