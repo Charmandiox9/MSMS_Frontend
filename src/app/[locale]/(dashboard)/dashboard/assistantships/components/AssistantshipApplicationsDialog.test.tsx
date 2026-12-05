@@ -40,6 +40,7 @@ const application: ApplicationDetail = {
   subject: "Oceanografía",
   motivation: "Acompañar a estudiantes nuevos.",
   ppa: "5,80",
+  inductionCertificateUrl: null,
   reviewedAt: null,
   reviewNote: null,
   notification: "NOT_REQUESTED",
@@ -54,8 +55,14 @@ it.each([
 ] as const)(
   "reviews the submitted details and decides $decision",
   async ({ decision, message }) => {
-    const saved = {
+    const reviewed = {
       ...application,
+      inductionCertificateUrl: decision === "APPROVED"
+        ? "https://drive.google.com/file/d/file_id/view"
+        : null,
+    };
+    const saved = {
+      ...reviewed,
       status: decision,
     };
     const api = installFakeApi({
@@ -63,7 +70,7 @@ it.each([
         items: [application],
         hasMore: false,
       }),
-      [`GET ${applicationEndpoint}/app-1`]: ok(application),
+      [`GET ${applicationEndpoint}/app-1`]: ok(reviewed),
       [`PATCH ${applicationEndpoint}/app-1/decision`]: ok(saved),
     });
     const onComplete = vi.fn();
@@ -84,6 +91,13 @@ it.each([
 
     expect(await screen.findByText("Dirección ficticia")).toBeDefined();
     expect(screen.getByText("5,80")).toBeDefined();
+    if (reviewed.inductionCertificateUrl) {
+      const certificate = screen.getByRole("link", { name: /Ver certificado en Drive/ });
+      expect(certificate.getAttribute("href")).toBe(reviewed.inductionCertificateUrl);
+      expect(certificate.getAttribute("target")).toBe("_blank");
+    } else {
+      expect(screen.getByText("Sin certificado adjunto")).toBeDefined();
+    }
     expect(
       screen
         .getByRole("link", { name: "Ver ficha y avance curricular" })

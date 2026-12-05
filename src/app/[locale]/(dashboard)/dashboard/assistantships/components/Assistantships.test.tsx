@@ -631,6 +631,7 @@ describe("assistantship management", { timeout: 15000 }, () => {
     address: "",
     motivation: "",
     ppa: "",
+    inductionCertificateUrl: null,
     reviewedAt: null,
     reviewNote: null,
     notification: "NOT_REQUESTED",
