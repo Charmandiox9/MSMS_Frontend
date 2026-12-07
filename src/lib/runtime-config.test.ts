@@ -32,6 +32,22 @@ describe('runtime-config', () => {
     await expect(resolveApiBaseUrl()).resolves.toBe('/api');
   });
 
+  it('reintenta la configuración runtime tras un fallo temporal', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(
+        Response.json({ graphqlUrl: 'https://marsys.test/api/graphql' }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+    const { resolveApiBaseUrl } = await loadRuntimeConfig();
+
+    await expect(resolveApiBaseUrl()).resolves.toBeUndefined();
+    await expect(resolveApiBaseUrl()).resolves.toBe('https://marsys.test/api');
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it.each([
     ['la respuesta no es OK', async () => new Response(null, { status: 500 })],
     ['la red falla', async () => Promise.reject(new TypeError('Failed to fetch'))],

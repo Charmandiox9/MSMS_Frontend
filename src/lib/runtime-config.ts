@@ -6,7 +6,14 @@ type RuntimeConfig = {
 
 const buildTimeGraphqlUrl = process.env.NEXT_PUBLIC_API_URL;
 const RUNTIME_CONFIG_TIMEOUT_MS = 4_000;
-let runtimeGraphqlUrlPromise: Promise<string | undefined> | undefined;
+type RuntimeGraphqlUrlResult = {
+  url?: string;
+  retryable: boolean;
+};
+
+let runtimeGraphqlUrlPromise:
+  | Promise<RuntimeGraphqlUrlResult>
+  | undefined;
 
 const normalizeGraphqlUrl = (url: string | undefined | null) =>
   url ? withBasePath(url.replace(/\/graphql\/?$/, '')) : undefined;
@@ -15,7 +22,7 @@ export async function resolveApiBaseUrl(): Promise<string | undefined> {
   const buildTimeBaseUrl = normalizeGraphqlUrl(buildTimeGraphqlUrl);
   if (typeof window === 'undefined') return buildTimeBaseUrl;
 
-  runtimeGraphqlUrlPromise ??= (async () => {
+  const runtimeConfigPromise = (runtimeGraphqlUrlPromise ??= (async () => {
     const controller = new AbortController();
     const timeoutId = setTimeout(
       () => controller.abort(),
@@ -27,17 +34,24 @@ export async function resolveApiBaseUrl(): Promise<string | undefined> {
         cache: 'no-store',
         signal: controller.signal,
       });
-      if (!response.ok) return undefined;
+      if (!response.ok) return { retryable: true };
       const config = (await response.json()) as RuntimeConfig;
-      return normalizeGraphqlUrl(config.graphqlUrl);
+      return {
+        url: normalizeGraphqlUrl(config.graphqlUrl),
+        retryable: false,
+      };
     } catch {
-      return undefined;
+      return { retryable: true };
     } finally {
       clearTimeout(timeoutId);
     }
-  })();
+  })());
+  const runtimeConfig = await runtimeConfigPromise;
+  if (runtimeConfig.retryable && runtimeGraphqlUrlPromise === runtimeConfigPromise) {
+    runtimeGraphqlUrlPromise = undefined;
+  }
 
-  return (await runtimeGraphqlUrlPromise) ?? buildTimeBaseUrl;
+  return runtimeConfig.url ?? buildTimeBaseUrl;
 }
 
 export function getBuildTimeAuthBaseUrl(): string | undefined {
