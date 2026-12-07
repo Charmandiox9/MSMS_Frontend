@@ -4,6 +4,7 @@ import TeachersPage from "./page";
 import { renderAs } from "@/test/render";
 import { fail, installFakeApi, ok } from "@/test/fake-api";
 import type { Teacher } from "@/types/justifications";
+import { mockFileReaderBase64 } from "@/test/mock-file-reader";
 
 vi.mock("sonner", () => ({
   toast: {
@@ -76,9 +77,9 @@ describe("TeachersPage (padrón de profesores)", () => {
     installFakeApi({ "GET /academic/teachers": teacherList([teacher(1)]) });
     renderAs(<TeachersPage />, ["ACADEMIC_PROCESS_ANALYST"]);
     expect(await screen.findByText("Profesor 01")).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "Importar CSV" }));
+    fireEvent.click(screen.getByRole("button", { name: "Importar asignaciones" }));
     expect(await screen.findByText("Formato de carga de profesores")).toBeDefined();
-    expect(screen.getByLabelText("Archivo CSV")).toBeDefined();
+    expect(screen.getByLabelText("Archivo CSV o Excel")).toBeDefined();
     expect(
       screen.getByRole("button", { name: "Importar pagos PH desde Excel" }),
     ).toBeDefined();
@@ -211,14 +212,14 @@ describe("TeachersPage (padrón de profesores)", () => {
 
     const csv =
       "nombre;correo;nrc1;nrc2\nJuan Pérez;juan.perez@ucn.cl;10001;10002\nAna Soto;ana.soto@ucn.cl;10003;";
-    fireEvent.click(screen.getByRole("button", { name: "Importar CSV" }));
-    fireEvent.change(await screen.findByLabelText("Archivo CSV"), {
+    fireEvent.click(screen.getByRole("button", { name: "Importar asignaciones" }));
+    fireEvent.change(await screen.findByLabelText("Archivo CSV o Excel"), {
       target: {
         files: [new File([csv], "profesores.csv", { type: "text/csv" })],
       },
     });
     fireEvent.click(
-      screen.getAllByRole("button", { name: "Importar CSV" }).at(-1)!,
+      screen.getAllByRole("button", { name: "Importar asignaciones" }).at(-1)!,
     );
 
     expect(
@@ -230,6 +231,41 @@ describe("TeachersPage (padrón de profesores)", () => {
     await waitFor(() =>
       expect(api.calls("GET /academic/teachers")).toHaveLength(2),
     );
+  });
+
+  it("importa el padrón Excel de profesores en el mismo flujo", async () => {
+    const fileReader = mockFileReaderBase64("eA==");
+    const api = installFakeApi({
+      "GET /academic/teachers": teacherList([]),
+      "POST /academic/teachers/import-roster-xlsx": ok({
+        importedTeachers: 1,
+        importedAssignments: 2,
+      }),
+    });
+    renderAs(<TeachersPage />, ["ACADEMIC_SECRETARY"]);
+    await screen.findByText(
+      "No hay profesores cargados para el semestre activo.",
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Importar asignaciones" }),
+    );
+    fireEvent.change(await screen.findByLabelText("Archivo CSV o Excel"), {
+      target: { files: [new File(["contenido"], "profesores.xlsx")] },
+    });
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Importar asignaciones" }).at(-1)!,
+    );
+
+    await waitFor(() =>
+      expect(
+        api.calls("POST /academic/teachers/import-roster-xlsx"),
+      ).toHaveLength(1),
+    );
+    expect(
+      api.calls("POST /academic/teachers/import-roster-xlsx")[0].body,
+    ).toEqual({ fileBase64: "eA==" });
+    fileReader.mockRestore();
   });
 
   it("muestra el error del backend si el CSV es inválido", async () => {
@@ -245,12 +281,12 @@ describe("TeachersPage (padrón de profesores)", () => {
       "No hay profesores cargados para el semestre activo.",
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Importar CSV" }));
-    fireEvent.change(await screen.findByLabelText("Archivo CSV"), {
+    fireEvent.click(screen.getByRole("button", { name: "Importar asignaciones" }));
+    fireEvent.change(await screen.findByLabelText("Archivo CSV o Excel"), {
       target: { files: [new File(["x"], "malo.csv")] },
     });
     fireEvent.click(
-      screen.getAllByRole("button", { name: "Importar CSV" }).at(-1)!,
+      screen.getAllByRole("button", { name: "Importar asignaciones" }).at(-1)!,
     );
 
     expect((await screen.findByRole("alert")).textContent).toBe(

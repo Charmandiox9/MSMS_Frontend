@@ -34,6 +34,15 @@ export default function ImportStudentsDialog({
       body: JSON.stringify({ csv, ...(catalog?.semester?.id ? { semesterId: catalog.semester.id } : {}) }),
     });
 
+  const importStudentsWorkbook = (fileBase64: string) =>
+    apiFetch<StudentImportResult>("/academic/students/import-xlsx", {
+      method: "POST",
+      body: JSON.stringify({
+        fileBase64,
+        ...(catalog?.semester?.id ? { semesterId: catalog.semester.id } : {}),
+      }),
+    });
+
   return (
     <AcademicCsvImportDialog<StudentImportResult>
       title={t("importTitle")}
@@ -61,11 +70,13 @@ export default function ImportStudentsDialog({
       fileTypeError={t("errors.fileType")}
       importError={t("errors.import")}
       maxFileSizeBytes={2_000_000}
+      maxWorkbookFileSizeBytes={12_000_000}
       canImport={
         Boolean(catalog)
       }
       onClose={onClose}
       onImport={importStudents}
+      onImportWorkbook={importStudentsWorkbook}
       onImported={(result) => {
         toast.success(
           t("imported", {

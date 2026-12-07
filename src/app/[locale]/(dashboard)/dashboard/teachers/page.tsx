@@ -178,6 +178,15 @@ export default function TeachersPage() {
       body: JSON.stringify({ csv }),
     });
 
+  const importRosterWorkbook = (fileBase64: string) =>
+    apiFetch<{
+      importedTeachers: number;
+      importedAssignments: number;
+    }>("/academic/teachers/import-roster-xlsx", {
+      method: "POST",
+      body: JSON.stringify({ fileBase64 }),
+    });
+
   if (activeRole === null) return <PageSkeleton label={t("loading")} layout="table" actionCount={4} tableColumns={3} tableColumnsAtXl={4} />;
   if (!canRead)
     return (
@@ -429,8 +438,10 @@ export default function TeachersPage() {
           fileTypeError={t("errors.fileType")}
           importError={t("errors.import")}
           maxFileSizeBytes={2_000_000}
+          maxWorkbookFileSizeBytes={12_000_000}
           onClose={() => setCsvImportOpen(false)}
           onImport={importRoster}
+          onImportWorkbook={importRosterWorkbook}
           onImported={(result) => {
             const success = t("importSuccess", {
               teachers: result.importedTeachers,
