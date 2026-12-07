@@ -9,13 +9,19 @@ vi.mock("@/lib/csv", async (original) => ({
   ...(await original<typeof import("@/lib/csv")>()),
   downloadCsv: vi.fn(),
 }));
-vi.mock("sonner", () => ({ toast: { promise: vi.fn() } }));
+vi.mock("sonner", () => ({
+  toast: { promise: vi.fn(), success: vi.fn(), error: vi.fn() },
+}));
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
 describe("Academic reports", () => {
   it("allows the analyst to query and export every matching row across pages", async () => {
+    const createObjectURLMock = vi.fn().mockReturnValue("blob:test");
+    window.URL.createObjectURL = createObjectURLMock;
+    window.URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     const rows = Array.from({ length: 25 }, (_, index) => ({
       name: `Ayudante ${index}`,
     }));
@@ -23,6 +29,10 @@ describe("Academic reports", () => {
       "GET /academic/semesters": ok([{ id: "semester", name: "2026-2" }]),
       "GET /academic/reports": ok({ columns: ["name"], rows }),
       "GET /academic/reports/export": ok({ columns: ["name"], rows }),
+      "GET /academic/reports/export.xlsx": () => ({
+        body: "workbook",
+        contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      }),
     });
     renderAs(<AcademicReports />, ["ACADEMIC_PROCESS_ANALYST"]);
     expect(await screen.findByText("Ayudante 0")).toBeDefined();
@@ -59,6 +69,16 @@ describe("Academic reports", () => {
         .find((request) => request.path === "/academic/reports/export")
         ?.query.get("semesterId"),
     ).toBe("semester");
+    fireEvent.click(screen.getByRole("button", { name: "Exportar Excel" }));
+    await waitFor(() => expect(createObjectURLMock).toHaveBeenCalledTimes(1));
+    const excelRequest = api.requests.find(
+      (request) => request.path === "/academic/reports/export.xlsx",
+    );
+    expect(excelRequest?.query.get("semesterId")).toBe("semester");
+    expect(excelRequest?.query.get("labels")).toBe('["Nombre"]');
+    expect(createObjectURLMock.mock.calls[0][0]).toMatchObject({
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    });
   });
   it("shows a retry action on server failure", async () => {
     installFakeApi({
@@ -97,6 +117,36 @@ describe("Academic reports", () => {
           request.query.get("dataset") === "projects" &&
           request.query.get("page") === "2" &&
           request.query.get("pageSize") === "20",
+      ),
+    ).toBe(true);
+  });
+  it("shows transparent cohort indicators using the admission year filter", async () => {
+    const api = installFakeApi({
+      "GET /academic/semesters": ok([]),
+      "GET /academic/reports": ({ query }) => ({
+        body:
+          query.get("dataset") === "pduIndicators"
+            ? {
+                columns: ["career", "graduationRatePercent"],
+                rows: [{ career: "Oceanografía", graduationRatePercent: 50 }],
+              }
+            : { columns: ["name"], rows: [{ name: "Ayudante" }] },
+      }),
+    });
+    renderAs(<AcademicReports />, ["ACADEMIC_PROCESS_ANALYST"]);
+
+    fireEvent.change(screen.getByLabelText("Datos"), {
+      target: { value: "pduIndicators" },
+    });
+
+    expect(await screen.findByText("Oceanografía")).toBeDefined();
+    expect(screen.getByText(/indicadores descriptivos calculados/i)).toBeDefined();
+    expect(screen.queryByLabelText("Semestre")).toBeNull();
+    expect(
+      api.requests.some(
+        (request) =>
+          request.path === "/academic/reports" &&
+          request.query.get("dataset") === "pduIndicators",
       ),
     ).toBe(true);
   });

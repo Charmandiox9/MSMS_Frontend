@@ -1610,8 +1610,16 @@
     },
     "detailTitle": "Application details",
     "filter": "Application status",
-    "filters": { "PENDING": "Pending", "APPROVED": "Approved", "REJECTED": "Rejected" },
-    "statuses": { "PENDING": "Pending", "APPROVED": "Approved", "REJECTED": "Rejected" },
+    "filters": {
+      "PENDING": "Pending",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected"
+    },
+    "statuses": {
+      "PENDING": "Pending",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected"
+    },
     "loading": "Loading applications…",
     "loadError": "Could not load the information.",
     "retry": "Try again",
@@ -1622,8 +1630,14 @@
     "back": "Back to applications",
     "close": "Close",
     "fields": {
-      "email": "Form email", "rut": "RUT", "phone": "Phone", "career": "Reported degree program",
-      "address": "Address", "subject": "Course applied for", "ppa": "Cumulative grade average", "motivation": "Motivation"
+      "email": "Form email",
+      "rut": "RUT",
+      "phone": "Phone",
+      "career": "Reported degree program",
+      "address": "Address",
+      "subject": "Course applied for",
+      "ppa": "Cumulative grade average",
+      "motivation": "Motivation"
     },
     "studentRecord": "Academic record",
     "openStudent": "View academic record and progress",
@@ -1754,10 +1768,12 @@
       "empty": "No assistantships match this search",
       "emptyDescription": "Try different filters or register the first assistantship using the button above.",
       "emptyReadOnly": "Change the filters to look for other records.",
-      "export": "Export history",
+      "exportCsv": "Export CSV",
+      "exportExcel": "Export Excel",
       "courseCode": "Course code",
       "courseNrc": "Course NRC",
-      "exportSuccess": "History exported successfully."
+      "exportSuccess": "History exported successfully.",
+      "exportError": "The history could not be exported. Please try again."
     },
     "detail": {
       "eyebrow": "Assistantship details",
@@ -1990,6 +2006,9 @@
     "allSemesters": "All semesters",
     "search": "Search data",
     "export": "Export CSV",
+    "exportExcel": "Export Excel",
+    "exportPdf": "Save PDF",
+    "pdfPopupBlocked": "Allow pop-up windows to prepare the PDF report.",
     "exporting": "Preparing export…",
     "exported": "Report exported successfully.",
     "loading": "Loading data…",
@@ -2000,6 +2019,7 @@
     "previous": "Previous",
     "next": "Next",
     "access": "You do not have access to reports.",
+    "pduNote": "Descriptive indicators use linked admission, enrollment, and graduation records. Curriculum duration is approximated from the last semester in each student's assigned curriculum; its rate includes only graduates with a defense date and recorded curriculum. Coverage may be partial, and this is not an official PDU target.",
     "datasets": {
       "teachers": "Teachers",
       "courses": "Courses",
@@ -2010,7 +2030,8 @@
       "projects": "Projects",
       "research": "Research",
       "researchOutputs": "Research outputs",
-      "hourlyContracts": "Hourly teacher contracts (PH)"
+      "hourlyContracts": "Hourly teacher contracts (PH)",
+      "pduIndicators": "PDU cohort indicators"
     },
     "columns": {
       "name": "Name",
@@ -2060,7 +2081,19 @@
       "directHours": "Direct hours",
       "hourlyRateClp": "Hourly rate (CLP)",
       "monthlyAmountClp": "Monthly amount (CLP)",
-      "estimatedPaymentClp": "Estimated payment (CLP)"
+      "estimatedPaymentClp": "Estimated payment (CLP)",
+      "career": "Degree program",
+      "admissionPeriod": "Admission period",
+      "admittedStudents": "Admitted students",
+      "retainedNextYearStudents": "Enrolled in following year",
+      "retentionRatePercent": "Retention (%)",
+      "graduatedStudents": "Linked graduates",
+      "graduationRatePercent": "Recorded graduation (%)",
+      "averageAcademicYearsToGraduation": "Average time to graduation (academic years)",
+      "graduatesMeasuredForCurriculumDuration": "Graduates measurable with a recorded curriculum",
+      "graduatesWithinCurriculumDuration": "Graduates within recorded curriculum duration",
+      "graduationWithinCurriculumDurationPercent": "Within recorded curriculum duration (%)",
+      "graduatesWithoutDefenseDate": "Graduates without defense date"
     },
     "statuses": {
       "ACTIVE": "Active",
@@ -2700,7 +2733,7 @@
       "deleteTitle": "Delete academic output",
       "deleteHint": "Delete “{title}”? Its author and project links will also be removed.",
       "formHint": "Link the output to a research activity. Unknown fields can remain blank.",
-      "searchHint": "Title, DOI, or journal",
+      "searchHint": "Title, author, DOI, or journal",
       "research": "Research",
       "allResearch": "All research activities",
       "chooseResearch": "Select a research activity",
@@ -2729,6 +2762,34 @@
       "noAuthors": "No authors registered.",
       "projects": "Associated projects",
       "noProjects": "No associated projects.",
+      "attachments": {
+        "title": "Supporting documents",
+        "fileLabel": "File to attach",
+        "description": "PDF or Word (.docx), up to 10 MB. The file is stored privately.",
+        "selected": "Selected file: {name} ({size})",
+        "emptyFile": "The file is empty.",
+        "typeError": "Choose a valid PDF or Word (.docx) file.",
+        "sizeError": "The file exceeds the 10 MB limit.",
+        "upload": "Attach document",
+        "uploading": "Attaching…",
+        "uploadSuccess": "The supporting document was attached to this academic output.",
+        "uploadError": "The file could not be attached. Check its format and try again.",
+        "loading": "Loading supporting documents",
+        "loadError": "Supporting documents could not be loaded.",
+        "retry": "Reload supporting documents",
+        "empty": "This output has no supporting documents yet.",
+        "details": "{size} · added {date}",
+        "download": "Download",
+        "downloading": "Downloading…",
+        "downloadError": "The supporting document could not be downloaded.",
+        "remove": "Delete",
+        "removeLabel": "Delete supporting document {name}",
+        "confirmRemove": "Confirm deletion",
+        "confirmRemoveLabel": "Confirm deletion of supporting document {name}",
+        "cancelRemove": "Cancel",
+        "removing": "Deleting…",
+        "removeError": "The supporting document could not be deleted. Try again."
+      },
       "authorsPreserved": "The existing {count, plural, one {# linked author} other {# linked authors}} will be preserved.",
       "fields": {
         "researchId": "Associated research",

@@ -20,6 +20,8 @@ import {
 import { useFormatter, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { useActiveRole } from "@/context/ActiveRoleContext";
+import { apiFetch, apiFetchFile } from "@/lib/api";
+import { downloadBlob } from "@/lib/download";
 import { resolveApiBaseUrl } from "@/lib/runtime-config";
 import {
   HISTORY,
@@ -32,7 +34,10 @@ import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
 import Button from "@/components/ui/Button";
 import PaginationControls from "@/components/ui/PaginationControls";
 import AssistantshipHistoryFilters from "./AssistantshipHistoryFilters";
-import { downloadAssistantshipHistory } from "../assistantship-history-csv";
+import {
+  assistantshipHistoryExcelLabels,
+  downloadAssistantshipHistory,
+} from "../assistantship-history-csv";
 import AssistantshipsTable from "./AssistantshipsTable";
 import AssistantshipDetailModal from "./AssistantshipDetailModal";
 import RegisterAssistantshipDialog from "./RegisterAssistantshipDialog";
@@ -42,6 +47,8 @@ import AssistantshipLoadReview from "./AssistantshipLoadReview";
 import AssistantshipWorkflowGuide from "./AssistantshipWorkflowGuide";
 import Modal from "@/components/ui/Modal";
 import type { ApplicationDetail } from "../applications";
+
+const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 function createClient() {
   return new ApolloClient({
@@ -111,6 +118,8 @@ export function AssistantshipsWorkspace({ canManage }: { canManage: boolean }) {
   const [applicationsOpen, setApplicationsOpen] = useState(false);
   const [applicationReviewId, setApplicationReviewId] = useState<string | null>(null);
   const [registrationApplication, setRegistrationApplication] = useState<ApplicationDetail | null>(null);
+  const [exportingCsv, setExportingCsv] = useState(false);
+  const [exportingExcel, setExportingExcel] = useState(false);
   const format = useFormatter();
 
   const options = useQuery(OPTIONS, { fetchPolicy: "network-only" });
@@ -156,14 +165,67 @@ export function AssistantshipsWorkspace({ canManage }: { canManage: boolean }) {
     void Promise.allSettled([history.refetch(), options.refetch()]);
   };
 
-  const exportHistoryCsv = () => {
-    if (!page?.items.length) return;
-    downloadAssistantshipHistory(
-      page.items,
-      options.data?.assistantshipOptions.blocks ?? [],
-      t,
-    );
-    toast.success(t("history.exportSuccess"));
+  const historyExportQuery = () => {
+    const query = new URLSearchParams();
+    for (const key of ["semesterId", "teacherId", "state", "search"] as const) {
+      const value = filters[key];
+      if (value) query.set(key, value);
+    }
+    return query;
+  };
+
+  const exportHistoryCsv = async () => {
+    if (exportingCsv || exportingExcel || !page?.total) return;
+    setExportingCsv(true);
+    try {
+      const { items } = await apiFetch<{ items: Assistantship[] }>(
+        `/assistantships/export?${historyExportQuery()}`,
+      );
+      if (!items.length) return;
+      downloadAssistantshipHistory(
+        items,
+        options.data?.assistantshipOptions.blocks ?? [],
+        t,
+      );
+      toast.success(t("history.exportSuccess"));
+    } catch {
+      toast.error(t("history.exportError"));
+    } finally {
+      setExportingCsv(false);
+    }
+  };
+
+  const exportHistoryExcel = async () => {
+    if (exportingCsv || exportingExcel || !page?.total) return;
+    setExportingExcel(true);
+    try {
+      const query = historyExportQuery();
+      query.set("labels", JSON.stringify(assistantshipHistoryExcelLabels(t)));
+      query.set(
+        "stateLabels",
+        JSON.stringify([
+          t("states.SCHEDULED"),
+          t("states.ACTIVE"),
+          t("states.COMPLETED"),
+        ]),
+      );
+      query.set(
+        "dayLabels",
+        JSON.stringify(Array.from({ length: 7 }, (_, index) => t(`days.${index + 1}`))),
+      );
+      query.set("noSchedule", t("table.noSchedule"));
+      const file = await apiFetchFile(
+        `/assistantships/export.xlsx?${query}`,
+        XLSX_MIME,
+      );
+      const date = new Date().toISOString().slice(0, 10);
+      downloadBlob(`historial_ayudantias_fcm_${date}.xlsx`, file);
+      toast.success(t("history.exportSuccess"));
+    } catch {
+      toast.error(t("history.exportError"));
+    } finally {
+      setExportingExcel(false);
+    }
   };
 
   return (
@@ -282,14 +344,26 @@ export function AssistantshipsWorkspace({ canManage }: { canManage: boolean }) {
                 {t("history.subtitle")}
               </p>
             </div>
-            <Button
-              variant="secondary"
-              disabled={busy || failed || !page?.items.length}
-              onClick={exportHistoryCsv}
-            >
-              <Download className="size-4" aria-hidden="true" />
-              {t("history.export")}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="secondary"
+                loading={exportingCsv}
+                disabled={busy || failed || !page?.total || exportingExcel}
+                onClick={() => void exportHistoryCsv()}
+              >
+                {!exportingCsv && <Download className="size-4" aria-hidden="true" />}
+                {t("history.exportCsv")}
+              </Button>
+              <Button
+                variant="secondary"
+                loading={exportingExcel}
+                disabled={busy || failed || !page?.total || exportingCsv}
+                onClick={() => void exportHistoryExcel()}
+              >
+                {!exportingExcel && <Download className="size-4" aria-hidden="true" />}
+                {t("history.exportExcel")}
+              </Button>
+            </div>
           </div>
           <AssistantshipHistoryFilters
             search={search}

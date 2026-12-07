@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/FormControls";
 import FormField from "@/components/ui/FormField";
-import type { Assistantship, SemesterOption } from "../graphql";
+import type { SemesterOption } from "../graphql";
 
 export function todayDateString() {
   const now = new Date();

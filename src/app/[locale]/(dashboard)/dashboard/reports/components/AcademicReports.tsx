@@ -7,7 +7,9 @@ import { useEffect, useState } from "react";
 import { Download } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, apiFetchFile } from "@/lib/api";
+import { downloadBlob } from "@/lib/download";
+import { renderPrintableReport } from "@/lib/print-report";
 import { createApiGraphqlClient } from '@/lib/graphql-client';
 import { ACADEMIC_REPORT, REPORT_SEMESTERS, unpackReport, type ReportFilters } from '@/lib/academic-analytics';
 import { createCsv, downloadCsv } from "@/lib/csv";
@@ -25,7 +27,9 @@ const datasets = [
   "research",
   "researchOutputs",
   "hourlyContracts",
+  "pduIndicators",
 ] as const;
+const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 type Report = {
   columns: string[];
   rows: Record<string, string | number | null>[];
@@ -52,11 +56,13 @@ export default function AcademicReports() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [exportingExcel, setExportingExcel] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
   const [page, setPage] = useState(1);
   const [retry, setRetry] = useState(0);
   const baseQuery = new URLSearchParams({
     dataset,
-    ...(semesterId ? { semesterId } : {}),
+    ...(semesterId && dataset !== "pduIndicators" ? { semesterId } : {}),
     ...(search.trim() ? { search: search.trim() } : {}),
     ...(reportingYear ? { reportingYear } : {}),
   }).toString();
@@ -144,7 +150,7 @@ export default function AcademicReports() {
       : String(raw ?? "—");
   };
   const exportReport = async () => {
-    if (exporting) return;
+    if (exporting || exportingExcel) return;
     setExporting(true);
     try {
       const operation = apiFetch<Report>(
@@ -179,6 +185,57 @@ export default function AcademicReports() {
       setExporting(false);
     }
   };
+  const exportReportExcel = async () => {
+    if (exporting || exportingExcel || !report) return;
+    setExportingExcel(true);
+    try {
+      const params = new URLSearchParams(baseQuery);
+      params.set(
+        "labels",
+        JSON.stringify(report.columns.map((column) => t(`columns.${column}`))),
+      );
+      const file = await apiFetchFile(
+        `/academic/reports/export.xlsx?${params}`,
+        XLSX_MIME,
+      );
+      downloadBlob(`${dataset}-${semesterId || "all"}.xlsx`, file);
+      toast.success(t("exported"));
+    } catch {
+      toast.error(t("error"));
+    } finally {
+      setExportingExcel(false);
+    }
+  };
+  const exportReportPdf = async () => {
+    if (exporting || exportingExcel || exportingPdf) return;
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) {
+      toast.error(t("pdfPopupBlocked"));
+      return;
+    }
+    printWindow.opener = null;
+    setExportingPdf(true);
+    try {
+      const data = await apiFetch<Report>(
+        `/academic/reports/export?${baseQuery}`,
+      );
+      const title = `${t("title")} · ${t(`datasets.${dataset}`)}`;
+      const headers = data.columns.map((column) => t(`columns.${column}`));
+      const rows = data.rows.map((row) =>
+        data.columns.map((column) =>
+          row[column] === null ? "" : value(row, column),
+        ),
+      );
+      renderPrintableReport(printWindow.document, title, headers, rows);
+      printWindow.focus();
+      printWindow.print();
+    } catch {
+      printWindow.close();
+      toast.error(t("error"));
+    } finally {
+      setExportingPdf(false);
+    }
+  };
   if (!activeRole) return <PageSkeleton label={t("loading")} layout="table" actionCount={1} filterCount={4} filterColumnsClassName="md:grid-cols-4" tableColumns={6} />;
   if (!allowed)
     return (
@@ -196,21 +253,42 @@ export default function AcademicReports() {
     "research",
     "researchOutputs",
     "hourlyContracts",
+    "pduIndicators",
   ].includes(dataset);
+  const supportsSemester = dataset !== "pduIndicators";
   return (
     <section className="space-y-6">
       <DashboardPageHeader
         title={t("title")}
         subtitle={t("subtitle")}
         actions={
-          <Button
-            loading={exporting}
-            disabled={loading || error || !report?.rows.length}
-            onClick={() => void exportReport()}
-          >
-            {!exporting && <Download aria-hidden="true" className="size-4" />}
-            {t("export")}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              loading={exporting}
+              disabled={loading || error || !report?.rows.length || exportingExcel || exportingPdf}
+              onClick={() => void exportReport()}
+            >
+              {!exporting && <Download aria-hidden="true" className="size-4" />}
+              {t("export")}
+            </Button>
+            <Button
+              variant="secondary"
+              loading={exportingExcel}
+              disabled={loading || error || !report?.rows.length || exporting || exportingPdf}
+              onClick={() => void exportReportExcel()}
+            >
+              {!exportingExcel && <Download aria-hidden="true" className="size-4" />}
+              {t("exportExcel")}
+            </Button>
+            <Button
+              variant="tertiary"
+              loading={exportingPdf}
+              disabled={loading || error || !report?.rows.length || exporting || exportingExcel}
+              onClick={() => void exportReportPdf()}
+            >
+              {t("exportPdf")}
+            </Button>
+          </div>
         }
       />
       <div className="grid gap-3 rounded-2xl border border-border bg-card p-4 md:grid-cols-4">
@@ -230,23 +308,25 @@ export default function AcademicReports() {
             ))}
           </Select>
         </label>
-        <label className="grid gap-2 text-xs font-semibold text-muted-foreground">
-          {t("semester")}
-          <Select
-            value={semesterId}
-            onChange={(event) => {
-              setPage(1);
-              setSemesterId(event.target.value);
-            }}
-          >
-            <option value="">{t("allSemesters")}</option>
-            {semesters.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </Select>
-        </label>
+        {supportsSemester && (
+          <label className="grid gap-2 text-xs font-semibold text-muted-foreground">
+            {t("semester")}
+            <Select
+              value={semesterId}
+              onChange={(event) => {
+                setPage(1);
+                setSemesterId(event.target.value);
+              }}
+            >
+              <option value="">{t("allSemesters")}</option>
+              {semesters.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </Select>
+          </label>
+        )}
         <label className="grid gap-2 text-xs font-semibold text-muted-foreground">
           {t("search")}
           <Input
@@ -274,6 +354,11 @@ export default function AcademicReports() {
           </label>
         )}
       </div>
+      {dataset === "pduIndicators" && (
+        <p className="max-w-prose text-sm text-muted-foreground">
+          {t("pduNote")}
+        </p>
+      )}
       {error ? (
         <div
           role="alert"
