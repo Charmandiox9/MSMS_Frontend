@@ -146,7 +146,7 @@ describe("Academic charts", () => {
         name: "Descargar Proyectos por estado como PNG de alta resolución",
       }),
     ).toBeDefined();
-    expect(screen.getByRole("button", { name: "Informe preliminar PDU" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Abrir análisis PDU" })).toBeDefined();
     expect(screen.getByRole("option", { name: "2026" })).toBeDefined();
     fireEvent.change(screen.getByLabelText("Año"), {
       target: { value: "2026" },
@@ -157,9 +157,9 @@ describe("Academic charts", () => {
       };
       expect(body.variables.filters.reportingYear).toBe(2026);
     });
-    fireEvent.click(screen.getByRole("button", { name: "Informe preliminar PDU" }));
+    fireEvent.click(screen.getByRole("button", { name: "Abrir análisis PDU" }));
     expect(router.push).toHaveBeenCalledWith(
-      "/dashboard/reports?dataset=pduIndicators",
+      "/dashboard/charts/pdu-analysis",
     );
     expect(
       screen.getByRole("button", {

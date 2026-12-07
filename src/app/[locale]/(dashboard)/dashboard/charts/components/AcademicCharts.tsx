@@ -304,7 +304,7 @@ export default function AcademicCharts() {
         actions={
           <Button
             variant="secondary"
-            onClick={() => router.push("/dashboard/reports?dataset=pduIndicators")}
+            onClick={() => router.push("/dashboard/charts/pdu-analysis")}
           >
             <FileText aria-hidden="true" className="size-4" />
             {t("pduReport")}

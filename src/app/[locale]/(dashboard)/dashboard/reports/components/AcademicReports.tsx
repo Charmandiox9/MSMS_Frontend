@@ -4,7 +4,8 @@ import Button from "@/components/ui/Button";
 import { Input, Select } from "@/components/ui/FormControls";
 import PaginationControls from "@/components/ui/PaginationControls";
 import { useEffect, useState } from "react";
-import { Download, FileDown } from "lucide-react";
+import dynamic from "next/dynamic";
+import { ArrowLeft, Download, FileDown } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { apiFetch, apiFetchFile } from "@/lib/api";
@@ -14,7 +15,13 @@ import { createApiGraphqlClient } from '@/lib/graphql-client';
 import { ACADEMIC_REPORT, REPORT_SEMESTERS, unpackReport, type ReportFilters } from '@/lib/academic-analytics';
 import { createCsv, downloadCsv } from "@/lib/csv";
 import { useActiveRole } from "@/context/ActiveRoleContext";
-import { PageSkeleton, TableSkeleton } from "@/components/ui/LoadingSkeletons";
+import { useRouter } from "@/i18n/routing";
+import {
+  PageSkeleton,
+  SkeletonStatus,
+  TableSkeleton,
+} from "@/components/ui/LoadingSkeletons";
+import Skeleton from "@/components/ui/Skeleton";
 
 const datasets = [
   "assistantships",
@@ -37,13 +44,53 @@ type Report = {
   totalRows?: number;
 };
 
+function PduAnalysisSkeleton() {
+  const t = useTranslations("ReportsPage");
+  return (
+    <section className="space-y-4" aria-labelledby="pdu-chart-section-title">
+      <header className="space-y-2">
+        <h2
+          id="pdu-chart-section-title"
+          className="text-xl font-bold text-foreground"
+        >
+          {t("pduChartSectionTitle")}
+        </h2>
+        <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
+          {t("pduNote")}
+        </p>
+      </header>
+      <SkeletonStatus label={t("pduChartsLoading")}>
+        <div className="grid gap-4 lg:grid-cols-2">
+          {[0, 1, 2].map((chart) => (
+            <div
+              key={chart}
+              className={`space-y-5 rounded-2xl border border-border bg-card p-5 ${chart === 2 ? "lg:col-span-2" : ""}`}
+            >
+              <Skeleton className="h-5 w-3/4" />
+              <Skeleton className="h-72 w-full" />
+            </div>
+          ))}
+        </div>
+      </SkeletonStatus>
+    </section>
+  );
+}
+
+const PduAnalysisCharts = dynamic(() => import("./PduAnalysisCharts"), {
+  loading: PduAnalysisSkeleton,
+  ssr: false,
+});
+
 export default function AcademicReports({
   initialDataset,
+  pduAnalysisOnly = false,
 }: {
   initialDataset?: ReportDataset;
+  pduAnalysisOnly?: boolean;
 }) {
   const t = useTranslations("ReportsPage");
   const locale = useLocale();
+  const router = useRouter();
   const { activeRole } = useActiveRole();
   const [graphqlClient] = useState(createApiGraphqlClient);
   const allowed =
@@ -55,6 +102,7 @@ export default function AcademicReports({
   );
   const [semesterId, setSemesterId] = useState("");
   const [reportingYear, setReportingYear] = useState("");
+  const [pduYears, setPduYears] = useState<string[]>([]);
   const [semesters, setSemesters] = useState<{ id: string; name: string }[]>(
     [],
   );
@@ -105,7 +153,27 @@ export default function AcademicReports({
         .then(([data, options]) => {
           if (!controller.signal.aborted) {
             if (!data.data || !options.data) throw new Error('EMPTY_RESPONSE');
-            setReport(unpackReport(data.data.academicReport));
+            const nextReport = unpackReport(data.data.academicReport);
+            setReport(nextReport);
+            if (
+              params.get("dataset") === "pduIndicators" &&
+              !params.has("reportingYear") &&
+              !params.get("search")
+            ) {
+              setPduYears(
+                [
+                  ...new Set(
+                    nextReport.rows.flatMap((row) => {
+                      const period = row.admissionPeriod;
+                      if (typeof period !== "string" && typeof period !== "number")
+                        return [];
+                      const match = /^(\d{4})(?:10|20)$/.exec(String(period));
+                      return match ? [match[1]] : [];
+                    }),
+                  ),
+                ].sort((left, right) => right.localeCompare(left)),
+              );
+            }
             setSemesters(options.data.academicReportSemesters);
           }
         })
@@ -310,14 +378,26 @@ export default function AcademicReports({
     "pduIndicators",
   ].includes(dataset);
   const supportsSemester = dataset !== "pduIndicators";
+  const isPduReport = dataset === "pduIndicators";
   return (
     <section className="space-y-6">
       <DashboardPageHeader
-        title={t("title")}
-        subtitle={t("subtitle")}
+        eyebrow={isPduReport ? t("pduEyebrow") : undefined}
+        title={isPduReport ? t("pduPageTitle") : t("title")}
+        subtitle={isPduReport ? t("pduPageSubtitle") : t("subtitle")}
         actions={
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap">
+            {isPduReport && (
+              <Button
+                variant="tertiary"
+                onClick={() => router.push("/dashboard/charts")}
+              >
+                <ArrowLeft aria-hidden="true" className="size-4" />
+                {t("pduBackToCharts")}
+              </Button>
+            )}
             <Button
+              variant={isPduReport ? "secondary" : "primary"}
               loading={exporting}
               disabled={loading || error || !report?.rows.length || exportingExcel || exportingPdf}
               onClick={() => void exportReport()}
@@ -335,7 +415,7 @@ export default function AcademicReports({
               {t("exportExcel")}
             </Button>
             <Button
-              variant="secondary"
+              variant={isPduReport ? "primary" : "secondary"}
               loading={exportingPdf}
               disabled={loading || error || !report?.rows.length || exporting || exportingExcel}
               onClick={() => void exportReportPdf()}
@@ -348,23 +428,27 @@ export default function AcademicReports({
           </div>
         }
       />
-      <div className="grid gap-3 rounded-2xl border border-border bg-card p-4 md:grid-cols-4">
-        <label className="grid gap-2 text-xs font-semibold text-muted-foreground">
-          {t("dataset")}
-          <Select
-            value={dataset}
-            onChange={(event) => {
-              setPage(1);
-              setDataset(event.target.value as typeof dataset);
-            }}
-          >
-            {datasets.map((item) => (
-              <option key={item} value={item}>
-                {t(`datasets.${item}`)}
-              </option>
-            ))}
-          </Select>
-        </label>
+      <div
+        className={`grid gap-3 rounded-2xl border border-border bg-card p-4 ${pduAnalysisOnly ? "sm:grid-cols-2" : "md:grid-cols-4"}`}
+      >
+        {!pduAnalysisOnly && (
+          <label className="grid gap-2 text-xs font-semibold text-muted-foreground">
+            {t("dataset")}
+            <Select
+              value={dataset}
+              onChange={(event) => {
+                setPage(1);
+                setDataset(event.target.value as typeof dataset);
+              }}
+            >
+              {datasets.map((item) => (
+                <option key={item} value={item}>
+                  {t(`datasets.${item}`)}
+                </option>
+              ))}
+            </Select>
+          </label>
+        )}
         {supportsSemester && (
           <label className="grid gap-2 text-xs font-semibold text-muted-foreground">
             {t("semester")}
@@ -397,24 +481,39 @@ export default function AcademicReports({
         </label>
         {supportsYear && (
           <label className="grid gap-2 text-xs font-semibold text-muted-foreground">
-            {t("year")}
-            <Input
-              type="number"
-              min={1900}
-              max={2200}
-              value={reportingYear}
-              onChange={(event) => {
-                setPage(1);
-                setReportingYear(event.target.value);
-              }}
-            />
+            {isPduReport ? t("pduYearFilter") : t("year")}
+            {isPduReport ? (
+              <Select
+                value={reportingYear}
+                onChange={(event) => {
+                  setPage(1);
+                  setReportingYear(event.target.value);
+                }}
+              >
+                <option value="">{t("pduAllYears")}</option>
+                {pduYears.map((year) => (
+                  <option key={year} value={year}>
+                    {year}
+                  </option>
+                ))}
+              </Select>
+            ) : (
+              <Input
+                type="number"
+                min={1900}
+                max={2200}
+                value={reportingYear}
+                onChange={(event) => {
+                  setPage(1);
+                  setReportingYear(event.target.value);
+                }}
+              />
+            )}
           </label>
         )}
       </div>
-      {dataset === "pduIndicators" && (
-        <p className="max-w-prose text-sm text-muted-foreground">
-          {t("pduNote")}
-        </p>
+      {isPduReport && !error && !loading && !!report?.rows.length && (
+        <PduAnalysisCharts rows={report.rows} />
       )}
       {error ? (
         <div
@@ -430,54 +529,69 @@ export default function AcademicReports({
           </Button>
         </div>
       ) : loading ? (
-        <TableSkeleton columns={6} label={t("loading")} />
+        <>
+          {isPduReport && <PduAnalysisSkeleton />}
+          <TableSkeleton columns={6} label={t("loading")} />
+        </>
       ) : !report?.rows.length ? (
         <p className="rounded-2xl border border-dashed border-border p-12 text-center text-muted-foreground">
           {t("empty")}
         </p>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-border bg-card">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <caption className="sr-only">{t(`datasets.${dataset}`)}</caption>
-              <thead className="bg-muted text-xs text-muted-foreground">
-                <tr>
-                  {report.columns.map((column) => (
-                    <th
-                      key={column}
-                      scope="col"
-                      className="whitespace-nowrap px-4 py-3"
-                    >
-                      {t(`columns.${column}`)}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {visibleRows.map((row, index) => (
-                  <tr key={index}>
+        <>
+          {isPduReport && (
+            <header className="space-y-1">
+              <h2 className="text-xl font-bold text-foreground">
+                {t("pduTableTitle")}
+              </h2>
+              <p className="max-w-prose text-sm text-muted-foreground">
+                {t("pduTableDescription")}
+              </p>
+            </header>
+          )}
+          <div className="overflow-hidden rounded-2xl border border-border bg-card">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <caption className="sr-only">{t(`datasets.${dataset}`)}</caption>
+                <thead className="bg-muted text-xs text-muted-foreground">
+                  <tr>
                     {report.columns.map((column) => (
-                      <td
+                      <th
                         key={column}
-                        className="min-w-32 px-4 py-3 text-foreground"
+                        scope="col"
+                        className="whitespace-nowrap px-4 py-3"
                       >
-                        {value(row, column)}
-                      </td>
+                        {t(`columns.${column}`)}
+                      </th>
                     ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {visibleRows.map((row, index) => (
+                    <tr key={index}>
+                      {report.columns.map((column) => (
+                        <td
+                          key={column}
+                          className="min-w-32 px-4 py-3 text-foreground"
+                        >
+                          {value(row, column)}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <PaginationControls
+              variant="tableFooter"
+              page={page}
+              totalPages={pages}
+              onPageChange={setPage}
+              totalItems={rowCount}
+              showSinglePage
+            />
           </div>
-          <PaginationControls
-            variant="tableFooter"
-            page={page}
-            totalPages={pages}
-            onPageChange={setPage}
-            totalItems={rowCount}
-            showSinglePage
-          />
-        </div>
+        </>
       )}
     </section>
   );

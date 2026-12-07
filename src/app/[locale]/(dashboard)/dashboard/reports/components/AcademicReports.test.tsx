@@ -5,6 +5,8 @@ import { installFakeApi, ok, fail } from "@/test/fake-api";
 import { downloadCsv } from "@/lib/csv";
 import AcademicReports from "./AcademicReports";
 
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("@/i18n/routing", () => ({ useRouter: () => router }));
 vi.mock("@/lib/csv", async (original) => ({
   ...(await original<typeof import("@/lib/csv")>()),
   downloadCsv: vi.fn(),
@@ -141,8 +143,11 @@ describe("Academic reports", () => {
     });
 
     expect(await screen.findByText("Oceanografía")).toBeDefined();
-    expect(screen.getByText(/indicadores descriptivos calculados/i)).toBeDefined();
+    expect(
+      screen.getByRole("heading", { name: "Análisis PDU por cohortes" }),
+    ).toBeDefined();
     expect(screen.queryByLabelText("Semestre")).toBeNull();
+    expect(screen.getByLabelText("Año de admisión")).toBeDefined();
     expect(
       api.requests.some(
         (request) =>
@@ -150,58 +155,6 @@ describe("Academic reports", () => {
           request.query.get("dataset") === "pduIndicators",
       ),
     ).toBe(true);
-  });
-  it("prepares a preliminary PDU PDF with methodology and current data", async () => {
-    const printableDocument =
-      window.document.implementation.createHTMLDocument();
-    const printWindow = {
-      document: printableDocument,
-      opener: window,
-      focus: vi.fn(),
-      print: vi.fn(),
-      close: vi.fn(),
-    } as unknown as Window;
-    vi.spyOn(window, "open").mockReturnValue(printWindow);
-    const api = installFakeApi({
-      "GET /academic/semesters": ok([]),
-      "GET /academic/reports": ({ query }) => ({
-        body:
-          query.get("dataset") === "pduIndicators"
-            ? {
-                columns: ["career", "graduationRatePercent"],
-                rows: [{ career: "Oceanografía", graduationRatePercent: 50 }],
-              }
-            : { columns: ["name"], rows: [{ name: "Ayudante" }] },
-      }),
-      "GET /academic/reports/export": ok({
-        columns: ["career", "graduationRatePercent"],
-        rows: [{ career: "Oceanografía", graduationRatePercent: 50 }],
-      }),
-    });
-    renderAs(
-      <AcademicReports initialDataset="pduIndicators" />,
-      ["ACADEMIC_PROCESS_ANALYST"],
-    );
-    expect(await screen.findByText("Oceanografía")).toBeDefined();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Imprimir / guardar informe PDU" }),
-    );
-    await waitFor(() =>
-      expect(api.requests.some((request) => request.path.endsWith("/export"))).toBe(
-        true,
-      ),
-    );
-    expect(printableDocument.title).toBe(
-      "Informe preliminar de indicadores PDU",
-    );
-    expect(printableDocument.body.textContent).toContain("Criterios de cálculo");
-    expect(printableDocument.body.textContent).toContain(
-      "no representa una meta oficial PDU",
-    );
-    expect(printableDocument.querySelector("tbody td")?.textContent).toBe(
-      "Oceanografía",
-    );
-    expect(printWindow.print).toHaveBeenCalledOnce();
   });
   it("allows the academic secretary to view reports", async () => {
     const api = installFakeApi({
