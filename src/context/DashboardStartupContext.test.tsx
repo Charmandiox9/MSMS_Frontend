@@ -66,7 +66,18 @@ describe("DashboardStartupProvider", () => {
     expect(onComplete).not.toHaveBeenCalled();
 
     fireEvent.click(document.getElementById("semester-ready") as HTMLButtonElement);
+    expect(screen.getByRole("main").dataset.exiting).toBe("false");
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1199);
+    });
+    expect(screen.getByRole("main").dataset.exiting).toBe("false");
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
     expect(screen.getByRole("main").dataset.exiting).toBe("true");
+    expect(onComplete).not.toHaveBeenCalled();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(240);

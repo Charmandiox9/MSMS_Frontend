@@ -4,6 +4,7 @@ import { CircleAlert, LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "@/i18n/routing";
 import { logout } from "@/lib/auth";
+import { getMotionDurationMs } from "@/lib/motion-duration";
 
 export default function SignOutTransition({
   title,
@@ -28,9 +29,20 @@ export default function SignOutTransition({
     requestInProgress.current = true;
     setHasError(false);
     setIsSigningOut(true);
+    const attemptStartedAt = Date.now();
 
     try {
       await logout();
+      const minimumVisibleMs = getMotionDurationMs(
+        "--motion-duration-sign-out-feedback",
+        900,
+      );
+      const remainingMs = minimumVisibleMs - (Date.now() - attemptStartedAt);
+      if (remainingMs > 0) {
+        await new Promise<void>((resolve) => {
+          window.setTimeout(resolve, remainingMs);
+        });
+      }
       router.replace("/login");
     } catch {
       setHasError(true);

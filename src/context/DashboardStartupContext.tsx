@@ -6,11 +6,13 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 import type { UserRoleCode } from "@/types/auth";
 import WelcomeLoadingScreen from "@/components/auth/WelcomeLoadingScreen";
+import { getMotionDurationMs } from "@/lib/motion-duration";
 
 export type DashboardStartupTask =
   | "active-semester"
@@ -57,18 +59,6 @@ const DashboardStartupContext = createContext<DashboardStartupContextValue>({
   completeTask: () => undefined,
 });
 
-function getTransitionDurationMs(): number {
-  const value = getComputedStyle(document.documentElement)
-    .getPropertyValue("--motion-duration-page-transition")
-    .trim();
-  const duration = Number.parseFloat(value);
-
-  if (!Number.isFinite(duration)) return 240;
-  if (value.endsWith("ms")) return duration;
-  if (value.endsWith("s")) return duration * 1000;
-  return 240;
-}
-
 export function useDashboardStartup(): DashboardStartupContextValue {
   return useContext(DashboardStartupContext);
 }
@@ -90,6 +80,8 @@ export function DashboardStartupProvider({
     ReadonlySet<DashboardStartupTask>
   >(() => new Set());
   const [dashboardPageReady, setDashboardPageReady] = useState(false);
+  const [exitReady, setExitReady] = useState(false);
+  const welcomeStartedAt = useRef<number | null>(null);
   const expectedTasks = activeRole
     ? STARTUP_TASKS_BY_ROLE[activeRole]
     : DEFAULT_STARTUP_TASKS;
@@ -116,13 +108,37 @@ export function DashboardStartupProvider({
   );
 
   useEffect(() => {
-    if (!enabled || !isReady) return;
+    if (!enabled) {
+      welcomeStartedAt.current = null;
+      return;
+    }
 
-    const timeout = window.setTimeout(onComplete, getTransitionDurationMs());
+    welcomeStartedAt.current ??= Date.now();
+    if (!isReady) return;
+
+    const minimumVisibleMs = getMotionDurationMs(
+      "--motion-duration-session-feedback",
+      1200,
+    );
+    const visibleMs = Date.now() - welcomeStartedAt.current;
+    const timeout = window.setTimeout(
+      () => setExitReady(true),
+      Math.max(0, minimumVisibleMs - visibleMs),
+    );
     return () => window.clearTimeout(timeout);
-  }, [enabled, isReady, onComplete]);
+  }, [enabled, isReady]);
 
-  const isExiting = enabled && isReady;
+  useEffect(() => {
+    if (!enabled || !isReady || !exitReady) return;
+
+    const timeout = window.setTimeout(
+      onComplete,
+      getMotionDurationMs("--motion-duration-page-transition", 240),
+    );
+    return () => window.clearTimeout(timeout);
+  }, [enabled, exitReady, isReady, onComplete]);
+
+  const isExiting = enabled && isReady && exitReady;
 
   return (
     <DashboardStartupContext.Provider value={contextValue}>

@@ -3,6 +3,8 @@
 @custom-variant dark (&:is(.dark *));
 :root {
   --motion-duration-welcome: 1.2s;
+  --motion-duration-session-feedback: 1200ms;
+  --motion-duration-sign-out-feedback: 900ms;
   --motion-duration-page-transition: 240ms;
   --z-index-welcome-overlay: 80;
   --z-index-modal: 110;
