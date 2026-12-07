@@ -29,6 +29,7 @@ const datasets = [
   "hourlyContracts",
   "pduIndicators",
 ] as const;
+type ReportDataset = (typeof datasets)[number];
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 type Report = {
   columns: string[];
@@ -36,7 +37,11 @@ type Report = {
   totalRows?: number;
 };
 
-export default function AcademicReports() {
+export default function AcademicReports({
+  initialDataset,
+}: {
+  initialDataset?: ReportDataset;
+}) {
   const t = useTranslations("ReportsPage");
   const locale = useLocale();
   const { activeRole } = useActiveRole();
@@ -45,8 +50,9 @@ export default function AcademicReports() {
     activeRole === "SYSTEM_ADMIN" ||
     activeRole === "ACADEMIC_SECRETARY" ||
     activeRole === "ACADEMIC_PROCESS_ANALYST";
-  const [dataset, setDataset] =
-    useState<(typeof datasets)[number]>("assistantships");
+  const [dataset, setDataset] = useState<ReportDataset>(
+    initialDataset ?? "assistantships",
+  );
   const [semesterId, setSemesterId] = useState("");
   const [reportingYear, setReportingYear] = useState("");
   const [semesters, setSemesters] = useState<{ id: string; name: string }[]>(

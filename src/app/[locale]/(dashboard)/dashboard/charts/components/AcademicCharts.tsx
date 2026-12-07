@@ -7,12 +7,14 @@ import { useEffect, useMemo, useState } from "react";
 import {
   BarChart3,
   BookOpen,
+  FileText,
   FlaskConical,
   FolderKanban,
   Wallet,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useRouter } from "@/i18n/routing";
 import { createApiGraphqlClient } from "@/lib/graphql-client";
 import { ACADEMIC_CHARTS, unpackReport } from "@/lib/academic-analytics";
 import { useActiveRole } from "@/context/ActiveRoleContext";
@@ -26,6 +28,7 @@ import {
 
 type Row = Record<string, string | number | null>;
 type Dataset = { columns: string[]; rows: Row[] };
+const CHART_RETRY_DELAY_MS = 350;
 type ChartData = {
   projectsByDepartment: { label: string; value: number }[];
   publicationsByDepartment: { label: string; value: number }[];
@@ -35,7 +38,12 @@ type ChartData = {
   hourlyContracts: Dataset;
 };
 type Semester = { id: string; name: string };
-function aggregate(rows: Row[], key: string, amountKey?: string) {
+function aggregate(
+  rows: Row[],
+  key: string,
+  amountKey?: string,
+  includeZeroValues = false,
+) {
   const totals = new Map<string, number>();
   for (const row of rows) {
     const label = String(row[key] ?? "Sin informar");
@@ -47,11 +55,13 @@ function aggregate(rows: Row[], key: string, amountKey?: string) {
   }
   return [...totals]
     .map(([label, value]) => ({ label, value }))
+    .filter(({ value }) => includeZeroValues || value > 0)
     .sort((a, b) => b.value - a.value);
 }
 
 export default function AcademicCharts() {
   const t = useTranslations("ChartsPage");
+  const router = useRouter();
   const { activeRole } = useActiveRole();
   const [graphqlClient] = useState(createApiGraphqlClient);
   const allowed =
@@ -66,6 +76,7 @@ export default function AcademicCharts() {
   const [outputKindFilter, setOutputKindFilter] = useState("");
   const [hourlyComponentFilter, setHourlyComponentFilter] = useState("");
   const [semesters, setSemesters] = useState<Semester[]>([]);
+  const [yearOptions, setYearOptions] = useState<string[]>([]);
   const [data, setData] = useState<ChartData | null>(null);
   const [retry, setRetry] = useState(0);
   const queryKey = JSON.stringify({
@@ -93,8 +104,8 @@ export default function AcademicCharts() {
   useEffect(() => {
     if (!allowed) return;
     const controller = new AbortController();
-    void graphqlClient
-      .query({
+    const requestCharts = () =>
+      graphqlClient.query({
         query: ACADEMIC_CHARTS,
         variables: {
           filters: {
@@ -106,23 +117,48 @@ export default function AcademicCharts() {
         },
         fetchPolicy: "no-cache",
         context: { fetchOptions: { signal: controller.signal } },
-      })
-      .then((result) => {
+      });
+    const loadCharts = async () => {
+      let result: Awaited<ReturnType<typeof requestCharts>>;
+      try {
+        try {
+          result = await requestCharts();
+        } catch {
+          if (controller.signal.aborted) return;
+          await new Promise<void>((resolve) => {
+            const timeout = window.setTimeout(() => {
+              controller.signal.removeEventListener("abort", cancelRetry);
+              resolve();
+            }, CHART_RETRY_DELAY_MS);
+            const cancelRetry = () => {
+              window.clearTimeout(timeout);
+              resolve();
+            };
+            controller.signal.addEventListener("abort", cancelRetry, {
+              once: true,
+            });
+          });
+          if (controller.signal.aborted) return;
+          result = await requestCharts();
+        }
         if (controller.signal.aborted) return;
-        if (!result.data) throw new Error("EMPTY_RESPONSE");
+        if (!result.data?.academicCharts) throw new Error("EMPTY_RESPONSE");
         const summary = result.data.academicCharts;
+        const projects = unpackReport(summary.projects);
         setData({
-          projectsByDepartment: summary.projectsByDepartment.map((item) => ({
-            label: item.label || t("unassignedDepartment"),
-            value: Number(item.value),
-          })),
+          projectsByDepartment: summary.projectsByDepartment
+            .map((item) => ({
+              label: item.label || t("unassignedDepartment"),
+              value: Number(item.value),
+            }))
+            .filter(({ value }) => value > 0),
           publicationsByDepartment: summary.publicationsByDepartment.map(
             (item) => ({
               label: item.label || t("unassignedDepartment"),
               value: Number(item.value),
             }),
-          ),
-          projects: unpackReport(summary.projects),
+          ).filter(({ value }) => value > 0),
+          projects,
           research: {
             columns: [],
             rows: summary.researchByYear.map(({ label, value }) => ({
@@ -141,14 +177,29 @@ export default function AcademicCharts() {
           },
         });
         setSemesters(summary.semesters);
+        if (!year) {
+          const availableYears = new Set([
+            ...summary.researchByYear.map(({ label }) => label),
+            ...summary.outputs.map(({ reportingYear }) =>
+              String(reportingYear),
+            ),
+            ...projects.rows.map((row) => String(row.reportingYear ?? "")),
+          ]);
+          setYearOptions(
+            [...availableYears]
+              .filter((value) => /^\d{4}$/u.test(value))
+              .sort((a, b) => Number(b) - Number(a)),
+          );
+        }
         setQueryState({ key: queryKey, status: "success" });
-      })
-      .catch(() => {
+      } catch {
         if (!controller.signal.aborted) {
           setData(null);
           setQueryState({ key: queryKey, status: "error" });
         }
-      });
+      }
+    };
+    void loadCharts();
     return () => controller.abort();
   }, [allowed, graphqlClient, year, startsOn, endsOn, semesterId, retry, t, queryKey]);
 
@@ -180,16 +231,27 @@ export default function AcademicCharts() {
       projectStatuses: aggregate(data.projects.rows, "status"),
       outputKinds: aggregate(data.researchOutputs.rows, "kind", "count"),
       outputsByYear: aggregate(visibleOutputRows, "reportingYear", "count"),
-      researchByYear: aggregate(data.research.rows, "year", "count"),
+      researchByYear: aggregate(
+        data.research.rows.filter((row) => /^\d{4}$/u.test(String(row.year))),
+        "year",
+        "count",
+      ),
       hourlyByComponent: aggregate(
-        visibleHourlyRows,
+        data.hourlyContracts.rows,
         "component",
         "estimatedPaymentClp",
+        true,
       ),
     };
-  }, [data, visibleOutputRows, visibleHourlyRows]);
+  }, [data, visibleOutputRows]);
   const hasChartFilters = Boolean(
-    year || projectStatusFilter || outputKindFilter || hourlyComponentFilter,
+    year ||
+      startsOn ||
+      endsOn ||
+      semesterId ||
+      projectStatusFilter ||
+      outputKindFilter ||
+      hourlyComponentFilter,
   );
   const metrics: { Icon: LucideIcon; label: string; value: number }[] = data
     ? [
@@ -239,17 +301,27 @@ export default function AcademicCharts() {
         title={t("title")}
         subtitle={t("subtitle")}
         badge={<BarChart3 aria-hidden="true" className="size-7 text-primary" />}
+        actions={
+          <Button
+            variant="secondary"
+            onClick={() => router.push("/dashboard/reports?dataset=pduIndicators")}
+          >
+            <FileText aria-hidden="true" className="size-4" />
+            {t("pduReport")}
+          </Button>
+        }
       />
       <div className="grid gap-3 rounded-2xl border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4">
         <label className="grid gap-2 text-xs font-semibold text-muted-foreground">
           {t("year")}
-          <Input
-            type="number"
-            min={1900}
-            max={2200}
-            value={year}
-            onChange={(event) => setYear(event.target.value)}
-          />
+          <Select value={year} onChange={(event) => setYear(event.target.value)}>
+            <option value="">{t("allYears")}</option>
+            {yearOptions.map((availableYear) => (
+              <option key={availableYear} value={availableYear}>
+                {availableYear}
+              </option>
+            ))}
+          </Select>
         </label>
         <label className="grid gap-2 text-xs font-semibold text-muted-foreground">
           {t("semester")}
@@ -295,6 +367,21 @@ export default function AcademicCharts() {
               {t("year")}: {year}
             </span>
           )}
+          {semesterId && (
+            <span className="rounded-full bg-background px-3 py-1">
+              {t("semester")}: {semesters.find((item) => item.id === semesterId)?.name}
+            </span>
+          )}
+          {startsOn && (
+            <span className="rounded-full bg-background px-3 py-1">
+              {t("projectsFrom")}: {startsOn}
+            </span>
+          )}
+          {endsOn && (
+            <span className="rounded-full bg-background px-3 py-1">
+              {t("projectsTo")}: {endsOn}
+            </span>
+          )}
           {projectStatusFilter && (
             <span className="rounded-full bg-background px-3 py-1">
               {t("statuses." + projectStatusFilter)}{" "}
@@ -315,6 +402,9 @@ export default function AcademicCharts() {
             className="sm:ml-auto"
             onClick={() => {
               setYear("");
+              setStartsOn("");
+              setEndsOn("");
+              setSemesterId("");
               setProjectStatusFilter("");
               setOutputKindFilter("");
               setHourlyComponentFilter("");

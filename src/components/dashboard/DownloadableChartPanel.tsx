@@ -94,7 +94,7 @@ export default function DownloadableChartPanel({
               {exporting !== "png" && (
                 <Download aria-hidden="true" className="size-4" />
               )}
-              {t("highResolutionPng")}
+              {t("pngButton")}
             </Button>
             <Button
               variant="tertiary"
@@ -107,7 +107,7 @@ export default function DownloadableChartPanel({
               {exporting !== "svg" && (
                 <Download aria-hidden="true" className="size-4" />
               )}
-              {t("vectorSvg")}
+              {t("svgButton")}
             </Button>
           </div>
         )}

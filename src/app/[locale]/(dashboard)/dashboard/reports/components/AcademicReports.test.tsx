@@ -177,10 +177,10 @@ describe("Academic reports", () => {
         rows: [{ career: "Oceanografía", graduationRatePercent: 50 }],
       }),
     });
-    renderAs(<AcademicReports />, ["ACADEMIC_PROCESS_ANALYST"]);
-    fireEvent.change(screen.getByLabelText("Datos"), {
-      target: { value: "pduIndicators" },
-    });
+    renderAs(
+      <AcademicReports initialDataset="pduIndicators" />,
+      ["ACADEMIC_PROCESS_ANALYST"],
+    );
     expect(await screen.findByText("Oceanografía")).toBeDefined();
     fireEvent.click(
       screen.getByRole("button", { name: "Imprimir / guardar informe PDU" }),

@@ -49,6 +49,12 @@ type HorizontalBarChartOptions = {
   fontFamily: string;
 };
 
+type CategorySummaryChartOptions = {
+  backgroundColor: string;
+  foregroundColor: string;
+  fontFamily: string;
+};
+
 function svgDimensions(source: SVGSVGElement) {
   const viewBox = source
     .getAttribute("viewBox")
@@ -296,6 +302,50 @@ export function createHorizontalBarChartSvg(
     bar.setAttribute("rx", "8");
     bar.setAttribute("fill", options.fillColor);
     svg.append(bar);
+  });
+
+  return svg;
+}
+
+export function createCategorySummaryChartSvg(
+  label: string,
+  value: string,
+  description: string,
+  options: CategorySummaryChartOptions,
+) {
+  const svg = document.createElementNS(SVG_NAMESPACE, "svg");
+  svg.setAttribute("xmlns", SVG_NAMESPACE);
+  svg.setAttribute("width", "1200");
+  svg.setAttribute("height", "260");
+  svg.setAttribute("viewBox", "0 0 1200 260");
+
+  const background = document.createElementNS(SVG_NAMESPACE, "rect");
+  background.setAttribute("width", "100%");
+  background.setAttribute("height", "100%");
+  background.setAttribute("fill", options.backgroundColor);
+  svg.append(background);
+
+  appendText(document, svg, label, {
+    x: "32",
+    y: "62",
+    fill: options.foregroundColor,
+    "font-family": options.fontFamily,
+    "font-size": "24",
+  });
+  appendText(document, svg, value, {
+    x: "32",
+    y: "142",
+    fill: options.foregroundColor,
+    "font-family": options.fontFamily,
+    "font-size": "56",
+    "font-weight": "700",
+  });
+  appendText(document, svg, description, {
+    x: "32",
+    y: "204",
+    fill: options.foregroundColor,
+    "font-family": options.fontFamily,
+    "font-size": "18",
   });
 
   return svg;

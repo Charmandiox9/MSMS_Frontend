@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  createCategorySummaryChartSvg,
   createChartSnapshot,
   createHorizontalBarChartSvg,
   downloadChartImage,
@@ -77,6 +78,25 @@ describe("chart image exports", () => {
     expect(svg.querySelectorAll("rect")).toHaveLength(5);
     expect(svg.textContent).toContain("Biología Marina");
     expect(svg.textContent).toContain("Oceanografía");
+  });
+
+  it("exports a single-category summary without a comparative bar", () => {
+    const svg = createCategorySummaryChartSvg(
+      "Sin asignar",
+      "67",
+      "No hay otras categorías para comparar.",
+      {
+        backgroundColor: "rgb(255, 255, 255)",
+        foregroundColor: "rgb(20, 43, 65)",
+        fontFamily: "Geist, sans-serif",
+      },
+    );
+
+    expect(svg.getAttribute("viewBox")).toBe("0 0 1200 260");
+    expect(svg.querySelectorAll("rect")).toHaveLength(1);
+    expect(svg.textContent).toContain("Sin asignar");
+    expect(svg.textContent).toContain("67");
+    expect(svg.textContent).toContain("No hay otras categorías para comparar.");
   });
 
   it("downloads the chart as a vector SVG image", async () => {
