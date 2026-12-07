@@ -4,7 +4,7 @@ import Button from "@/components/ui/Button";
 import { Input, Select } from "@/components/ui/FormControls";
 import PaginationControls from "@/components/ui/PaginationControls";
 import { useEffect, useState } from "react";
-import { Download } from "lucide-react";
+import { Download, FileDown } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { apiFetch, apiFetchFile } from "@/lib/api";
@@ -316,7 +316,7 @@ export default function AcademicReports({
         title={t("title")}
         subtitle={t("subtitle")}
         actions={
-          <div className="flex flex-wrap gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap">
             <Button
               loading={exporting}
               disabled={loading || error || !report?.rows.length || exportingExcel || exportingPdf}
@@ -335,11 +335,12 @@ export default function AcademicReports({
               {t("exportExcel")}
             </Button>
             <Button
-              variant="tertiary"
+              variant="secondary"
               loading={exportingPdf}
               disabled={loading || error || !report?.rows.length || exporting || exportingExcel}
               onClick={() => void exportReportPdf()}
             >
+              {!exportingPdf && <FileDown aria-hidden="true" className="size-4" />}
               {dataset === "pduIndicators"
                 ? t("pduDocumentAction")
                 : t("exportPdf")}

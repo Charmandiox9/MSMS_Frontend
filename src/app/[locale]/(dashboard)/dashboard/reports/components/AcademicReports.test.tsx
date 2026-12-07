@@ -36,6 +36,7 @@ describe("Academic reports", () => {
     });
     renderAs(<AcademicReports />, ["ACADEMIC_PROCESS_ANALYST"]);
     expect(await screen.findByText("Ayudante 0")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Guardar PDF" })).toBeDefined();
     expect(screen.queryByText("Ayudante 24")).toBeNull();
     fireEvent.change(screen.getByLabelText("Semestre"), {
       target: { value: "semester" },
