@@ -8,6 +8,18 @@ export type PduCohortChartRow = {
   curriculumDurationPercent: number | null;
 };
 
+export type PduIndicatorSummary = {
+  admittedStudents: number;
+  retainedStudents: number;
+  studentsWithFollowUp: number;
+  graduatedStudents: number;
+  graduatesMeasuredForCurriculum: number;
+  graduatesWithinCurriculum: number;
+  retentionPercent: number | null;
+  graduationPercent: number | null;
+  curriculumDurationPercent: number | null;
+};
+
 type CohortSummary = {
   admittedStudents: number;
   retainedStudents: number;
@@ -35,6 +47,51 @@ function periodLabel(period: string): string {
   const year = period.slice(0, 4);
   const term = period.slice(4) === "10" ? "1" : "2";
   return `${year}-${term}`;
+}
+
+export function summarizePduIndicators(
+  rows: PduReportRow[],
+): PduIndicatorSummary {
+  const summary: PduIndicatorSummary = {
+    admittedStudents: 0,
+    retainedStudents: 0,
+    studentsWithFollowUp: 0,
+    graduatedStudents: 0,
+    graduatesMeasuredForCurriculum: 0,
+    graduatesWithinCurriculum: 0,
+    retentionPercent: null,
+    graduationPercent: null,
+    curriculumDurationPercent: null,
+  };
+
+  for (const row of rows) {
+    const admitted = numberValue(row, "admittedStudents") ?? 0;
+    const retained = numberValue(row, "retainedNextYearStudents");
+    summary.admittedStudents += admitted;
+    summary.graduatedStudents += numberValue(row, "graduatedStudents") ?? 0;
+    summary.graduatesMeasuredForCurriculum +=
+      numberValue(row, "graduatesMeasuredForCurriculumDuration") ?? 0;
+    summary.graduatesWithinCurriculum +=
+      numberValue(row, "graduatesWithinCurriculumDuration") ?? 0;
+    if (retained !== null) {
+      summary.retainedStudents += retained;
+      summary.studentsWithFollowUp += admitted;
+    }
+  }
+
+  summary.retentionPercent = summary.studentsWithFollowUp
+    ? (summary.retainedStudents / summary.studentsWithFollowUp) * 100
+    : null;
+  summary.graduationPercent = summary.admittedStudents
+    ? (summary.graduatedStudents / summary.admittedStudents) * 100
+    : null;
+  summary.curriculumDurationPercent = summary.graduatesMeasuredForCurriculum
+    ? (summary.graduatesWithinCurriculum /
+        summary.graduatesMeasuredForCurriculum) *
+      100
+    : null;
+
+  return summary;
 }
 
 export function summarizePduCohorts(

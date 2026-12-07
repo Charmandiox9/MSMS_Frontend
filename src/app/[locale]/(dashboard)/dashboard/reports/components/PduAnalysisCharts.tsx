@@ -14,7 +14,7 @@ import {
   YAxis,
 } from "recharts";
 import { useLocale, useTranslations } from "next-intl";
-import { summarizePduCohorts, type PduReportRow } from "./pdu-analysis";
+import { summarizePduCohorts, type PduReportRow } from "@/lib/pdu-analysis";
 
 const chartColors = [
   "var(--chart-series-1)",

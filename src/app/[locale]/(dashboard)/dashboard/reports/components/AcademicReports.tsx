@@ -11,6 +11,16 @@ import { toast } from "sonner";
 import { apiFetch, apiFetchFile } from "@/lib/api";
 import { downloadBlob } from "@/lib/download";
 import { renderPrintableReport } from "@/lib/print-report";
+import {
+  renderPrintablePduReport,
+  waitForPrintableReportImages,
+} from "@/lib/pdu-report-document";
+import {
+  summarizePduCohorts,
+  summarizePduIndicators,
+} from "@/lib/pdu-analysis";
+import { PDU_REPORT_BRANDING } from "@/config/pdu-report-branding";
+import { withBasePath } from "@/lib/base-path";
 import { createApiGraphqlClient } from '@/lib/graphql-client';
 import { ACADEMIC_REPORT, REPORT_SEMESTERS, unpackReport, type ReportFilters } from '@/lib/academic-analytics';
 import { createCsv, downloadCsv } from "@/lib/csv";
@@ -43,6 +53,35 @@ type Report = {
   rows: Record<string, string | number | null>[];
   totalRows?: number;
 };
+
+const reportColumns = {
+  outcomes: [
+    "career",
+    "admissionPeriod",
+    "admittedStudents",
+    "retainedNextYearStudents",
+    "retentionRatePercent",
+    "graduatedStudents",
+    "graduationRatePercent",
+    "averageAcademicYearsToGraduation",
+  ],
+  curriculum: [
+    "career",
+    "admissionPeriod",
+    "graduatesMeasuredForCurriculumDuration",
+    "graduatesWithinCurriculumDuration",
+    "graduationWithinCurriculumDurationPercent",
+    "graduatesWithoutDefenseDate",
+  ],
+} as const;
+
+function normalizedCareerName(value: unknown) {
+  return String(value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLocaleLowerCase("es");
+}
 
 function PduAnalysisSkeleton() {
   const t = useTranslations("ReportsPage");
@@ -304,51 +343,140 @@ export default function AcademicReports({
           row[column] === null ? "" : value(row, column),
         ),
       );
-      const pduContext = isPduReport
-        ? {
+      if (isPduReport) {
+        const summary = summarizePduIndicators(data.rows);
+        const numberFormatter = new Intl.NumberFormat(locale, {
+          maximumFractionDigits: 0,
+        });
+        const percentage = (metric: number | null) =>
+          metric === null
+            ? t("pduMetricUnavailable")
+            : `${new Intl.NumberFormat(locale, {
+                maximumFractionDigits: 1,
+              }).format(metric)}%`;
+        const table = (columns: readonly string[], sectionTitle: string) => ({
+          title: sectionTitle,
+          headers: columns.map((column) => t(`columns.${column}`)),
+          rows: data.rows.map((row) =>
+            columns.map((column) =>
+              row[column] === null ? "" : value(row, column),
+            ),
+          ),
+        });
+        const includedCareers = new Set(
+          data.rows.map((row) => normalizedCareerName(row.career)),
+        );
+        const resolveLogo = (logo: (typeof PDU_REPORT_BRANDING.careerLogos)[number]) => ({
+          ...logo,
+          src: new URL(withBasePath(logo.src), window.location.origin).toString(),
+        });
+        const careerLogos = PDU_REPORT_BRANDING.careerLogos
+          .filter(
+            (logo) =>
+              logo.careerName &&
+              includedCareers.has(normalizedCareerName(logo.careerName)),
+          )
+          .map(resolveLogo);
+        const facultyLogo = PDU_REPORT_BRANDING.facultyLogo
+          ? resolveLogo(PDU_REPORT_BRANDING.facultyLogo)
+          : undefined;
+
+        renderPrintablePduReport(printWindow.document, {
+          locale,
+          metadata: [
+            reportingYear
+              ? t("pduYearPeriod", { year: reportingYear })
+              : t("pduAllPeriods"),
+            ...(search.trim()
+              ? [t("pduCareerFilter", { search: search.trim() })]
+              : []),
+            t("pduGeneratedAt", {
+              date: new Intl.DateTimeFormat(locale, {
+                dateStyle: "long",
+                timeStyle: "short",
+              }).format(new Date()),
+            }),
+          ],
+          copy: {
+            platformDescriptor: t("pduReportPlatformDescriptor"),
+            eyebrow: t("pduEyebrow"),
+            title,
+            subtitle: t("pduDocumentSubtitle"),
             summary: t("pduDocumentSummary"),
-            metadata: [
-              reportingYear
-                ? t("pduYearPeriod", { year: reportingYear })
-                : t("pduAllPeriods"),
-              ...(search.trim()
-                ? [t("pduCareerFilter", { search: search.trim() })]
-                : []),
-              t("pduGeneratedAt", {
-                date: new Intl.DateTimeFormat(locale, {
-                  dateStyle: "long",
-                  timeStyle: "short",
-                }).format(new Date()),
-              }),
+            facultyLogoPlaceholder: t("pduReportFacultyPlaceholder"),
+            careerLogosLabel: t("pduReportCareerLogos"),
+            careerLogosPlaceholder: t("pduReportCareersPlaceholder"),
+            scopeNote: t("pduNote"),
+            metricsHeading: t("pduReportMetricsHeading"),
+            admittedMetric: t("pduAdmittedSeries"),
+            retentionMetric: t("pduRetentionMetric"),
+            graduationMetric: t("pduGraduationSeries"),
+            curriculumMetric: t("pduCurriculumMetric"),
+            chartsHeading: t("pduChartSectionTitle"),
+            admittedChartTitle: t("pduAdmittedChartTitle"),
+            admittedSeries: t("pduAdmittedSeries"),
+            retentionChartTitle: t("pduRetentionChartTitle"),
+            retentionSeries: t("pduRetentionSeries"),
+            retentionUnavailable: t("pduRetentionUnavailable"),
+            graduationChartTitle: t("pduGraduationChartTitle"),
+            graduationSeries: t("pduGraduationSeries"),
+            curriculumSeries: t("pduCurriculumDurationSeries"),
+            dataHeading: t("pduReportDataHeading"),
+            dataDescription: t("pduTableDescription"),
+            methodologyTitle: t("pduMethodologyTitle"),
+            methodologyParagraphs: [
+              t("pduMethodologyCohort"),
+              t("pduMethodologyRetention"),
+              t("pduMethodologyGraduation"),
+              t("pduMethodologyDuration"),
+              t("pduMethodologyCurriculum"),
             ],
-            sections: [
-              {
-                title: t("pduMethodologyTitle"),
-                paragraphs: [
-                  t("pduMethodologyCohort"),
-                  t("pduMethodologyRetention"),
-                  t("pduMethodologyGraduation"),
-                  t("pduMethodologyDuration"),
-                  t("pduMethodologyCurriculum"),
-                ],
-              },
-              {
-                title: t("pduLimitationsTitle"),
-                paragraphs: [
-                  t("pduNote"),
-                  t("pduDocumentLimitations"),
-                ],
-              },
+            limitationsTitle: t("pduLimitationsTitle"),
+            limitationParagraphs: [
+              t("pduDocumentLimitations"),
+              t("pduNote"),
             ],
-          }
-        : undefined;
-      renderPrintableReport(
-        printWindow.document,
-        title,
-        headers,
-        rows,
-        pduContext,
-      );
+            empty: t("empty"),
+          },
+          metrics: [
+            {
+              label: t("pduAdmittedSeries"),
+              value: numberFormatter.format(summary.admittedStudents),
+            },
+            {
+              label: t("pduRetentionMetric"),
+              value: percentage(summary.retentionPercent),
+            },
+            {
+              label: t("pduGraduationSeries"),
+              value: percentage(summary.graduationPercent),
+            },
+            {
+              label: t("pduCurriculumMetric"),
+              value: percentage(summary.curriculumDurationPercent),
+            },
+          ],
+          cohorts: summarizePduCohorts(data.rows),
+          outcomeTable: table(
+            reportColumns.outcomes,
+            t("pduReportOutcomesTable"),
+          ),
+          curriculumTable: table(
+            reportColumns.curriculum,
+            t("pduReportCurriculumTable"),
+          ),
+          facultyLogo,
+          careerLogos,
+        });
+        await waitForPrintableReportImages(printWindow.document);
+      } else {
+        renderPrintableReport(
+          printWindow.document,
+          title,
+          headers,
+          rows,
+        );
+      }
       printWindow.focus();
       printWindow.print();
     } catch {

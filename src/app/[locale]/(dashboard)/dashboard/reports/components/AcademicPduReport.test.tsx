@@ -57,8 +57,26 @@ describe("PDU report export", () => {
             : { columns: ["name"], rows: [{ name: "Ayudante" }] },
       }),
       "GET /academic/reports/export": ok({
-      columns: ["career", "graduationRatePercent"],
-      rows: [{ career: "Oceanografía", graduationRatePercent: 50 }],
+        columns: [
+          "career",
+          "admissionPeriod",
+          "admittedStudents",
+          "retainedNextYearStudents",
+          "graduatedStudents",
+          "graduatesMeasuredForCurriculumDuration",
+          "graduatesWithinCurriculumDuration",
+        ],
+        rows: [
+          {
+            career: "Oceanografía",
+            admissionPeriod: "202410",
+            admittedStudents: 10,
+            retainedNextYearStudents: 7,
+            graduatedStudents: 3,
+            graduatesMeasuredForCurriculumDuration: 2,
+            graduatesWithinCurriculumDuration: 1,
+          },
+        ],
       }),
     });
 
@@ -87,9 +105,15 @@ describe("PDU report export", () => {
         api.requests.some((request) => request.path.endsWith("/export")),
       ).toBe(true),
     );
+    await waitFor(() => expect(printWindow.print).toHaveBeenCalledOnce());
     expect(printableDocument.title).toBe(
       "Informe preliminar de indicadores PDU",
     );
+    expect(
+      printableDocument.querySelector(".report-wordmark-name")?.textContent,
+    ).toBe("MARSYS");
+    expect(printableDocument.querySelectorAll(".report-metric")).toHaveLength(4);
+    expect(printableDocument.querySelectorAll("svg.report-chart")).toHaveLength(3);
     expect(printableDocument.body.textContent).toContain("Criterios de cálculo");
     expect(printableDocument.body.textContent).toContain(
       "no representa una meta oficial PDU",
@@ -97,7 +121,6 @@ describe("PDU report export", () => {
     expect(printableDocument.querySelector("tbody td")?.textContent).toBe(
       "Oceanografía",
     );
-    expect(printWindow.print).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole("button", { name: "Volver a gráficos" }));
     expect(router.push).toHaveBeenCalledWith("/dashboard/charts");
   });
