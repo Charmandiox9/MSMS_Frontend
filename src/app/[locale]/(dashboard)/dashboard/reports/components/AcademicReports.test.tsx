@@ -150,6 +150,58 @@ describe("Academic reports", () => {
       ),
     ).toBe(true);
   });
+  it("prepares a preliminary PDU PDF with methodology and current data", async () => {
+    const printableDocument =
+      window.document.implementation.createHTMLDocument();
+    const printWindow = {
+      document: printableDocument,
+      opener: window,
+      focus: vi.fn(),
+      print: vi.fn(),
+      close: vi.fn(),
+    } as unknown as Window;
+    vi.spyOn(window, "open").mockReturnValue(printWindow);
+    const api = installFakeApi({
+      "GET /academic/semesters": ok([]),
+      "GET /academic/reports": ({ query }) => ({
+        body:
+          query.get("dataset") === "pduIndicators"
+            ? {
+                columns: ["career", "graduationRatePercent"],
+                rows: [{ career: "Oceanografía", graduationRatePercent: 50 }],
+              }
+            : { columns: ["name"], rows: [{ name: "Ayudante" }] },
+      }),
+      "GET /academic/reports/export": ok({
+        columns: ["career", "graduationRatePercent"],
+        rows: [{ career: "Oceanografía", graduationRatePercent: 50 }],
+      }),
+    });
+    renderAs(<AcademicReports />, ["ACADEMIC_PROCESS_ANALYST"]);
+    fireEvent.change(screen.getByLabelText("Datos"), {
+      target: { value: "pduIndicators" },
+    });
+    expect(await screen.findByText("Oceanografía")).toBeDefined();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Imprimir / guardar informe PDU" }),
+    );
+    await waitFor(() =>
+      expect(api.requests.some((request) => request.path.endsWith("/export"))).toBe(
+        true,
+      ),
+    );
+    expect(printableDocument.title).toBe(
+      "Informe preliminar de indicadores PDU",
+    );
+    expect(printableDocument.body.textContent).toContain("Criterios de cálculo");
+    expect(printableDocument.body.textContent).toContain(
+      "no representa una meta oficial PDU",
+    );
+    expect(printableDocument.querySelector("tbody td")?.textContent).toBe(
+      "Oceanografía",
+    );
+    expect(printWindow.print).toHaveBeenCalledOnce();
+  });
   it("allows the academic secretary to view reports", async () => {
     const api = installFakeApi({
       "GET /academic/semesters": ok([]),

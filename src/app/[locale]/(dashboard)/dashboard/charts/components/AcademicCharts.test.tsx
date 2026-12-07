@@ -76,6 +76,16 @@ describe("Academic charts", () => {
     ).toBeDefined();
     expect(screen.getAllByText("Sin asignar")).toHaveLength(2);
     expect(screen.getByText("Pagos PH estimados por componente")).toBeDefined();
+    expect(
+      screen.getByRole("button", {
+        name: "Descargar Proyectos por estado como PNG de alta resolución",
+      }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole("button", {
+        name: "Descargar Cantidad de proyectos por departamento como SVG vectorial",
+      }),
+    ).toBeDefined();
     fireEvent.change(screen.getByLabelText("Proyectos desde"), {
       target: { value: "2025-03-01" },
     });

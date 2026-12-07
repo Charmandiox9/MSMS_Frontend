@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import DownloadableChartPanel from "@/components/dashboard/DownloadableChartPanel";
+import { createHorizontalBarChartSvg } from "@/lib/chart-export";
 import {
   Bar,
   BarChart,
@@ -32,31 +33,6 @@ const currencyFormat = (currency: string) =>
     currency,
     maximumFractionDigits: currency === "CLP" ? 0 : 2,
   });
-
-function ChartPanel({
-  title,
-  empty,
-  children,
-  className = "",
-}: {
-  title: string;
-  empty?: string;
-  children?: ReactNode;
-  className?: string;
-}) {
-  return (
-    <section
-      className={`min-w-0 rounded-2xl border border-border bg-card p-5 ${className}`}
-    >
-      <h2 className="text-base font-bold">{title}</h2>
-      {empty ? (
-        <p className="mt-5 text-sm text-muted-foreground">{empty}</p>
-      ) : (
-        children
-      )}
-    </section>
-  );
-}
 
 function ChartTooltip({
   active,
@@ -111,7 +87,15 @@ export function DistributionChart({
     displayLabel: formatLabel(item.label),
   }));
   return (
-    <ChartPanel title={title} empty={!values.length ? empty : undefined}>
+    <DownloadableChartPanel
+      title={title}
+      empty={!values.length ? empty : undefined}
+      legend={chartData.map((item, index) => ({
+        label: item.displayLabel,
+        value: new Intl.NumberFormat("es-CL").format(item.value),
+        color: chartColors[index % chartColors.length],
+      }))}
+    >
       <div className="mt-3 h-72" role="img" aria-label={title}>
         <ResponsiveContainer width="100%" height="100%">
           <PieChart accessibilityLayer>
@@ -170,7 +154,7 @@ export function DistributionChart({
           ))}
         </div>
       )}
-    </ChartPanel>
+    </DownloadableChartPanel>
   );
 }
 
@@ -202,7 +186,7 @@ export function TrendChart({
     outputs: outputValues.find((item) => item.label === year)?.value ?? 0,
   }));
   return (
-    <ChartPanel title={title} empty={!data.length ? empty : undefined}>
+    <DownloadableChartPanel title={title} empty={!data.length ? empty : undefined}>
       <div className="mt-3 h-72" role="img" aria-label={title}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart
@@ -265,7 +249,7 @@ export function TrendChart({
           ))}
         </div>
       )}
-    </ChartPanel>
+    </DownloadableChartPanel>
   );
 }
 
@@ -289,7 +273,15 @@ export function PaymentChart({
     amount: value,
   }));
   return (
-    <ChartPanel title={title} empty={!data.length ? empty : undefined}>
+    <DownloadableChartPanel
+      title={title}
+      empty={!data.length ? empty : undefined}
+      legend={values.map(({ label, value }, index) => ({
+        label: formatLabel(label),
+        value: currencyFormat("CLP").format(value),
+        color: chartColors[(index + 1) % chartColors.length],
+      }))}
+    >
       <div className="mt-3 h-72" role="img" aria-label={title}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
@@ -365,7 +357,7 @@ export function PaymentChart({
           </button>
         ))}
       </div>
-    </ChartPanel>
+    </DownloadableChartPanel>
   );
 }
 
@@ -380,7 +372,26 @@ export function DepartmentChart({
 }) {
   const maximum = Math.max(1, ...values.map((item) => item.value));
   return (
-    <ChartPanel title={title} empty={!values.length ? empty : undefined}>
+    <DownloadableChartPanel
+      title={title}
+      empty={!values.length ? empty : undefined}
+      buildExportSvg={(panel) => {
+        const bar = panel.querySelector<HTMLElement>(".bg-primary");
+        const track = panel.querySelector<HTMLElement>(".bg-muted");
+        const panelStyles = window.getComputedStyle(panel);
+        return createHorizontalBarChartSvg(values, {
+          backgroundColor: panelStyles.backgroundColor,
+          foregroundColor: panelStyles.color,
+          fillColor: bar
+            ? window.getComputedStyle(bar).backgroundColor
+            : panelStyles.color,
+          trackColor: track
+            ? window.getComputedStyle(track).backgroundColor
+            : panelStyles.backgroundColor,
+          fontFamily: panelStyles.fontFamily,
+        });
+      }}
+    >
       <ul className="mt-5 space-y-5">
         {values.map((item) => (
           <li key={item.label}>
@@ -402,6 +413,6 @@ export function DepartmentChart({
           </li>
         ))}
       </ul>
-    </ChartPanel>
+    </DownloadableChartPanel>
   );
 }

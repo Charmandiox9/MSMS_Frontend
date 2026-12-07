@@ -5,7 +5,7 @@ import { Input, Select } from "@/components/ui/FormControls";
 import PaginationControls from "@/components/ui/PaginationControls";
 import { useEffect, useState } from "react";
 import { Download } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { apiFetch, apiFetchFile } from "@/lib/api";
 import { downloadBlob } from "@/lib/download";
@@ -38,6 +38,7 @@ type Report = {
 
 export default function AcademicReports() {
   const t = useTranslations("ReportsPage");
+  const locale = useLocale();
   const { activeRole } = useActiveRole();
   const [graphqlClient] = useState(createApiGraphqlClient);
   const allowed =
@@ -219,14 +220,61 @@ export default function AcademicReports() {
       const data = await apiFetch<Report>(
         `/academic/reports/export?${baseQuery}`,
       );
-      const title = `${t("title")} · ${t(`datasets.${dataset}`)}`;
+      const isPduReport = dataset === "pduIndicators";
+      const title = isPduReport
+        ? t("pduDocumentTitle")
+        : `${t("title")} · ${t(`datasets.${dataset}`)}`;
       const headers = data.columns.map((column) => t(`columns.${column}`));
       const rows = data.rows.map((row) =>
         data.columns.map((column) =>
           row[column] === null ? "" : value(row, column),
         ),
       );
-      renderPrintableReport(printWindow.document, title, headers, rows);
+      const pduContext = isPduReport
+        ? {
+            summary: t("pduDocumentSummary"),
+            metadata: [
+              reportingYear
+                ? t("pduYearPeriod", { year: reportingYear })
+                : t("pduAllPeriods"),
+              ...(search.trim()
+                ? [t("pduCareerFilter", { search: search.trim() })]
+                : []),
+              t("pduGeneratedAt", {
+                date: new Intl.DateTimeFormat(locale, {
+                  dateStyle: "long",
+                  timeStyle: "short",
+                }).format(new Date()),
+              }),
+            ],
+            sections: [
+              {
+                title: t("pduMethodologyTitle"),
+                paragraphs: [
+                  t("pduMethodologyCohort"),
+                  t("pduMethodologyRetention"),
+                  t("pduMethodologyGraduation"),
+                  t("pduMethodologyDuration"),
+                  t("pduMethodologyCurriculum"),
+                ],
+              },
+              {
+                title: t("pduLimitationsTitle"),
+                paragraphs: [
+                  t("pduNote"),
+                  t("pduDocumentLimitations"),
+                ],
+              },
+            ],
+          }
+        : undefined;
+      renderPrintableReport(
+        printWindow.document,
+        title,
+        headers,
+        rows,
+        pduContext,
+      );
       printWindow.focus();
       printWindow.print();
     } catch {
@@ -286,7 +334,9 @@ export default function AcademicReports() {
               disabled={loading || error || !report?.rows.length || exporting || exportingExcel}
               onClick={() => void exportReportPdf()}
             >
-              {t("exportPdf")}
+              {dataset === "pduIndicators"
+                ? t("pduDocumentAction")
+                : t("exportPdf")}
             </Button>
           </div>
         }
