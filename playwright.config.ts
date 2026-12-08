@@ -35,7 +35,7 @@ export default defineConfig({
     {
       command: process.env.PLAYWRIGHT_SKIP_BUILD === '1'
         ? 'node scripts/start-e2e-server.mjs'
-        : 'pnpm run build && node scripts/start-e2e-server.mjs',
+        : 'node node_modules/next/dist/bin/next build --webpack && node scripts/start-e2e-server.mjs',
       url: `${FRONTEND_URL}/api/runtime-config`,
       env: {
         NEXT_PUBLIC_API_URL: `${BACKEND_URL}/api/graphql`,
