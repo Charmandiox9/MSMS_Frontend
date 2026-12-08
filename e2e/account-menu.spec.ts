@@ -1,4 +1,9 @@
-import { expect, loginAs, test } from "./support";
+import {
+  expect,
+  expectNoAccessibilityViolations,
+  loginAs,
+  test,
+} from "./support";
 
 for (const viewport of [
   { width: 1440, height: 720, mobile: false },
@@ -14,6 +19,7 @@ for (const viewport of [
 
     const trigger = page.getByRole("button", { name: "Mi cuenta" });
     await expect(trigger.getByText("Administrador del sistema")).toBeVisible();
+    await expectNoAccessibilityViolations(page);
     await trigger.click();
 
     const panel = page.getByRole("region", { name: "Mi cuenta" });
@@ -23,6 +29,7 @@ for (const viewport of [
     await expect(panel.getByRole("switch", { name: "Modo oscuro" })).toBeVisible();
     await expect(panel.getByRole("radiogroup", { name: "Idioma" })).toBeVisible();
     await expect(panel.getByRole("button", { name: "Cerrar sesión" })).toBeInViewport();
+    await expectNoAccessibilityViolations(page);
 
     const switchRole = panel.getByRole("button", {
       name: "Cambiar rol. Rol actual: Administrador del sistema",

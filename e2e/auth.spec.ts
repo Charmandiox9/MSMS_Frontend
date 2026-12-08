@@ -1,5 +1,10 @@
 import { BACKEND_URL } from "../playwright.config";
-import { expect, loginAs, test } from "./support";
+import {
+  expect,
+  expectNoAccessibilityViolations,
+  loginAs,
+  test,
+} from "./support";
 import es from "../messages/es.json";
 
 test.describe("sesión y acceso por rol", () => {
@@ -152,6 +157,7 @@ test.describe("sesión y acceso por rol", () => {
     await expect(
       page.getByRole("heading", { name: "Choose your workspace" }),
     ).toBeVisible();
+    await expectNoAccessibilityViolations(page);
     await page.screenshot({
       path: testInfo.outputPath("role-selection-mobile-dark.png"),
     });
