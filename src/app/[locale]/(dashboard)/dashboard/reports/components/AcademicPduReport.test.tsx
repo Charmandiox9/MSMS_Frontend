@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderAs } from "@/test/render";
 import { installFakeApi, ok } from "@/test/fake-api";
+import { academicReportGraphql } from "@/test/academic-report-graphql";
 import AcademicReports from "./AcademicReports";
 
 const router = vi.hoisted(() => ({ push: vi.fn() }));
@@ -28,34 +29,28 @@ describe("PDU report export", () => {
     } as unknown as Window;
     vi.spyOn(window, "open").mockReturnValue(printWindow);
     const api = installFakeApi({
-      "GET /academic/semesters": ok([]),
-      "GET /academic/reports": ({ query }) => ({
-        body:
-          query.get("dataset") === "pduIndicators"
-            ? {
-                columns: [
-                  "career",
-                  "admissionPeriod",
-                  "admittedStudents",
-                  "retainedNextYearStudents",
-                  "graduatedStudents",
-                  "graduatesMeasuredForCurriculumDuration",
-                  "graduatesWithinCurriculumDuration",
-                ],
-                rows: [
-                  {
-                    career: "Oceanografía",
-                    admissionPeriod: "202410",
-                    admittedStudents: 10,
-                    retainedNextYearStudents: 7,
-                    graduatedStudents: 3,
-                    graduatesMeasuredForCurriculumDuration: 2,
-                    graduatesWithinCurriculumDuration: 1,
-                  },
-                ],
-              }
-            : { columns: ["name"], rows: [{ name: "Ayudante" }] },
-      }),
+      "POST /graphql": academicReportGraphql(() => ({
+        columns: [
+          "career",
+          "admissionPeriod",
+          "admittedStudents",
+          "retainedNextYearStudents",
+          "graduatedStudents",
+          "graduatesMeasuredForCurriculumDuration",
+          "graduatesWithinCurriculumDuration",
+        ],
+        rows: [
+          {
+            career: "Oceanografía",
+            admissionPeriod: "202410",
+            admittedStudents: 10,
+            retainedNextYearStudents: 7,
+            graduatedStudents: 3,
+            graduatesMeasuredForCurriculumDuration: 2,
+            graduatesWithinCurriculumDuration: 1,
+          },
+        ],
+      })),
       "GET /academic/reports/export": ok({
         columns: [
           "career",

@@ -35,7 +35,11 @@ export function installFakeApi(routes: Record<string, Route> = {}) {
     }
 
     const method = (init?.method ?? 'GET').toUpperCase();
-    if (url.pathname.endsWith('/graphql') && method === 'POST') {
+    if (
+      url.pathname.endsWith('/graphql') &&
+      method === 'POST' &&
+      !table['POST /graphql']
+    ) {
       const payload = typeof init?.body === 'string' ? JSON.parse(init.body) as {
         operationName?: string;
         variables?: { id?: string; filters?: Record<string, string | number | undefined> };
