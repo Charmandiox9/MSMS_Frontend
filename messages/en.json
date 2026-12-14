@@ -1596,6 +1596,9 @@
   "AssistantshipApplications": {
     "inductionCertificate": "Teaching Assistant Induction Program certificate",
     "openInductionCertificate": "View certificate in Drive (opens in a new tab)",
+    "viewStoredCertificate": "View certificate (opens in a new tab)",
+    "downloadStoredCertificate": "Download certificate",
+    "certificateError": "Could not open the certificate.",
     "noInductionCertificate": "No certificate attached",
     "title": "Assistantship applications",
     "workflow": {

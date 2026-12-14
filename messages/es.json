@@ -1596,6 +1596,9 @@
   "AssistantshipApplications": {
     "inductionCertificate": "Certificado del Programa de Inducción de Ayudantes",
     "openInductionCertificate": "Ver certificado en Drive (nueva pestaña)",
+    "viewStoredCertificate": "Ver certificado (nueva pestaña)",
+    "downloadStoredCertificate": "Descargar certificado",
+    "certificateError": "No se pudo abrir el certificado.",
     "noInductionCertificate": "Sin certificado adjunto",
     "title": "Postulaciones de ayudantía",
     "workflow": {
