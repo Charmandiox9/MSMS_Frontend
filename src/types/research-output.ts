@@ -1,4 +1,5 @@
-export type ResearchOutputKind = "ARTICLE" | "BOOK" | "BOOK_CHAPTER" | "INTELLECTUAL_PROPERTY";
+export type ResearchOutputKind =
+  "ARTICLE" | "BOOK" | "BOOK_CHAPTER" | "INTELLECTUAL_PROPERTY";
 
 export interface ResearchOutputAuthor {
   id: string;
@@ -38,6 +39,16 @@ export interface ResearchOutputRecord {
   research: { id: string; title: string; code: string | null } | null;
   authors: ResearchOutputAuthor[];
   projects: { project: { id: string; title: string; code: string | null } }[];
+}
+
+export interface ResearchOutputAttachment {
+  id: string;
+  originalName: string;
+  contentType:
+    | "application/pdf"
+    | "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  size: number;
+  createdAt: string;
 }
 
 export interface ResearchOption {

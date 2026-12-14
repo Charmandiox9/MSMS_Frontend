@@ -1,9 +1,14 @@
 pipeline {
     agent any
 
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        timeout(time: 45, unit: 'MINUTES')
+    }
+
     environment {
-        IMAGE_NAME = 'msms-frontend'
-        REGISTRY = 'tu-registro-docker.com' 
+        IMAGE_NAME = 'marsys-frontend'
     }
 
     stages {
@@ -13,42 +18,56 @@ pipeline {
             }
         }
 
-        stage('Install & Test') {
+        stage('Install dependencies') {
             steps {
-                sh 'corepack enable pnpm'
-                sh 'pnpm install --frozen-lockfile'
+                sh '''
+                    set -eu
+                    corepack enable
+                    corepack prepare pnpm@10.31.0 --activate
+                    pnpm install --frozen-lockfile
+                '''
+            }
+        }
+
+        stage('Lint') {
+            steps {
                 sh 'pnpm run lint'
-                // Unitarias e integración (Vitest). Las E2E (pnpm run test:e2e) requieren navegador.
+            }
+        }
+
+        stage('Unit and integration tests') {
+            steps {
                 sh 'pnpm run test'
             }
         }
 
-        stage('Build Image (Podman)') {
+        stage('Build application') {
             steps {
-                sh 'podman build -t ${IMAGE_NAME}:${env.BUILD_ID} .'
-                sh 'podman tag ${IMAGE_NAME}:${env.BUILD_ID} ${IMAGE_NAME}:latest'
+                sh 'pnpm run build'
             }
         }
 
-        /* 
-        stage('Push Image') {
+        stage('Build OCI image') {
             steps {
-                sh 'podman push ${IMAGE_NAME}:${env.BUILD_ID} docker://${REGISTRY}/${IMAGE_NAME}:${env.BUILD_ID}'
-                sh 'podman push ${IMAGE_NAME}:latest docker://${REGISTRY}/${IMAGE_NAME}:latest'
+                sh '''
+                    set -eu
+                    podman build --target runner --tag "localhost/${IMAGE_NAME}:${BUILD_NUMBER}" .
+                    mkdir -p artifacts
+                    podman save --format oci-archive \
+                        --output "artifacts/${IMAGE_NAME}-${BUILD_NUMBER}.oci.tar" \
+                        "localhost/${IMAGE_NAME}:${BUILD_NUMBER}"
+                '''
             }
         }
-        */
     }
 
     post {
-        always {
-            cleanWs()
-        }
         success {
-            echo '¡Pipeline del Frontend ejecutado con éxito!'
+            archiveArtifacts artifacts: "artifacts/${IMAGE_NAME}-${BUILD_NUMBER}.oci.tar", fingerprint: true
         }
-        failure {
-            echo 'Error en la ejecución del pipeline del Frontend.'
+        always {
+            sh 'podman image rm -f "localhost/${IMAGE_NAME}:${BUILD_NUMBER}" 2>/dev/null || true'
+            cleanWs()
         }
     }
 }

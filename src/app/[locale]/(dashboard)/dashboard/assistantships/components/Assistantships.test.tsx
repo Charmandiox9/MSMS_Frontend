@@ -826,11 +826,19 @@ describe("assistantship management", { timeout: 15000 }, () => {
     expect(screen.queryByText("Consulta de ayudantía")).toBeNull();
   });
 
-  it("exports filtered assistantship history to CSV", async () => {
+  it("exports every filtered history row to CSV and Excel", async () => {
     const createObjectURLMock = vi.fn().mockReturnValue("blob:test");
     const revokeObjectURLMock = vi.fn();
     window.URL.createObjectURL = createObjectURLMock;
     window.URL.revokeObjectURL = revokeObjectURLMock;
+    const additionalItem = { ...item, id: "record-2", assistantName: "Luis Silva" };
+    const api = installFakeApi({
+      "GET /assistantships/export": () => ({ body: { items: [item, additionalItem] } }),
+      "GET /assistantships/export.xlsx": () => ({
+        body: "workbook",
+        contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      }),
+    });
 
     render(
       <NextIntlClientProvider locale="es" messages={messages}>
@@ -861,17 +869,29 @@ describe("assistantship management", { timeout: 15000 }, () => {
     );
     const history = screen.getByRole("region", { name: "Registro por semestre" });
     const exportBtn = within(history).getByRole("button", {
-      name: "Exportar historial",
+      name: "Exportar CSV",
     }) as HTMLButtonElement;
     expect(exportBtn.disabled).toBe(true);
     expect(await within(history).findByText("Ana Pérez")).toBeDefined();
     expect(exportBtn.disabled).toBe(false);
     fireEvent.click(exportBtn);
 
-    expect(createObjectURLMock).toHaveBeenCalled();
+    await waitFor(() => expect(createObjectURLMock).toHaveBeenCalledTimes(1));
+    const csv = await (createObjectURLMock.mock.calls[0][0] as Blob).text();
+    expect(csv).toContain("Luis Silva");
+    expect(api.calls("GET /assistantships/export")).toHaveLength(1);
     await waitFor(() => expect(revokeObjectURLMock).toHaveBeenCalled());
     expect(notifications.success).toHaveBeenCalledWith(
       "Historial exportado correctamente.",
     );
+
+    fireEvent.click(within(history).getByRole("button", { name: "Exportar Excel" }));
+    await waitFor(() => expect(createObjectURLMock).toHaveBeenCalledTimes(2));
+    expect(api.calls("GET /assistantships/export.xlsx")[0].query.get("labels")).toContain(
+      "Estudiante ayudante",
+    );
+    expect(createObjectURLMock.mock.calls[1][0]).toMatchObject({
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    });
   });
 });
