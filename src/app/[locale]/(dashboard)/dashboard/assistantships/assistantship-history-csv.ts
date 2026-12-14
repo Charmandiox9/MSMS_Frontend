@@ -3,7 +3,7 @@ import { formatScheduleTime } from "./assistantship-schedule";
 import type { Assistantship } from "./graphql";
 import type { AssistantshipBlockOption } from "./schema-types";
 
-const COLUMNS = [
+export const ASSISTANTSHIP_HISTORY_COLUMNS = [
   ["assistantName", "table.assistant"],
   ["assistantEmail", "form.studentEmail"],
   ["studentCode", "form.studentCode"],
@@ -22,6 +22,12 @@ const COLUMNS = [
   ["state", "filters.state"],
   ["schedule", "table.schedule"],
 ] as const;
+
+export function assistantshipHistoryExcelLabels(
+  translate: (key: string) => string,
+) {
+  return ASSISTANTSHIP_HISTORY_COLUMNS.map(([, label]) => translate(label));
+}
 
 function formatSchedule(
   schedules: Assistantship["schedules"],
@@ -50,15 +56,15 @@ export function downloadAssistantshipHistory(
   const rows = items.map((item) => {
     const state = translate(`states.${item.state}`);
     const schedule = formatSchedule(item.schedules, blocks, translate);
-    return Object.fromEntries(COLUMNS.map(([key]) => [
+    return Object.fromEntries(ASSISTANTSHIP_HISTORY_COLUMNS.map(([key]) => [
       key,
       key === "state" ? state : key === "schedule" ? schedule : item[key],
     ]));
   });
   const csv = createCsv(
-    COLUMNS.map(([key]) => key),
+    ASSISTANTSHIP_HISTORY_COLUMNS.map(([key]) => key),
     rows,
-    COLUMNS.map(([, label]) => translate(label)),
+    assistantshipHistoryExcelLabels(translate),
   );
   const date = new Date().toISOString().slice(0, 10);
   downloadCsv(`historial_ayudantias_fcm_${date}.csv`, csv);

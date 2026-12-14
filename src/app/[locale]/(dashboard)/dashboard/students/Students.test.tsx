@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderAs } from "@/test/render";
 import { installFakeApi, ok, fail } from "@/test/fake-api";
+import { mockFileReaderBase64 } from "@/test/mock-file-reader";
 import type { Student } from "@/types/students";
 import StudentsPage from "./StudentsPage";
 import StudentDialog from "./StudentDialog";
@@ -171,7 +172,7 @@ describe("Estudiantes", () => {
       expect(
         screen.queryByRole("button", { name: "Crear estudiante" }),
       ).toBeNull();
-      expect(screen.queryByRole("button", { name: "Importar CSV" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Importar estudiantes" })).toBeNull();
       expect(screen.queryByRole("button", { name: /Editar Ana/ })).toBeNull();
     },
   );
@@ -525,19 +526,45 @@ describe("Estudiantes", () => {
     });
     const saved = vi.fn();
     renderAs(<ImportStudentsDialog onSaved={saved} onClose={vi.fn()} />);
-    const input = await screen.findByLabelText("Archivo CSV");
+    const input = await screen.findByLabelText("Archivo CSV o Excel");
     const csv = "nombre;correo;nrc1\nAna Soto;ana@example.com;10001";
     fireEvent.change(input, {
       target: {
         files: [new File([csv], "estudiantes.csv", { type: "text/csv" })],
       },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Importar CSV" }));
+    fireEvent.click(screen.getByRole("button", { name: "Importar estudiantes" }));
     await waitFor(() => expect(saved).toHaveBeenCalledOnce());
     expect(api.calls("POST /academic/students/import-csv")[0].body).toEqual({
       csv,
       semesterId: "semester",
     });
+  });
+  it("importa Excel de estudiantes y conserva el CSV disponible", async () => {
+    const fileReader = mockFileReaderBase64("eA==");
+    const api = installFakeApi({
+      "GET /academic/courses/current": ok(catalog),
+      "POST /academic/students/import-xlsx": ok({
+        importedStudents: 1,
+        createdStudents: 1,
+        addedEnrollments: 1,
+        semesterId: "semester",
+      }),
+    });
+    const saved = vi.fn();
+    renderAs(<ImportStudentsDialog onSaved={saved} onClose={vi.fn()} />);
+
+    fireEvent.change(await screen.findByLabelText("Archivo CSV o Excel"), {
+      target: { files: [new File(["contenido"], "estudiantes.xlsx")] },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Importar estudiantes" }));
+
+    await waitFor(() => expect(saved).toHaveBeenCalledOnce());
+    expect(api.calls("POST /academic/students/import-xlsx")[0].body).toEqual({
+      fileBase64: "eA==",
+      semesterId: "semester",
+    });
+    fileReader.mockRestore();
   });
   it("mantiene el formulario abierto al rechazar un NRC del CSV", async () => {
     installFakeApi({
@@ -550,10 +577,10 @@ describe("Estudiantes", () => {
     });
     const saved = vi.fn();
     renderAs(<ImportStudentsDialog onSaved={saved} onClose={vi.fn()} />);
-    fireEvent.change(await screen.findByLabelText("Archivo CSV"), {
+    fireEvent.change(await screen.findByLabelText("Archivo CSV o Excel"), {
       target: { files: [new File(["x"], "estudiantes.csv")] },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Importar CSV" }));
+    fireEvent.click(screen.getByRole("button", { name: "Importar estudiantes" }));
     expect(await screen.findByRole("alert")).toHaveProperty(
       "textContent",
       "No fue posible importar los estudiantes.",
@@ -572,7 +599,7 @@ describe("Estudiantes", () => {
       }),
     });
     renderAs(<ImportStudentsDialog onSaved={vi.fn()} onClose={vi.fn()} />);
-    fireEvent.change(await screen.findByLabelText("Archivo CSV"), {
+    fireEvent.change(await screen.findByLabelText("Archivo CSV o Excel"), {
       target: {
         files: [
           new File(
@@ -588,7 +615,7 @@ describe("Estudiantes", () => {
         ],
       },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Importar CSV" }));
+    fireEvent.click(screen.getByRole("button", { name: "Importar estudiantes" }));
     await waitFor(() =>
       expect(api.calls("POST /academic/students/import-csv")).toHaveLength(1),
     );

@@ -14,6 +14,7 @@ export interface FakeRequest {
 export interface FakeResponse {
   status?: number;
   body?: unknown;
+  contentType?: string;
 }
 
 type Route = (request: FakeRequest) => FakeResponse | Promise<FakeResponse>;
@@ -34,7 +35,11 @@ export function installFakeApi(routes: Record<string, Route> = {}) {
     }
 
     const method = (init?.method ?? 'GET').toUpperCase();
-    if (url.pathname.endsWith('/graphql') && method === 'POST') {
+    if (
+      url.pathname.endsWith('/graphql') &&
+      method === 'POST' &&
+      !table['POST /graphql']
+    ) {
       const payload = typeof init?.body === 'string' ? JSON.parse(init.body) as {
         operationName?: string;
         variables?: { id?: string; filters?: Record<string, string | number | undefined> };
@@ -153,8 +158,13 @@ export function installFakeApi(routes: Record<string, Route> = {}) {
     if (!route) {
       return Response.json({ message: `Ruta no simulada: ${method} ${path}` }, { status: 404 });
     }
-    const { status = 200, body } = await route(request);
-    return status === 204 ? new Response(null, { status }) : Response.json(body ?? null, { status });
+    const { status = 200, body, contentType = 'application/json' } = await route(request);
+    return status === 204
+      ? new Response(null, { status })
+      : new Response(JSON.stringify(body ?? null), {
+          status,
+          headers: { 'content-type': contentType },
+        });
   });
 
   vi.stubGlobal('fetch', fetchMock);

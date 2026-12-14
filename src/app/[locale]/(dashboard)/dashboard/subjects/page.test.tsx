@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SubjectsPage from "./page";
 import { renderAs } from "@/test/render";
 import { fail, installFakeApi, ok } from "@/test/fake-api";
+import { mockFileReaderBase64 } from "@/test/mock-file-reader";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), promise: vi.fn() },
@@ -236,12 +237,12 @@ describe("SubjectsPage (asignaturas y horarios)", () => {
     );
 
     const csv = "nrc;asignatura;dia;bloque\n10001;Estructura de Datos;Lunes;A";
-    fireEvent.click(screen.getByRole("button", { name: "Importar CSV" }));
-    fireEvent.change(await screen.findByLabelText("Archivo CSV"), {
+    fireEvent.click(screen.getByRole("button", { name: "Importar horarios" }));
+    fireEvent.change(await screen.findByLabelText("Archivo CSV o Excel"), {
       target: { files: [new File([csv], "horarios.csv")] },
     });
     fireEvent.click(
-      screen.getAllByRole("button", { name: "Importar CSV" }).at(-1)!,
+      screen.getAllByRole("button", { name: "Importar horarios" }).at(-1)!,
     );
 
     await waitFor(() =>
@@ -250,6 +251,41 @@ describe("SubjectsPage (asignaturas y horarios)", () => {
     expect(api.calls("POST /academic/courses/import-csv")[0].body).toEqual({
       csv,
     });
+  });
+
+  it("importa Excel de horarios sin quitar el flujo CSV", async () => {
+    const fileReader = mockFileReaderBase64("eA==");
+    const api = installFakeApi({
+      "GET /academic/courses": ok([]),
+      "GET /academic/teachers": ok({
+        items: [],
+        total: 0,
+        page: 1,
+        pageSize: 100,
+        totalPages: 0,
+      }),
+      "POST /academic/courses/import-xlsx": ok({ importedRows: 3 }),
+    });
+    renderAs(<SubjectsPage />, ["SYSTEM_ADMIN"]);
+    await screen.findByText(
+      "No hay asignaturas cargadas para el semestre activo.",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Importar horarios" }));
+    fireEvent.change(await screen.findByLabelText("Archivo CSV o Excel"), {
+      target: { files: [new File(["contenido"], "horarios.xlsx")] },
+    });
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Importar horarios" }).at(-1)!,
+    );
+
+    await waitFor(() =>
+      expect(api.calls("POST /academic/courses/import-xlsx")).toHaveLength(1),
+    );
+    expect(api.calls("POST /academic/courses/import-xlsx")[0].body).toEqual({
+      fileBase64: "eA==",
+    });
+    fileReader.mockRestore();
   });
 
   it.each([["SYSTEM_ADMIN"], ["ACADEMIC_SECRETARY"]] as const)(
@@ -316,16 +352,16 @@ describe("SubjectsPage (asignaturas y horarios)", () => {
       "No hay asignaturas cargadas para el semestre activo.",
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Importar CSV" }));
-    fireEvent.change(await screen.findByLabelText("Archivo CSV"), {
+    fireEvent.click(screen.getByRole("button", { name: "Importar horarios" }));
+    fireEvent.change(await screen.findByLabelText("Archivo CSV o Excel"), {
       target: { files: [new File(["x"], "malo.csv")] },
     });
     fireEvent.click(
-      screen.getAllByRole("button", { name: "Importar CSV" }).at(-1)!,
+      screen.getAllByRole("button", { name: "Importar horarios" }).at(-1)!,
     );
 
     expect((await screen.findByRole("alert")).textContent).toBe(
-      "No se pudo importar el archivo CSV.",
+      "No se pudo importar el archivo.",
     );
   });
 });

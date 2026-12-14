@@ -1,5 +1,7 @@
 import { expect, loginAs, test } from "./support";
 
+const studentImportActionName = "Importar estudiantes";
+
 test.beforeEach(async ({ page }) => {
   const semester = { id: "semester", name: "2026-2", isActive: true };
   const courses = [
@@ -177,7 +179,7 @@ test("crea estudiantes, edita matrícula, importa CSV y consulta por NRC desde a
     "nombre;correo;nrc1;nrc2\nAna Soto;ana@example.com;10001;10002\nMaría Soto;maria@example.com;10001;";
   for (let attempt = 0; attempt < 2; attempt += 1) {
     await page
-      .getByRole("button", { name: "Importar CSV", exact: true })
+      .getByRole("button", { name: studentImportActionName, exact: true })
       .click();
     dialog = page.getByRole("dialog");
     await dialog
@@ -188,7 +190,7 @@ test("crea estudiantes, edita matrícula, importa CSV y consulta por NRC desde a
         buffer: Buffer.from(csv),
       });
     await dialog
-      .getByRole("button", { name: "Importar CSV", exact: true })
+      .getByRole("button", { name: studentImportActionName, exact: true })
       .click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
   }
@@ -224,7 +226,9 @@ test("un CSV con NRC inexistente muestra el error y conserva el diálogo", async
 }) => {
   await loginAs(context, "secretary");
   await page.goto("/dashboard/students");
-  await page.getByRole("button", { name: "Importar CSV", exact: true }).click();
+  await page
+    .getByRole("button", { name: studentImportActionName, exact: true })
+    .click();
   const dialog = page.getByRole("dialog");
   await dialog
     .getByLabel("Archivo CSV")
@@ -234,7 +238,7 @@ test("un CSV con NRC inexistente muestra el error y conserva el diálogo", async
       buffer: Buffer.from("nombre;correo;nrc\nOtro;otro@example.com;99999"),
     });
   await dialog
-    .getByRole("button", { name: "Importar CSV", exact: true })
+    .getByRole("button", { name: studentImportActionName, exact: true })
     .click();
   await expect(dialog.getByRole("alert")).toContainText("No fue posible importar los estudiantes.");
   await expect(dialog).toBeVisible();
@@ -275,6 +279,6 @@ test("móvil y modo oscuro, y acceso de solo consulta para analistas", async ({
     page.getByRole("button", { name: "Crear estudiante", exact: true }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "Importar CSV", exact: true }),
+    page.getByRole("button", { name: studentImportActionName, exact: true }),
   ).toHaveCount(0);
 });

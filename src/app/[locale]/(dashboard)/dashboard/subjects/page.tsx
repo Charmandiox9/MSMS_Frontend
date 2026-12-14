@@ -126,6 +126,12 @@ export default function SubjectsPage() {
       body: JSON.stringify({ csv }),
     });
 
+  const importWorkbook = (fileBase64: string) =>
+    apiFetch<{ importedRows: number }>("/academic/courses/import-xlsx", {
+      method: "POST",
+      body: JSON.stringify({ fileBase64 }),
+    });
+
   if (activeRole === null) {
     return (
       <PageSkeleton
@@ -400,8 +406,10 @@ export default function SubjectsPage() {
           fileTypeError={t("errors.fileType")}
           importError={t("errors.import")}
           maxFileSizeBytes={2_000_000}
+          maxWorkbookFileSizeBytes={12_000_000}
           onClose={() => setCsvImportOpen(false)}
           onImport={importCsv}
+          onImportWorkbook={importWorkbook}
           onImported={(result) => {
             toast.success(t("importSuccess", { count: result.importedRows }));
             setCsvImportOpen(false);

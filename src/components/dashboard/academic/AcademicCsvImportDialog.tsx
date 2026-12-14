@@ -31,10 +31,32 @@ interface AcademicCsvImportDialogProps<TResult> {
   fileTypeError: string;
   importError: string;
   maxFileSizeBytes: number;
+  maxWorkbookFileSizeBytes?: number;
   canImport?: boolean;
   onClose: () => void;
   onImport: (csv: string) => Promise<TResult>;
+  onImportWorkbook?: (fileBase64: string) => Promise<TResult>;
   onImported: (result: TResult) => void;
+}
+
+function readFileAsBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== "string") {
+        reject(new Error("FILE_READ_FAILED"));
+        return;
+      }
+      const separator = reader.result.indexOf(",");
+      if (separator < 0) {
+        reject(new Error("FILE_READ_FAILED"));
+        return;
+      }
+      resolve(reader.result.slice(separator + 1));
+    };
+    reader.onerror = () => reject(reader.error ?? new Error("FILE_READ_FAILED"));
+    reader.readAsDataURL(file);
+  });
 }
 
 export default function AcademicCsvImportDialog<TResult>({
@@ -55,9 +77,11 @@ export default function AcademicCsvImportDialog<TResult>({
   fileTypeError,
   importError,
   maxFileSizeBytes,
+  maxWorkbookFileSizeBytes = 12_000_000,
   canImport = true,
   onClose,
   onImport,
+  onImportWorkbook,
   onImported,
 }: AcademicCsvImportDialogProps<TResult>) {
   const [file, setFile] = useState<File | null>(null);
@@ -68,14 +92,32 @@ export default function AcademicCsvImportDialog<TResult>({
   const maxFileSizeMb = formatter.number(maxFileSizeBytes / 1_000_000, {
     maximumFractionDigits: 1,
   });
+  const maxWorkbookSizeMb = formatter.number(
+    maxWorkbookFileSizeBytes / 1_000_000,
+    { maximumFractionDigits: 1 },
+  );
+
+  const isWorkbook = (selectedFile: File) =>
+    selectedFile.name.toLocaleLowerCase().endsWith(".xlsx");
+  const isCsv = (selectedFile: File) =>
+    selectedFile.name.toLocaleLowerCase().endsWith(".csv");
+  const selectedFileSizeLimit = (selectedFile: File) =>
+    isWorkbook(selectedFile) ? maxWorkbookFileSizeBytes : maxFileSizeBytes;
 
   const selectFile = (selectedFile: File | undefined) => {
     setFile(selectedFile ?? null);
-    if (selectedFile && !selectedFile.name.toLocaleLowerCase().endsWith(".csv")) {
+    if (
+      selectedFile &&
+      !isCsv(selectedFile) &&
+      !(isWorkbook(selectedFile) && onImportWorkbook)
+    ) {
       setError(fileTypeError);
       return;
     }
-    if (selectedFile && selectedFile.size > maxFileSizeBytes) {
+    if (
+      selectedFile &&
+      selectedFile.size > selectedFileSizeLimit(selectedFile)
+    ) {
       setError(fileSizeError);
       return;
     }
@@ -84,11 +126,11 @@ export default function AcademicCsvImportDialog<TResult>({
 
   const submit = async () => {
     if (!file || !canImport || submitting) return;
-    if (!file.name.toLocaleLowerCase().endsWith(".csv")) {
+    if (!isCsv(file) && !(isWorkbook(file) && onImportWorkbook)) {
       setError(fileTypeError);
       return;
     }
-    if (file.size > maxFileSizeBytes) {
+    if (file.size > selectedFileSizeLimit(file)) {
       setError(fileSizeError);
       return;
     }
@@ -96,7 +138,17 @@ export default function AcademicCsvImportDialog<TResult>({
     setSubmitting(true);
     setError(null);
     try {
-      onImported(await onImport(await file.text()));
+      let result: TResult;
+      if (isWorkbook(file)) {
+        if (!onImportWorkbook) {
+          setError(fileTypeError);
+          return;
+        }
+        result = await onImportWorkbook(await readFileAsBase64(file));
+      } else {
+        result = await onImport(await file.text());
+      }
+      onImported(result);
     } catch {
       setError(importError);
     } finally {
@@ -109,7 +161,7 @@ export default function AcademicCsvImportDialog<TResult>({
       isOpen
       title={title}
       description={description}
-      eyebrow="CSV"
+      eyebrow={formatText("importTypes")}
       size="2xl"
       closeLabel={closeLabel}
       onClose={() => {
@@ -173,7 +225,12 @@ export default function AcademicCsvImportDialog<TResult>({
           </Button>
         </section>
         <p className="text-sm text-muted-foreground">
-          {formatText("acceptedCsv", { maxFileSize: maxFileSizeMb })}
+          {onImportWorkbook
+            ? formatText("acceptedCsvOrXlsx", {
+                csvMaxFileSize: maxFileSizeMb,
+                xlsxMaxFileSize: maxWorkbookSizeMb,
+              })
+            : formatText("acceptedCsv", { maxFileSize: maxFileSizeMb })}
         </p>
         <FileDropzone
           disabled={submitting || !canImport}
@@ -183,7 +240,11 @@ export default function AcademicCsvImportDialog<TResult>({
             {fileLabel}
             <input
               type="file"
-              accept=".csv,text/csv"
+              accept={
+                onImportWorkbook
+                  ? ".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                  : ".csv,text/csv"
+              }
               disabled={submitting || !canImport}
               onChange={(event) => selectFile(event.target.files?.[0])}
               className="mt-2 block min-h-11 w-full rounded-xl border border-border bg-background p-2 text-sm text-foreground file:mr-3 file:min-h-8 file:rounded-lg file:border-0 file:bg-primary/10 file:px-3 file:py-1 file:font-semibold file:text-primary disabled:opacity-60"
