@@ -33,6 +33,8 @@ export type ApplicationDetail = ApplicationItem & {
   address: string;
   motivation: string;
   ppa: string;
+  inductionCertificateStored?: boolean;
+  inductionCertificateContentType?: string | null;
   inductionCertificateUrl: string | null;
   reviewedAt: string | null;
   reviewNote: string | null;

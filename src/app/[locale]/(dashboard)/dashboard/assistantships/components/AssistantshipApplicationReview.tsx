@@ -134,6 +134,30 @@ export default function AssistantshipApplicationReview({
     onBusy(busy);
   };
 
+  const [certificateBusy, setCertificateBusy] = useState(false);
+
+  const openStoredCertificate = async (mode: "PREVIEW" | "DOWNLOAD") => {
+    if (!detail || certificateBusy) return;
+    setCertificateBusy(true);
+    try {
+      const { downloadUrl } = await apiFetch<{ downloadUrl: string }>(
+        `${applicationEndpoint}/${detail.id}/certificate-url?mode=${mode}`,
+      );
+      if (mode === "PREVIEW") {
+        window.open(downloadUrl, "_blank", "noopener,noreferrer");
+      } else {
+        const link = document.createElement("a");
+        link.href = downloadUrl;
+        link.rel = "noopener noreferrer";
+        link.click();
+      }
+    } catch {
+      toast.error(t("certificateError"));
+    } finally {
+      setCertificateBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-5">
       <Button
@@ -234,7 +258,29 @@ export default function AssistantshipApplicationReview({
                 {t("inductionCertificate")}
               </dt>
               <dd className="mt-1 text-sm">
-                {detail.inductionCertificateUrl ? (
+                {detail.inductionCertificateStored ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {["application/pdf", "image/jpeg", "image/png"].includes(
+                      detail.inductionCertificateContentType ?? "",
+                    ) && (
+                      <Button
+                        variant="secondary"
+                        disabled={certificateBusy}
+                        onClick={() => void openStoredCertificate("PREVIEW")}
+                      >
+                        {t("viewStoredCertificate")}
+                        <ExternalLink aria-hidden="true" className="size-4" />
+                      </Button>
+                    )}
+                    <Button
+                      variant="secondary"
+                      disabled={certificateBusy}
+                      onClick={() => void openStoredCertificate("DOWNLOAD")}
+                    >
+                      {t("downloadStoredCertificate")}
+                    </Button>
+                  </div>
+                ) : detail.inductionCertificateUrl ? (
                   <a
                     href={detail.inductionCertificateUrl}
                     target="_blank"
