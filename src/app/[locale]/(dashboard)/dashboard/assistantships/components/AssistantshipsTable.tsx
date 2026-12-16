@@ -1,6 +1,8 @@
 "use client";
 
-import { Eye, Pencil } from "lucide-react";
+import { useState } from "react";
+import AssistantshipResendDialog, { type ResendTarget } from "./AssistantshipResendDialog";
+import { Eye, Mail, Pencil } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
 import { formatScheduleTime } from "../assistantship-schedule";
@@ -29,6 +31,7 @@ export default function AssistantshipsTable({
 }) {
   const t = useTranslations("AssistantshipsPage");
   const format = useFormatter();
+  const [target, setTarget] = useState<ResendTarget | null>(null);
 
   const blockLabel = (startsAtMinute: number, endsAtMinute: number) => {
     const code = blocks.find(
@@ -180,6 +183,32 @@ export default function AssistantshipsTable({
                         <span>{t("edit")}</span>
                       </Button>
                     )}
+                    {onEdit && (
+                      <div className="flex w-full flex-wrap gap-1">
+                        <span className="w-full text-xs text-muted-foreground">{t("resend.confirm")}</span>
+                        {(["STUDENT", "TEACHER"] as const).map(recipient => {
+                          const unavailable = !item.schedules.length || !item.endsOn
+                            ? t("resend.incomplete")
+                            : recipient === "TEACHER" && (!item.teachingAssignmentId || !item.teacherName || !item.nrc)
+                              ? t("resend.noTeacher")
+                              : undefined;
+                          return (
+                            <Button
+                              key={recipient}
+                              variant="secondary"
+                              className="px-2 text-xs"
+                              disabled={Boolean(unavailable)}
+                              title={unavailable ?? t(`resend.action.${recipient}`)}
+                              aria-label={t(`resend.action.${recipient}`)}
+                              onClick={() => setTarget({ item, recipient })}
+                            >
+                              <Mail className="size-3.5" aria-hidden="true" />
+                              {t(`resend.label.${recipient}`)}
+                            </Button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 </td>
               )}
@@ -187,6 +216,7 @@ export default function AssistantshipsTable({
           ))}
         </tbody>
       </table>
+      {target && <AssistantshipResendDialog {...target} onClose={() => setTarget(null)} />}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { gql, type TypedDocumentNode } from "@apollo/client";
 import type {
+  AssistantshipEmailRecipient,
   AssistantshipView,
   AssistantshipScheduleView,
   AssistantshipSemesterOption,
@@ -198,6 +199,15 @@ export const SAVE_TARIFF: TypedDocumentNode<
 export const DELETE_TARIFF: TypedDocumentNode<{ deleteAssistantshipTariff: boolean }, { id: string }> = gql`
   mutation DeleteAssistantshipTariff($id: ID!) { deleteAssistantshipTariff(id: $id) }
 `;
+export const RESEND_SCHEDULE: TypedDocumentNode<
+  { resendAssistantshipSchedule: boolean },
+  { id: string; recipient: AssistantshipEmailRecipient }
+> = gql`
+  mutation ResendAssistantshipSchedule($id: ID!, $recipient: AssistantshipEmailRecipient!) {
+    resendAssistantshipSchedule(id: $id, recipient: $recipient)
+  }
+`;
+
 export const REGISTER: TypedDocumentNode<
   { registerAssistantship: AssistantshipView },
   { input: Registration }

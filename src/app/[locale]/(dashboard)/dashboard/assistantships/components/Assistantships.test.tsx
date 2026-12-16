@@ -17,6 +17,7 @@ import {
   HISTORY,
   OPTIONS,
   REGISTER,
+  RESEND_SCHEDULE,
   UPDATE,
   TARIFFS,
   ASSISTANTSHIP_BUDGET,
@@ -26,6 +27,7 @@ import {
 import { installFakeApi } from "@/test/fake-api";
 import type { ApplicationDetail } from "../applications";
 import { renderAs } from "@/test/render";
+import AssistantshipsTable from "./AssistantshipsTable";
 import AssistantshipsManager, { AssistantshipsWorkspace } from "./AssistantshipsManager";
 import RegisterAssistantshipDialog from "./RegisterAssistantshipDialog";
 
@@ -260,7 +262,55 @@ describe("assistantship management", { timeout: 15000 }, () => {
       screen.queryByRole("button", { name: "Registrar ayudantía" }),
     ).toBeNull();
     expect(screen.queryByRole("button", { name: "Editar" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Reenviar correo/ })).toBeNull();
     expect(screen.getByRole("button", { name: "Ver detalle" })).toBeDefined();
+  });
+
+  const scheduled = {
+    ...item,
+    schedules: [{ weekday: 1, startsAtMinute: 490, endsAtMinute: 580, location: null }],
+  };
+
+  it.each(["STUDENT", "TEACHER"] as const)("confirms and resends only to %s", async recipient => {
+    const labels = messages.AssistantshipsPage.resend;
+    const result = vi.fn(() => ({ data: { resendAssistantshipSchedule: true } }));
+    renderAs(
+      <MockedProvider mocks={[{
+        request: { query: RESEND_SCHEDULE, variables: { id: item.id, recipient } },
+        result, delay: 60,
+      }]}>
+        <AssistantshipsTable items={[scheduled]} blocks={[]} onEdit={vi.fn()} />
+      </MockedProvider>,
+    );
+    const action = () => screen.getByRole("button", { name: labels.action[recipient] });
+    fireEvent.click(action());
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(result).not.toHaveBeenCalled();
+    fireEvent.click(action());
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByText(recipient === "STUDENT" ? /Ana Pérez/ : /no incluye montos/)).toBeDefined();
+    fireEvent.click(dialog.getByRole("button", { name: labels.confirm }));
+    expect(dialog.getByRole("button", { name: labels.sending })).toHaveProperty("disabled", true);
+    await waitFor(() => expect(notifications.success).toHaveBeenCalledWith(labels.sent[recipient]));
+    expect(result).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("disables missing teachers and reports an unsuccessful resend", async () => {
+    const labels = messages.AssistantshipsPage.resend;
+    renderAs(
+      <MockedProvider mocks={[{
+        request: { query: RESEND_SCHEDULE, variables: { id: item.id, recipient: "STUDENT" } },
+        result: { data: { resendAssistantshipSchedule: false } },
+      }]}>
+        <AssistantshipsTable items={[{ ...scheduled, teachingAssignmentId: null, teacherName: null }]} blocks={[]} onEdit={vi.fn()} />
+      </MockedProvider>,
+    );
+    expect(screen.getByRole("button", { name: labels.action.TEACHER })).toHaveProperty("disabled", true);
+    fireEvent.click(screen.getByRole("button", { name: labels.action.STUDENT }));
+    fireEvent.click(screen.getByRole("button", { name: labels.confirm }));
+    await waitFor(() => expect(notifications.error).toHaveBeenCalledWith(labels.failed));
+    expect(notifications.success).not.toHaveBeenCalled();
   });
 
   it("prefills an existing assistantship and sends the update mutation", async () => {
