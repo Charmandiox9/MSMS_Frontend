@@ -228,6 +228,14 @@ export default function RegisterAssistantshipDialog({
       },
     ];
   });
+  const manualHours = selectedTariffBasis === "LEGACY_MONTHLY_WEEKLY_HOUR";
+  const weeklyMinutes = previewSchedules.reduce(
+    (total, block) => total + (block.endsAtMinute - block.startsAtMinute),
+    0,
+  );
+  const effectiveWeeklyHours = manualHours
+    ? Number(weeklyHours)
+    : Number((weeklyMinutes / 60).toFixed(2));
   const [register, { loading: saving }] = useMutation(REGISTER);
   const [update, { loading: updating }] = useMutation(UPDATE);
   const busy = saving || updating;
@@ -330,7 +338,7 @@ export default function RegisterAssistantshipDialog({
       startsOn: text("startsOn"),
       endsOn: text("endsOn"),
       approvalConfirmed: form.get("approvalConfirmed") === "on",
-      weeklyHours: Number(text("weeklyHours")),
+      weeklyHours: effectiveWeeklyHours,
       schedules: schedules.map((schedule) => {
         const block = effectiveBlocks.find(
           (item) => item.code === schedule.block,
@@ -347,15 +355,21 @@ export default function RegisterAssistantshipDialog({
     try {
       const notifySchedule =
         !initialRecord && form.get("notifySchedule") === "on";
+      const notifyTeacher = !initialRecord && application && form.get("notifyTeacher") === "on";
       const operation = initialRecord
         ? update({ variables: { id: initialRecord.id, input } }).then(() => null)
-        : register({ variables: { input: { ...input, ...(notifySchedule ? { notifySchedule } : {}) } } })
-            .then(({ data }) => data?.registerAssistantship.scheduleNotificationSent);
+        : register({ variables: { input: { ...input, ...(notifySchedule && { notifySchedule }), ...(notifyTeacher && { notifyTeacher }) } } })
+            .then(({ data }) => data?.registerAssistantship);
       toast.promise(operation, {
         loading: t("form.saving"),
-        success: (sent) => t(initialRecord ? "form.updated" : !notifySchedule
-          ? "form.success"
-          : sent === true ? "form.scheduleEmailSent" : "form.scheduleEmailFailed"),
+        success: (saved) => {
+          if (initialRecord) return t("form.updated");
+          const student = notifySchedule
+            ? t(saved?.scheduleNotificationSent ? "form.scheduleEmailSent" : "form.scheduleEmailFailed")
+            : t("form.success");
+          if (!notifyTeacher) return student;
+          return student + " " + t(saved?.teacherNotificationSent ? "form.teacherSent" : "form.teacherFailed");
+        },
         error: (error: unknown) => t(`errors.${assistantshipErrorKey(error)}`),
       });
       await operation;
@@ -610,21 +624,35 @@ export default function RegisterAssistantshipDialog({
               </Select>
             )}
           </FormField>
-          <FormField id="register-hours" label={t("form.hours")}>
-            {(field) => (
-              <Input
-                {...field}
-                name="weeklyHours"
-                value={weeklyHours}
-                onChange={(event) => setWeeklyHours(event.target.value)}
-                type="number"
-                min="0.01"
-                max="168"
-                step="0.01"
-                required
-              />
-            )}
-          </FormField>
+          {manualHours ? (
+            <FormField id="register-hours" label={t("form.hours")}>
+              {(field) => (
+                <Input
+                  {...field}
+                  name="weeklyHours"
+                  value={weeklyHours}
+                  onChange={(event) => setWeeklyHours(event.target.value)}
+                  type="number"
+                  min="0.01"
+                  max="168"
+                  step="0.01"
+                  required
+                />
+              )}
+            </FormField>
+          ) : (
+            <div className="space-y-2">
+              <p className="text-sm font-semibold">{t("form.hours")}</p>
+              <output className="block text-sm text-muted-foreground" aria-live="polite">
+                {weeklyMinutes > 0
+                  ? t("form.calculatedHours", {
+                      hours: Math.floor(weeklyMinutes / 60),
+                      minutes: weeklyMinutes % 60,
+                    })
+                  : t("form.hoursPending")}
+              </output>
+            </div>
+          )}
           {tariffs.error && (
             <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
               <p role="alert" className="text-sm text-danger">{t("tariffs.loadError")}</p>
@@ -647,7 +675,7 @@ export default function RegisterAssistantshipDialog({
               startsOn={startsOn}
               endsOn={endsOn}
               schedules={previewSchedules}
-              weeklyHours={Number(weeklyHours)}
+              weeklyHours={effectiveWeeklyHours}
             />
           )}
         </div>
@@ -679,6 +707,12 @@ export default function RegisterAssistantshipDialog({
                 className="size-4 shrink-0 accent-primary"
               />
               {t("form.notifySchedule")}
+            </label>
+          )}
+          {!initialRecord && application && linkedAssignment && (
+            <label className="flex min-h-11 items-center gap-3 rounded-xl border border-border px-3 py-2 text-sm">
+              <input type="checkbox" name="notifyTeacher" className="size-4 shrink-0 accent-primary" />
+              {t("form.notifyTeacher", { teacher: linkedAssignment.teacherName })}
             </label>
           )}
         </div>

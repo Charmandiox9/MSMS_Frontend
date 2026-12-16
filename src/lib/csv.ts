@@ -6,6 +6,10 @@ export function createCsv(
   rows: Record<string, string | number | null>[],
   headers: string[] = columns,
 ) {
+  return createCsvRows(headers, rows.map(row => columns.map(column => row[column])));
+}
+
+export function createCsvRows(headers: string[], rows: (string | number | null)[][]) {
   const cell = (value: string | number | null) => {
     const text = String(value ?? "");
     const safe = /^\s*[=+@-]/.test(text) ? `'${text}` : text;
@@ -15,9 +19,7 @@ export function createCsv(
     "\uFEFF" +
     [
       headers.map(cell).join(";"),
-      ...rows.map((row) =>
-        columns.map((column) => cell(row[column])).join(";"),
-      ),
+      ...rows.map(row => row.map(cell).join(";")),
     ].join("\r\n")
   );
 }

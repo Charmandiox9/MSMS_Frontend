@@ -1,14 +1,17 @@
 "use client";
 
 import { useEffect, useId, useState, type FormEvent } from "react";
-import { Download, Printer } from "lucide-react";
+import { Printer } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
 import { Input, Select } from "@/components/ui/FormControls";
 import FormField from "@/components/ui/FormField";
 import { TableSkeleton } from "@/components/ui/LoadingSkeletons";
 import { apiFetch } from "@/lib/api";
-import { createCsv, downloadCsv } from "@/lib/csv";
+import { printReport } from "../print-application-report";
+import ApplicationExports from "./ApplicationExports";
+import { useQuery } from "@apollo/client/react";
+import { ASSIGNMENTS } from "../graphql";
 import { applicationEndpoint } from "../applications";
 
 type Semester = { id: string; name: string; isActive?: boolean };
@@ -59,76 +62,6 @@ function ReportLoading({ label }: { label: string }) {
   );
 }
 
-function printReport({
-  title,
-  context,
-  instructions,
-  locale,
-  headers,
-  applicants,
-}: {
-  title: string;
-  context: string;
-  instructions: string;
-  locale: string;
-  headers: readonly string[];
-  applicants: readonly Applicant[];
-}) {
-  const tab = window.open("about:blank", "_blank");
-  if (!tab) return false;
-
-  try {
-    tab.opener = null;
-    const doc = tab.document;
-    doc.documentElement.lang = locale;
-    doc.title = title;
-
-    const style = doc.createElement("style");
-    style.textContent = `
-      :root { color-scheme: light; font: 100%/1.5 system-ui, sans-serif; }
-      body { margin: 1.5rem; overflow-wrap: anywhere; }
-      table { width: 100%; border-collapse: collapse; text-align: start; }
-      th, td { padding: .5rem; text-align: start; border-bottom: 1px solid currentColor; }
-      th:last-child, td:last-child { text-align: end; font-variant-numeric: tabular-nums; }
-      thead { display: table-header-group; }
-      tr { break-inside: avoid; }
-      @media print { body { margin: 0; } }
-    `;
-    doc.head.append(style);
-
-    const heading = doc.createElement("h1");
-    heading.id = "applicant-report-title";
-    heading.textContent = title;
-    const details = doc.createElement("p");
-    details.textContent = context;
-    const reply = doc.createElement("p");
-    reply.textContent = instructions;
-    const table = doc.createElement("table");
-    table.setAttribute("aria-labelledby", heading.id);
-    const header = table.createTHead().insertRow();
-    for (const label of headers) {
-      const column = doc.createElement("th");
-      column.scope = "col";
-      column.textContent = label;
-      header.append(column);
-    }
-    const body = table.createTBody();
-    for (const applicant of applicants) {
-      const row = body.insertRow();
-      for (const key of APPLICANT_COLUMNS) {
-        row.insertCell().textContent = applicant[key];
-      }
-    }
-    doc.body.replaceChildren(heading, details, reply, table);
-    tab.focus();
-    tab.print();
-    return true;
-  } catch {
-    tab.close();
-    return false;
-  }
-}
-
 export default function AssistantshipApplicantReport({
   semesters,
   onBack,
@@ -147,6 +80,13 @@ export default function AssistantshipApplicantReport({
   const [printFailed, setPrintFailed] = useState(false);
   const semesterId =
     chosenSemester ?? semesters.find(({ isActive }) => isActive)?.id ?? "";
+  const loads = useQuery(ASSIGNMENTS, {
+    variables: { semesterId },
+    skip: !semesterId,
+    fetchPolicy: "network-only",
+  });
+  const options = loads.data?.assistantshipAssignments ?? [];
+  const [chosenId, setChosenId] = useState("");
   const currentQuery =
     query?.semesterId === semesterId && query.nrc === nrc.trim() ? query : null;
   const sameContext =
@@ -195,7 +135,7 @@ export default function AssistantshipApplicantReport({
     event.preventDefault();
     if (!selectedSemester || !nrc.trim() || loading) return;
     clearReport();
-    setQuery({ semesterId, nrc: nrc.trim() });
+    setQuery({ semesterId, nrc: nrc.trim(), ...(chosenId && { assignmentId: chosenId }) });
   }
 
   const headers = [labels("applicant"), labels("career"), labels("ppa")];
@@ -209,25 +149,16 @@ export default function AssistantshipApplicantReport({
     : "";
   const applicants = assignment ? report?.applicants ?? [] : [];
 
-  function exportCsv() {
-    if (!assignment || !selectedSemester || !applicants.length) return;
+  function getSheet() {
+    if (!assignment || !selectedSemester) throw new Error("Missing assignment");
     const { courseName, nrc, teacherName } = assignment;
-    downloadCsv(
-      `${labels("fileName", { semester: selectedSemester.name, nrc })}.csv`,
-      createCsv(
-        ["semester", "nrc", "course", "teacher", ...APPLICANT_COLUMNS],
-        applicants.map(({ name, submittedCareer, ppa }) => ({
-          semester: selectedSemester.name,
-          nrc,
-          course: courseName,
-          teacher: teacherName,
-          name,
-          submittedCareer,
-          ppa,
-        })),
-        [labels("semester"), labels("nrc"), labels("course"), labels("teacher"), ...headers],
-      ),
-    );
+    return {
+      filename: labels("fileName", { semester: selectedSemester.name, nrc }),
+      headers: [labels("semester"), labels("nrc"), labels("course"), labels("teacher"), ...headers],
+      rows: applicants.map(({ name, submittedCareer, ppa }) => [
+        selectedSemester.name, nrc, courseName, teacherName, name, submittedCareer, ppa,
+      ]),
+    };
   }
 
   return (
@@ -245,6 +176,8 @@ export default function AssistantshipApplicantReport({
               value={semesterId}
               onChange={(event) => {
                 setChosenSemester(event.target.value);
+                setNrc("");
+                setChosenId("");
                 clearReport();
               }}
             >
@@ -265,18 +198,43 @@ export default function AssistantshipApplicantReport({
               value={nrc}
               onChange={(event) => {
                 setNrc(event.target.value);
+                setChosenId("");
                 clearReport();
               }}
             />
           )}
         </FormField>
-        <div className="flex justify-end sm:col-span-2">
+        <FormField id={`${fieldId}-course`} className="sm:col-span-2" label={t("assignment.course")}>
+          {(field) => (
+            <Select {...field} value={chosenId} disabled={loads.loading || !options.length}
+              onChange={(event) => {
+                const selected = options.find(option => option.id === event.target.value);
+                setChosenId(selected?.id ?? "");
+                setNrc(selected?.nrc ?? "");
+                clearReport();
+              }}>
+              <option value="">{loads.loading ? t("loading") : t("assignment.chooseCourse")}</option>
+              {options.map(option => (
+                <option key={option.id} value={option.id}>
+                  {t("assignment.option", { course: option.courseName, teacher: option.teacherName, nrc: option.nrc })}
+                </option>
+              ))}
+            </Select>
+          )}
+        </FormField>
+        {semesterId && !loads.loading && (loads.error || !options.length) && (
+          <p role="status" className="text-sm text-muted-foreground sm:col-span-2">
+            {t(loads.error ? "assignment.loadError" : "assignment.empty")}
+          </p>
+        )}
+        <div className="flex flex-wrap justify-between gap-2 sm:col-span-2">
+          <ApplicationExports disabled={!applicants.length} getSheet={getSheet} />
           <Button type="submit" disabled={!selectedSemester || !nrc.trim()} loading={loading}>
             {labels("search")}
           </Button>
         </div>
       </form>
-      {availableAssignments.length > 1 && (
+      {!chosenId && availableAssignments.length > 1 && (
         <FormField id={`${fieldId}-assignment`} label={labels("assignment")}>
           {(field) => (
             <Select
@@ -351,17 +309,18 @@ export default function AssistantshipApplicantReport({
               </table>
               {printFailed && <p role="alert" className="text-sm text-danger">{labels("printError")}</p>}
               <div className="flex flex-wrap justify-end gap-2">
-                <Button variant="secondary" onClick={exportCsv}>
-                  <Download aria-hidden="true" /> {labels("exportCsv")}
-                </Button>
-                <Button variant="secondary" onClick={() => setPrintFailed(!printReport({
-                  title: labels("title"),
-                  context,
-                  instructions: labels("replyInstructions"),
-                  locale,
-                  headers,
-                  applicants,
-                }))}>
+                <Button variant="secondary" onClick={() => {
+                  const tab = window.open("about:blank", "_blank");
+                  if (tab) tab.opener = null;
+                  setPrintFailed(!tab || !printReport(tab, {
+                    title: labels("title"),
+                    context,
+                    instructions: labels("replyInstructions"),
+                    locale,
+                    headers,
+                    rows: applicants.map(item => APPLICANT_COLUMNS.map(key => item[key])),
+                  }));
+                }}>
                   <Printer aria-hidden="true" /> {labels("printPdf")}
                 </Button>
               </div>
