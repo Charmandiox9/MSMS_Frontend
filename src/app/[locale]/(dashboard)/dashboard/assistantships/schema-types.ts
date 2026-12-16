@@ -153,6 +153,8 @@ export interface SaveAssistantshipTariffInput {
   referenceMonthlyHours?: number | null;
 }
 
+export type AssistantshipEmailRecipient = "STUDENT" | "TEACHER";
+
 export interface RegisterAssistantshipInput {
   notifySchedule?: boolean | null;
   notifyTeacher?: boolean | null;

@@ -2005,6 +2005,29 @@
       "rateRequired": "Ingresa una tarifa mayor que cero y dentro del límite permitido.",
       "snapshotNote": "Las ayudantías registradas conservan la tarifa aplicada como histórico.",
       "retry": "Reintentar"
+    },
+    "resend": {
+      "label": {
+        "STUDENT": "Estudiante",
+        "TEACHER": "Docente"
+      },
+      "action": {
+        "STUDENT": "Reenviar correo al estudiante",
+        "TEACHER": "Reenviar correo al docente"
+      },
+      "description": {
+        "STUDENT": "Se enviará a {name} el horario vigente de la ayudantía y el desglose del pago estimado si está disponible.",
+        "TEACHER": "Se enviará a {name} el nombre del ayudante, la asignatura, el NRC, las fechas y el horario. El correo no incluye montos."
+      },
+      "sent": {
+        "STUDENT": "Correo reenviado al estudiante.",
+        "TEACHER": "Correo reenviado al docente."
+      },
+      "failed": "No se pudo confirmar el envío. Verifica el correo del destinatario antes de reintentar.",
+      "sending": "Enviando correo…",
+      "confirm": "Reenviar correo",
+      "incomplete": "Completa el horario y la fecha de término antes de reenviar.",
+      "noTeacher": "Falta una asignación docente con NRC."
     }
   },
   "ReportsPage": {

@@ -2005,6 +2005,29 @@
       "rateRequired": "Enter a tariff greater than zero and within the allowed limit.",
       "snapshotNote": "Registered assistantships keep their applied tariff as historical data.",
       "retry": "Try again"
+    },
+    "resend": {
+      "label": {
+        "STUDENT": "Student",
+        "TEACHER": "Instructor"
+      },
+      "action": {
+        "STUDENT": "Resend email to student",
+        "TEACHER": "Resend email to instructor"
+      },
+      "description": {
+        "STUDENT": "{name} will receive the current schedule and estimated pay breakdown if available.",
+        "TEACHER": "{name} will receive the assistant’s name, course, NRC, dates and schedule. Payment details are excluded."
+      },
+      "sent": {
+        "STUDENT": "Email resent to the student.",
+        "TEACHER": "Email resent to the instructor."
+      },
+      "failed": "Delivery could not be confirmed. Check the recipient’s email before retrying.",
+      "sending": "Sending email…",
+      "confirm": "Resend email",
+      "incomplete": "Complete the schedule and end date before resending.",
+      "noTeacher": "A teaching assignment with an NRC is required."
     }
   },
   "UnderDevelopment": {
