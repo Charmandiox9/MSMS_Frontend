@@ -1911,7 +1911,9 @@
       "noScheduledTariffs": "Set up a rate based on scheduled hours to complete this application.",
       "notifyTeacher": "Email instructor {teacher} the assistant’s name, course, NRC, dates and schedule without payment details",
       "teacherSent": "Schedule sent to the instructor.",
-      "teacherFailed": "Could not send the schedule to the instructor."
+      "teacherFailed": "Could not send the schedule to the instructor.",
+      "calculatedHours": "{hours} h {minutes} min based on the schedule",
+      "hoursPending": "Select a time slot to calculate the total."
     },
     "errors": {
       "load": "We could not load assistantships. Please try again.",

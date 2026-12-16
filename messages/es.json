@@ -1911,7 +1911,9 @@
       "noScheduledTariffs": "Configura una tarifa por horas programadas para completar esta postulación.",
       "notifyTeacher": "Notificar al docente {teacher} por correo con el nombre del ayudante, asignatura, NRC, fechas y horario, sin montos",
       "teacherSent": "Se envió el horario al docente.",
-      "teacherFailed": "No se pudo enviar el horario al docente."
+      "teacherFailed": "No se pudo enviar el horario al docente.",
+      "calculatedHours": "{hours} h {minutes} min según el horario",
+      "hoursPending": "Selecciona un bloque para calcular el total."
     },
     "errors": {
       "load": "No pudimos cargar las ayudantías. Intenta nuevamente.",

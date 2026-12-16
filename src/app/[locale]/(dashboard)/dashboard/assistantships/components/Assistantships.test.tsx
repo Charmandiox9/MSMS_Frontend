@@ -515,11 +515,11 @@ describe("assistantship management", { timeout: 15000 }, () => {
     fireEvent.change(screen.getByLabelText("NRC de la ayudantía"), {
       target: { value: "20003" },
     });
-    fireEvent.change(screen.getByLabelText("Horas semanales"), {
-      target: { value: "5" },
-    });
     fireEvent.change(await screen.findByLabelText("Tarifa de ayudantía"), {
       target: { value: "tariff" },
+    });
+    fireEvent.change(screen.getByLabelText("Horas semanales"), {
+      target: { value: "5" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Agregar horario" }));
     fireEvent.change(screen.getByLabelText("Bloque horario"), {
@@ -593,12 +593,16 @@ describe("assistantship management", { timeout: 15000 }, () => {
       },
     );
     fireEvent.click(await screen.findByRole("button", { name: /Ana Pérez/ }));
-    fireEvent.change(screen.getByLabelText("Horas semanales"), {
-      target: { value: "4" },
-    });
     fireEvent.change(await screen.findByLabelText("Tarifa de ayudantía"), {
       target: { value: "tariff" },
     });
+    if (linkedApplication) {
+      expect(screen.queryByRole("spinbutton", { name: "Horas semanales" })).toBeNull();
+    } else {
+      fireEvent.change(screen.getByLabelText("Horas semanales"), {
+        target: { value: "4" },
+      });
+    }
     fireEvent.change(screen.getByLabelText("Fecha de aprobación"), {
       target: { value: "2026-07-01" },
     });
@@ -679,6 +683,7 @@ describe("assistantship management", { timeout: 15000 }, () => {
       screen.getByLabelText("Fecha de aprobación", { exact: true }),
     ).toHaveProperty("value", expectedToday);
     await fillRegistration(Boolean(application));
+    if (application) expect(screen.getByText("Selecciona un bloque para calcular el total.")).toBeDefined();
     expect(screen.getByLabelText("Inicio", { exact: true })).toHaveProperty("value", "2026-08-08");
     expect(screen.getByLabelText("Término", { exact: true })).toHaveProperty("value", "2026-12-24");
     const scheduleEmail = screen.getByRole("checkbox", {
@@ -704,6 +709,7 @@ describe("assistantship management", { timeout: 15000 }, () => {
     fireEvent.change(screen.getByLabelText("Bloque horario"), {
       target: { value: "H" },
     });
+    if (application) expect(screen.getByText("1 h 30 min según el horario")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Guardar ayudantía" }));
     expect(onRegistered).not.toHaveBeenCalled();
     expect(screen.getByRole("dialog")).toBeDefined();
@@ -713,7 +719,7 @@ describe("assistantship management", { timeout: 15000 }, () => {
         input: expect.objectContaining({
           teachingAssignmentId: "assignment",
           studentId: "student",
-          weeklyHours: 4,
+          weeklyHours: application ? 1.5 : 4,
           approvalConfirmed: true,
           notifySchedule: true,
           ...(application ? { applicationId: application.id, notifyTeacher: true } : {}),
