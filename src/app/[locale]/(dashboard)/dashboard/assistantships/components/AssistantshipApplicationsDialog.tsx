@@ -158,6 +158,7 @@ export default function AssistantshipApplicationsDialog({
             <ApplicationExports
               disabled={!result || result === "error" || !result.items.length}
               getSheet={getSheet}
+              print={{ title: t("title"), context: t(`filters.${status}`) }}
             />
             <Button variant="secondary" onClick={() => setShowReport(true)}>
               {t("report.title")}

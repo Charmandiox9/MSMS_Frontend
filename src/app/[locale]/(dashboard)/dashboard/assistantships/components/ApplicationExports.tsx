@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
-import { Download } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { printReport } from "../print-application-report";
+import { Download, Printer } from "lucide-react";
 import { toast } from "sonner";
 import Button from "@/components/ui/Button";
 import { createCsvRows, downloadCsv } from "@/lib/csv";
@@ -14,20 +15,39 @@ type Sheet = {
   rows: string[][];
 };
 
-export default function ApplicationExports({ disabled, getSheet }: {
+export default function ApplicationExports({ disabled, getSheet, print }: {
+  print?: { title: string; context: string };
   disabled: boolean;
   getSheet: () => Sheet | Promise<Sheet>;
 }) {
   const t = useTranslations("AssistantshipApplications.report");
+  const locale = useLocale();
   const [busy, setBusy] = useState(false);
 
-  async function download(format: "csv" | "xlsx") {
+  async function download(format: "csv" | "xlsx" | "pdf") {
     if (busy || disabled) return;
     setBusy(true);
     const id = toast.loading(t("exporting"));
+    let tab: Window | null = null;
     try {
+      if (format === "pdf") {
+        // Open from the click before fetching the remaining pages.
+        tab = window.open("about:blank", "_blank");
+        if (!tab || !print) {
+          toast.error(t("printError"), { id });
+          return;
+        }
+        tab.opener = null;
+        tab.document.body.textContent = t("exporting");
+      }
       const { filename, headers, rows } = await getSheet();
       if (!rows.length) throw new Error("Empty export");
+      if (tab && print) {
+        const opened = printReport(tab, { ...print, locale, headers, rows });
+        if (opened) toast.success(t("printReady"), { id });
+        else toast.error(t("printError"), { id });
+        return;
+      }
       if (format === "csv") {
         downloadCsv(filename + ".csv", createCsvRows(headers, rows));
       } else {
@@ -40,6 +60,7 @@ export default function ApplicationExports({ disabled, getSheet }: {
       }
       toast.success(t("exported"), { id });
     } catch {
+      tab?.close();
       toast.error(t("exportError"), { id });
     } finally {
       setBusy(false);
@@ -54,6 +75,11 @@ export default function ApplicationExports({ disabled, getSheet }: {
       <Button variant="secondary" disabled={disabled || busy} onClick={() => void download("xlsx")}>
         <Download aria-hidden="true" /> {t("exportExcel")}
       </Button>
+      {print && (
+        <Button variant="secondary" disabled={disabled || busy} onClick={() => void download("pdf")}>
+          <Printer aria-hidden="true" /> {t("printPdf")}
+        </Button>
+      )}
     </div>
   );
 }

@@ -1674,7 +1674,7 @@
     "confirmReject": "Confirmar rechazo",
     "assignment": {
       "title": "Asignación docente de la postulación",
-      "description": "Vincula la asignatura que indicó el estudiante con la carga docente del semestre.",
+      "description": "MARSYS vincula las postulaciones nuevas si hay una sola carga coincidente en el semestre activo. Para vincular esta postulación, confirma la asignatura, el NRC y el docente.",
       "option": "{course} · NRC {nrc} · {teacher}",
       "semester": "Semestre de la postulación",
       "chooseSemester": "Selecciona el semestre",
@@ -1752,7 +1752,8 @@
       "exportExcel": "Descargar Excel",
       "exporting": "Preparando archivo…",
       "exported": "Descarga iniciada.",
-      "exportError": "No se pudo generar el archivo. Inténtalo nuevamente."
+      "exportError": "No se pudo generar el archivo. Inténtalo nuevamente.",
+      "printReady": "Vista de impresión preparada."
     },
     "submitted": "Fecha de postulación",
     "listFilename": "postulaciones",

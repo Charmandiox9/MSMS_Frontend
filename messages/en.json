@@ -1674,7 +1674,7 @@
     "confirmReject": "Confirm rejection",
     "assignment": {
       "title": "Application teaching assignment",
-      "description": "Link the course entered by the student to a teaching assignment in the semester.",
+      "description": "MARSYS links new applications when exactly one teaching assignment matches in the active semester. To link this application, confirm the course, NRC and instructor.",
       "option": "{course} · NRC {nrc} · {teacher}",
       "semester": "Application semester",
       "chooseSemester": "Select the semester",
@@ -1752,7 +1752,8 @@
       "exportExcel": "Download Excel",
       "exporting": "Preparing file…",
       "exported": "Download started.",
-      "exportError": "Could not generate the file. Try again."
+      "exportError": "Could not generate the file. Try again.",
+      "printReady": "Print view ready."
     },
     "submitted": "Application date",
     "listFilename": "applications",

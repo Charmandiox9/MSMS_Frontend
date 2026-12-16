@@ -8,6 +8,7 @@ import { Input, Select } from "@/components/ui/FormControls";
 import FormField from "@/components/ui/FormField";
 import { TableSkeleton } from "@/components/ui/LoadingSkeletons";
 import { apiFetch } from "@/lib/api";
+import { printReport } from "../print-application-report";
 import ApplicationExports from "./ApplicationExports";
 import { useQuery } from "@apollo/client/react";
 import { ASSIGNMENTS } from "../graphql";
@@ -59,76 +60,6 @@ function ReportLoading({ label }: { label: string }) {
       )}
     </div>
   );
-}
-
-function printReport({
-  title,
-  context,
-  instructions,
-  locale,
-  headers,
-  applicants,
-}: {
-  title: string;
-  context: string;
-  instructions: string;
-  locale: string;
-  headers: readonly string[];
-  applicants: readonly Applicant[];
-}) {
-  const tab = window.open("about:blank", "_blank");
-  if (!tab) return false;
-
-  try {
-    tab.opener = null;
-    const doc = tab.document;
-    doc.documentElement.lang = locale;
-    doc.title = title;
-
-    const style = doc.createElement("style");
-    style.textContent = `
-      :root { color-scheme: light; font: 100%/1.5 system-ui, sans-serif; }
-      body { margin: 1.5rem; overflow-wrap: anywhere; }
-      table { width: 100%; border-collapse: collapse; text-align: start; }
-      th, td { padding: .5rem; text-align: start; border-bottom: 1px solid currentColor; }
-      th:last-child, td:last-child { text-align: end; font-variant-numeric: tabular-nums; }
-      thead { display: table-header-group; }
-      tr { break-inside: avoid; }
-      @media print { body { margin: 0; } }
-    `;
-    doc.head.append(style);
-
-    const heading = doc.createElement("h1");
-    heading.id = "applicant-report-title";
-    heading.textContent = title;
-    const details = doc.createElement("p");
-    details.textContent = context;
-    const reply = doc.createElement("p");
-    reply.textContent = instructions;
-    const table = doc.createElement("table");
-    table.setAttribute("aria-labelledby", heading.id);
-    const header = table.createTHead().insertRow();
-    for (const label of headers) {
-      const column = doc.createElement("th");
-      column.scope = "col";
-      column.textContent = label;
-      header.append(column);
-    }
-    const body = table.createTBody();
-    for (const applicant of applicants) {
-      const row = body.insertRow();
-      for (const key of APPLICANT_COLUMNS) {
-        row.insertCell().textContent = applicant[key];
-      }
-    }
-    doc.body.replaceChildren(heading, details, reply, table);
-    tab.focus();
-    tab.print();
-    return true;
-  } catch {
-    tab.close();
-    return false;
-  }
 }
 
 export default function AssistantshipApplicantReport({
@@ -378,14 +309,18 @@ export default function AssistantshipApplicantReport({
               </table>
               {printFailed && <p role="alert" className="text-sm text-danger">{labels("printError")}</p>}
               <div className="flex flex-wrap justify-end gap-2">
-                <Button variant="secondary" onClick={() => setPrintFailed(!printReport({
-                  title: labels("title"),
-                  context,
-                  instructions: labels("replyInstructions"),
-                  locale,
-                  headers,
-                  applicants,
-                }))}>
+                <Button variant="secondary" onClick={() => {
+                  const tab = window.open("about:blank", "_blank");
+                  if (tab) tab.opener = null;
+                  setPrintFailed(!tab || !printReport(tab, {
+                    title: labels("title"),
+                    context,
+                    instructions: labels("replyInstructions"),
+                    locale,
+                    headers,
+                    rows: applicants.map(item => APPLICANT_COLUMNS.map(key => item[key])),
+                  }));
+                }}>
                   <Printer aria-hidden="true" /> {labels("printPdf")}
                 </Button>
               </div>
