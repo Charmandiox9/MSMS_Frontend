@@ -1605,8 +1605,8 @@
       "title": "Flujo de selección y confirmación",
       "description": "Las postulaciones rechazadas se mantienen separadas. Exporta la nómina para compartirla con el docente y registra su selección en MARSYS.",
       "steps": {
-        "review": "Revisa postulaciones y exporta la nómina por asignatura.",
-        "complete": "Completa cada ayudantía aprobada con fechas, horario y tarifa.",
+        "review": "Vincula cada postulación con su asignatura, NRC y docente. Descarga la nómina para compartirla con el docente.",
+        "complete": "Completa las aprobadas con fechas, horario y tarifa. Puedes enviar el horario al docente sin incluir pagos.",
         "confirm": "Confirma la carga semestral y envía un único correo al estudiante."
       },
       "open": "Revisar postulaciones"
@@ -1724,7 +1724,7 @@
     },
     "report": {
       "title": "Nómina de postulantes pendientes",
-      "description": "Consulta y exporta las postulaciones pendientes vinculadas a una carga docente.",
+      "description": "Elige la asignatura y el docente o escribe el NRC. La nómina incluye solo pendientes vinculados.",
       "back": "Volver a postulaciones",
       "semester": "Semestre",
       "selectSemester": "Selecciona un semestre",
@@ -1734,10 +1734,10 @@
       "selectAssignment": "Selecciona la carga docente",
       "assignmentOption": "{course} · {teacher}",
       "noAssignments": "No encontramos una carga docente con ese NRC en el semestre seleccionado.",
-      "selectContext": "Selecciona el semestre e ingresa el NRC de la asignatura.",
+      "selectContext": "Si falta una postulación, ábrela en Postulaciones y guarda su asignación docente.",
       "empty": "Esta carga docente no tiene postulaciones pendientes vinculadas.",
       "printPdf": "Imprimir o guardar PDF",
-      "exportCsv": "Descargar CSV para Excel",
+      "exportCsv": "Descargar CSV",
       "printError": "No se pudo abrir la vista de impresión. Permite las ventanas emergentes para este sitio e inténtalo nuevamente.",
       "detail": "{course} · Semestre {semester} · NRC {nrc} · Docente: {teacher}",
       "count": "{count, plural, one {# postulación pendiente} other {# postulaciones pendientes}}",
@@ -1748,8 +1748,15 @@
       "ppa": "PPA",
       "ppaValue": "PPA: {value}",
       "replyInstructions": "Responde a Coordinación por el canal institucional con los nombres de quienes seleccionaste e indica el NRC.",
-      "fileName": "postulantes-{semester}-nrc-{nrc}"
-    }
+      "fileName": "postulantes-{semester}-nrc-{nrc}",
+      "exportExcel": "Descargar Excel",
+      "exporting": "Preparando archivo…",
+      "exported": "Descarga iniciada.",
+      "exportError": "No se pudo generar el archivo. Inténtalo nuevamente."
+    },
+    "submitted": "Fecha de postulación",
+    "listFilename": "postulaciones",
+    "unlinked": "Sin NRC vinculado · Abre la postulación para revisar la asignación"
   },
   "AssistantshipsPage": {
     "eyebrow": "Apoyo docente",
@@ -1864,8 +1871,8 @@
       "draftNotice": "Tienes un borrador sin guardar de este formulario.",
       "restoreDraft": "Restaurar borrador",
       "discardDraft": "Descartar",
-      "scheduleEmailSent": "Ayudantía registrada y confirmación de horario enviada.",
-      "scheduleEmailFailed": "Ayudantía registrada. No se pudo enviar la confirmación del horario.",
+      "scheduleEmailSent": "Ayudantía registrada. Se envió el horario al estudiante.",
+      "scheduleEmailFailed": "Ayudantía registrada. No se pudo enviar el horario al estudiante.",
       "schedule": "Horario de la ayudantía",
       "scheduleHint": "Agrega al menos un día y bloque académico. No se permiten horarios superpuestos.",
       "block": "Bloque horario",
@@ -1900,7 +1907,10 @@
       "selectTariff": "Selecciona una tarifa…",
       "tariffBasis": "La modalidad de la tarifa determina cómo se calcula el monto estimado.",
       "noTariffs": "Configura una tarifa para el semestre antes de registrar la ayudantía.",
-      "noScheduledTariffs": "Configura una tarifa por horas programadas para completar esta postulación."
+      "noScheduledTariffs": "Configura una tarifa por horas programadas para completar esta postulación.",
+      "notifyTeacher": "Notificar al docente {teacher} por correo con el nombre del ayudante, asignatura, NRC, fechas y horario, sin montos",
+      "teacherSent": "Se envió el horario al docente.",
+      "teacherFailed": "No se pudo enviar el horario al docente."
     },
     "errors": {
       "load": "No pudimos cargar las ayudantías. Intenta nuevamente.",

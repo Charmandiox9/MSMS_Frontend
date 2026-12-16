@@ -1,4 +1,5 @@
-import { fireEvent, screen } from "@testing-library/react";
+import * as csv from "@/lib/csv";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { MockedProvider } from "@apollo/client/testing/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { installFakeApi, ok } from "@/test/fake-api";
@@ -6,7 +7,7 @@ import { renderAs } from "@/test/render";
 import AssistantshipApplicationsDialog from "./AssistantshipApplicationsDialog";
 import { applicationEndpoint, type ApplicationDetail } from "../applications";
 
-vi.mock("sonner", () => ({ toast: { promise: vi.fn() } }));
+vi.mock("sonner", () => ({ toast: { promise: vi.fn(), loading: vi.fn(), success: vi.fn(), error: vi.fn() } }));
 afterEach(() => vi.unstubAllGlobals());
 
 const application: ApplicationDetail = {
@@ -45,6 +46,24 @@ const application: ApplicationDetail = {
   reviewNote: null,
   notification: "NOT_REQUESTED",
 };
+
+it("exports all pages including unlinked applications without private details", async () => {
+  const download = vi.spyOn(csv, "downloadCsv").mockImplementation(() => undefined);
+  installFakeApi({
+    [`GET ${applicationEndpoint}`]: ({ query }) => ({ body: query.get("page") === "1"
+      ? { items: [application], hasMore: true }
+      : { items: [{ ...application, id: "2", name: "=Ana", assignment: null }], hasMore: false } }),
+  });
+  renderAs(<AssistantshipApplicationsDialog semesters={[]} canComplete onClose={vi.fn()} onComplete={vi.fn()} />);
+  await screen.findByText(/NRC 12345/);
+  fireEvent.click(screen.getByRole("button", { name: "Descargar CSV" }));
+  await waitFor(() => expect(download).toHaveBeenCalledOnce());
+  const content = download.mock.calls[0][1];
+  expect(content).toContain("12345");
+  expect(content).toContain("'=Ana");
+  expect(content).not.toContain(application.studentEmail);
+  download.mockRestore();
+});
 
 it.each([
   {

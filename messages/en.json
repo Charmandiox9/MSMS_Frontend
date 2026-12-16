@@ -1605,8 +1605,8 @@
       "title": "Selection and confirmation flow",
       "description": "Rejected applications stay separate. Export the applicant list to share with the instructor, then record the selection in MARSYS.",
       "steps": {
-        "review": "Review applications and export the list by course.",
-        "complete": "Complete each approved assistantship with dates, schedule, and tariff.",
+        "review": "Link each application to its course, NRC and instructor. Download the list to share with the instructor.",
+        "complete": "Complete approvals with dates, schedule and rate. You can email the instructor the schedule without payment details.",
         "confirm": "Confirm the semester load and send one email to the student."
       },
       "open": "Review applications"
@@ -1724,7 +1724,7 @@
     },
     "report": {
       "title": "Pending applicants report",
-      "description": "View and export pending applications linked to a teaching assignment.",
+      "description": "Choose the course and instructor or enter the NRC. Only linked pending applications are included.",
       "back": "Back to applications",
       "semester": "Semester",
       "selectSemester": "Select a semester",
@@ -1734,10 +1734,10 @@
       "selectAssignment": "Select a teaching assignment",
       "assignmentOption": "{course} · {teacher}",
       "noAssignments": "We found no teaching assignment with that NRC in the selected semester.",
-      "selectContext": "Select the semester and enter the course NRC.",
+      "selectContext": "If an application is missing, open it in Applications and save its teaching assignment.",
       "empty": "This teaching assignment has no linked pending applications.",
       "printPdf": "Print or save PDF",
-      "exportCsv": "Download CSV for Excel",
+      "exportCsv": "Download CSV",
       "printError": "The print view could not be opened. Allow pop-ups for this site and try again.",
       "detail": "{course} · Semester {semester} · NRC {nrc} · Instructor: {teacher}",
       "count": "{count, plural, one {# pending application} other {# pending applications}}",
@@ -1748,8 +1748,15 @@
       "ppa": "GPA",
       "ppaValue": "GPA: {value}",
       "replyInstructions": "Reply to Teaching Support through the institutional channel with the selected applicants’ names and the NRC.",
-      "fileName": "applicants-{semester}-nrc-{nrc}"
-    }
+      "fileName": "applicants-{semester}-nrc-{nrc}",
+      "exportExcel": "Download Excel",
+      "exporting": "Preparing file…",
+      "exported": "Download started.",
+      "exportError": "Could not generate the file. Try again."
+    },
+    "submitted": "Application date",
+    "listFilename": "applications",
+    "unlinked": "No linked NRC · Open the application to review the assignment"
   },
   "AssistantshipsPage": {
     "eyebrow": "Teaching support",
@@ -1864,8 +1871,8 @@
       "draftNotice": "You have an unsaved draft for this form.",
       "restoreDraft": "Restore draft",
       "discardDraft": "Discard",
-      "scheduleEmailSent": "Assistantship registered and schedule confirmation sent.",
-      "scheduleEmailFailed": "Assistantship registered. The schedule confirmation could not be sent.",
+      "scheduleEmailSent": "Assistantship registered. Schedule sent to the student.",
+      "scheduleEmailFailed": "Assistantship registered. Could not send the schedule to the student.",
       "schedule": "Assistantship schedule",
       "scheduleHint": "Add at least one day and academic block. Overlapping schedules are not allowed.",
       "block": "Time block",
@@ -1900,7 +1907,10 @@
       "selectTariff": "Select a tariff…",
       "tariffBasis": "The rate basis determines how the estimated amount is calculated.",
       "noTariffs": "Configure a tariff for the semester before registering an assistantship.",
-      "noScheduledTariffs": "Set up a rate based on scheduled hours to complete this application."
+      "noScheduledTariffs": "Set up a rate based on scheduled hours to complete this application.",
+      "notifyTeacher": "Email instructor {teacher} the assistant’s name, course, NRC, dates and schedule without payment details",
+      "teacherSent": "Schedule sent to the instructor.",
+      "teacherFailed": "Could not send the schedule to the instructor."
     },
     "errors": {
       "load": "We could not load assistantships. Please try again.",

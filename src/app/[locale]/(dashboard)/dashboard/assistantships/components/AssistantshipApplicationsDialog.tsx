@@ -13,6 +13,7 @@ import {
   type ApplicationPage,
   type ApplicationStatus,
 } from "../applications";
+import ApplicationExports from "./ApplicationExports";
 import Button from "@/components/ui/Button";
 import { Select } from "@/components/ui/FormControls";
 import FormField from "@/components/ui/FormField";
@@ -62,6 +63,32 @@ export default function AssistantshipApplicationsDialog({
       current = false;
     };
   }, [status, page, selectedId, loadKey, showReport]);
+
+  async function getSheet() {
+    const rows: string[][] = [];
+    for (let index = 1; ; index++) {
+      const data = await apiFetch<ApplicationPage>(
+        applicationEndpoint + "?status=" + status + "&page=" + index,
+        { cache: "no-store" },
+      );
+      for (const item of data.items) {
+        const link = item.assignment;
+        rows.push([
+          item.name, item.subject, t(`statuses.${item.status}`),
+          format.dateTime(new Date(item.submittedAt), { dateStyle: "short", timeZone: "America/Santiago" }),
+          semesters.find(s => s.id === item.semesterId)?.name ?? "",
+          link?.courseName ?? "", link?.nrc ?? "", link?.teacherName ?? "",
+        ]);
+      }
+      if (!data.hasMore) break;
+    }
+    return {
+      filename: t("listFilename") + "-" + status.toLowerCase(),
+      headers: [t("report.applicant"), t("fields.subject"), t("filter"), t("submitted"),
+        t("report.semester"), t("report.course"), t("report.nrc"), t("report.teacher")],
+      rows,
+    };
+  }
 
   function goToPage(next: number) {
     setResult(null);
@@ -128,6 +155,10 @@ export default function AssistantshipApplicationsDialog({
               </Select>
             )}
           </FormField>
+            <ApplicationExports
+              disabled={!result || result === "error" || !result.items.length}
+              getSheet={getSheet}
+            />
             <Button variant="secondary" onClick={() => setShowReport(true)}>
               {t("report.title")}
             </Button>
@@ -180,6 +211,13 @@ export default function AssistantshipApplicationsDialog({
                           </span>
                           <span className="block wrap-anywhere text-sm text-muted-foreground">
                             {item.subject}
+                          </span>
+                          <span className="block wrap-anywhere text-xs text-muted-foreground">
+                            {item.assignment ? t("assignment.option", {
+                              course: item.assignment.courseName,
+                              nrc: item.assignment.nrc,
+                              teacher: item.assignment.teacherName,
+                            }) : t("unlinked")}
                           </span>
                         </span>
                         <span className="text-xs text-muted-foreground">

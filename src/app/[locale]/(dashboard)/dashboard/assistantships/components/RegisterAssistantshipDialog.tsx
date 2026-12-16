@@ -347,15 +347,21 @@ export default function RegisterAssistantshipDialog({
     try {
       const notifySchedule =
         !initialRecord && form.get("notifySchedule") === "on";
+      const notifyTeacher = !initialRecord && application && form.get("notifyTeacher") === "on";
       const operation = initialRecord
         ? update({ variables: { id: initialRecord.id, input } }).then(() => null)
-        : register({ variables: { input: { ...input, ...(notifySchedule ? { notifySchedule } : {}) } } })
-            .then(({ data }) => data?.registerAssistantship.scheduleNotificationSent);
+        : register({ variables: { input: { ...input, ...(notifySchedule && { notifySchedule }), ...(notifyTeacher && { notifyTeacher }) } } })
+            .then(({ data }) => data?.registerAssistantship);
       toast.promise(operation, {
         loading: t("form.saving"),
-        success: (sent) => t(initialRecord ? "form.updated" : !notifySchedule
-          ? "form.success"
-          : sent === true ? "form.scheduleEmailSent" : "form.scheduleEmailFailed"),
+        success: (saved) => {
+          if (initialRecord) return t("form.updated");
+          const student = notifySchedule
+            ? t(saved?.scheduleNotificationSent ? "form.scheduleEmailSent" : "form.scheduleEmailFailed")
+            : t("form.success");
+          if (!notifyTeacher) return student;
+          return student + " " + t(saved?.teacherNotificationSent ? "form.teacherSent" : "form.teacherFailed");
+        },
         error: (error: unknown) => t(`errors.${assistantshipErrorKey(error)}`),
       });
       await operation;
@@ -679,6 +685,12 @@ export default function RegisterAssistantshipDialog({
                 className="size-4 shrink-0 accent-primary"
               />
               {t("form.notifySchedule")}
+            </label>
+          )}
+          {!initialRecord && application && linkedAssignment && (
+            <label className="flex min-h-11 items-center gap-3 rounded-xl border border-border px-3 py-2 text-sm">
+              <input type="checkbox" name="notifyTeacher" className="size-4 shrink-0 accent-primary" />
+              {t("form.notifyTeacher", { teacher: linkedAssignment.teacherName })}
             </label>
           )}
         </div>

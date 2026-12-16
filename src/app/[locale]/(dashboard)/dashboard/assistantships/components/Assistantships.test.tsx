@@ -642,7 +642,7 @@ describe("assistantship management", { timeout: 15000 }, () => {
     { flow: "approved application", application: approvedApplication },
   ])("requests the schedule email and waits for the mutation in $flow", async ({ application }) => {
     const onRegistered = vi.fn();
-    const result = vi.fn(() => ({ data: { registerAssistantship: { ...item, scheduleNotificationSent: true } } }));
+    const result = vi.fn(() => ({ data: { registerAssistantship: { ...item, scheduleNotificationSent: true, teacherNotificationSent: true } } }));
     render(
       <NextIntlClientProvider locale="es" messages={messages}>
         <MockedProvider
@@ -686,6 +686,11 @@ describe("assistantship management", { timeout: 15000 }, () => {
     });
     expect(scheduleEmail).toHaveProperty("checked", false);
     fireEvent.click(scheduleEmail);
+    const teacher = screen.queryByRole("checkbox", { name: /Notificar al docente Docente/ });
+    if (application) {
+      expect(teacher).toHaveProperty("checked", false);
+      fireEvent.click(teacher!);
+    } else expect(teacher).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Agregar horario" }));
     expect(
       screen.getByRole("option", { name: "A · 08:10–09:40" }),
@@ -711,13 +716,13 @@ describe("assistantship management", { timeout: 15000 }, () => {
           weeklyHours: 4,
           approvalConfirmed: true,
           notifySchedule: true,
-          ...(application ? { applicationId: application.id } : {}),
+          ...(application ? { applicationId: application.id, notifyTeacher: true } : {}),
           schedules: [{ weekday: 1, startsAtMinute: 1290, endsAtMinute: 1380 }],
         }),
       }),
     );
     expect(notifications.success).toHaveBeenCalledWith(
-      "Ayudantía registrada y confirmación de horario enviada.",
+      "Ayudantía registrada. Se envió el horario al estudiante." + (application ? " Se envió el horario al docente." : ""),
     );
   });
 
