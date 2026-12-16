@@ -515,11 +515,11 @@ describe("assistantship management", { timeout: 15000 }, () => {
     fireEvent.change(screen.getByLabelText("NRC de la ayudantía"), {
       target: { value: "20003" },
     });
-    fireEvent.change(screen.getByLabelText("Horas semanales"), {
-      target: { value: "5" },
-    });
     fireEvent.change(await screen.findByLabelText("Tarifa de ayudantía"), {
       target: { value: "tariff" },
+    });
+    fireEvent.change(screen.getByLabelText("Horas semanales"), {
+      target: { value: "5" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Agregar horario" }));
     fireEvent.change(screen.getByLabelText("Bloque horario"), {
@@ -593,12 +593,16 @@ describe("assistantship management", { timeout: 15000 }, () => {
       },
     );
     fireEvent.click(await screen.findByRole("button", { name: /Ana Pérez/ }));
-    fireEvent.change(screen.getByLabelText("Horas semanales"), {
-      target: { value: "4" },
-    });
     fireEvent.change(await screen.findByLabelText("Tarifa de ayudantía"), {
       target: { value: "tariff" },
     });
+    if (linkedApplication) {
+      expect(screen.queryByRole("spinbutton", { name: "Horas semanales" })).toBeNull();
+    } else {
+      fireEvent.change(screen.getByLabelText("Horas semanales"), {
+        target: { value: "4" },
+      });
+    }
     fireEvent.change(screen.getByLabelText("Fecha de aprobación"), {
       target: { value: "2026-07-01" },
     });
@@ -637,12 +641,76 @@ describe("assistantship management", { timeout: 15000 }, () => {
     notification: "NOT_REQUESTED",
   };
 
+  it.each([false, true])("refreshes history, budget and application after completing a registration (semester already selected: %s)", async (selected) => {
+    let saved = false;
+    const path = "GET /academic/assistantship-applications";
+    installFakeApi({
+      [path]: () => ({ body: { items: [approvedApplication], hasMore: false } }),
+      [path + "/application"]: () => ({ body: {
+        ...approvedApplication, assistantshipId: saved ? item.id : null,
+      } }),
+    });
+    const history = vi.fn(({ filters }: { filters: Filters }) => ({
+      data: { assistantships: {
+        items: saved ? [item] : [], total: Number(saved), assistants: Number(saved),
+        semesters: Number(saved), page: filters.page, totalPages: 1,
+      } },
+    }));
+    const budget = vi.fn(() => ({ data: { assistantshipBudgetSummary: {
+      ...budgetMock.result.data.assistantshipBudgetSummary,
+      percentage: saved ? 50 : 0,
+      occupiedAmountClp: saved ? 250000 : 0,
+    } } }));
+    renderAs(
+      <MockedProvider mocks={[
+        optionsMock, studentMock,
+        { ...budgetMock, result: budget },
+        { request: { query: HISTORY, variables: () => true }, result: history, maxUsageCount: 5 },
+        { ...tariffsMock, result: { data: { assistantshipTariffs: [{
+          ...tariffsMock.result.data.assistantshipTariffs[0], basis: "SCHEDULED_HOURLY",
+        }] } } },
+        {
+          request: { query: REGISTER, variables: () => true },
+          delay: 100,
+          result: () => {
+            saved = true;
+            return { data: { registerAssistantship: {
+              ...item, scheduleNotificationSent: null, teacherNotificationSent: null,
+            } } };
+          },
+        },
+      ]}>
+        <AssistantshipsWorkspace canManage />
+      </MockedProvider>,
+    );
+    await screen.findByText("0%");
+    if (selected) {
+      fireEvent.change(screen.getByLabelText("Semestre"), { target: { value: semester.id } });
+      await waitFor(() => expect(history).toHaveBeenLastCalledWith(expect.objectContaining({
+        filters: expect.objectContaining({ semesterId: semester.id }),
+      })));
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Revisar postulaciones" }));
+    fireEvent.change(screen.getByLabelText("Estado de la postulación"), { target: { value: "APPROVED" } });
+    fireEvent.click(await screen.findByRole("button", { name: /Ana Pérez/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Completar ayudantía" }));
+    await fillRegistration(true);
+    fireEvent.click(screen.getByRole("button", { name: "Agregar horario" }));
+    fireEvent.change(screen.getByLabelText("Bloque horario"), { target: { value: "A" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar ayudantía" }));
+    await screen.findByText("Ayudantía registrada");
+    await screen.findByText("50%");
+    await waitFor(() => expect(document.querySelector("tbody")?.textContent).toContain("Ana Pérez"));
+    expect(history).toHaveBeenCalledTimes(selected ? 3 : 2);
+    expect(budget).toHaveBeenCalledTimes(2);
+  });
+
   it.each([
     { flow: "manual registration", application: undefined },
     { flow: "approved application", application: approvedApplication },
   ])("requests the schedule email and waits for the mutation in $flow", async ({ application }) => {
     const onRegistered = vi.fn();
-    const result = vi.fn(() => ({ data: { registerAssistantship: { ...item, scheduleNotificationSent: true } } }));
+    const result = vi.fn(() => ({ data: { registerAssistantship: { ...item, scheduleNotificationSent: true, teacherNotificationSent: true } } }));
     render(
       <NextIntlClientProvider locale="es" messages={messages}>
         <MockedProvider
@@ -679,6 +747,7 @@ describe("assistantship management", { timeout: 15000 }, () => {
       screen.getByLabelText("Fecha de aprobación", { exact: true }),
     ).toHaveProperty("value", expectedToday);
     await fillRegistration(Boolean(application));
+    if (application) expect(screen.getByText("Selecciona un bloque para calcular el total.")).toBeDefined();
     expect(screen.getByLabelText("Inicio", { exact: true })).toHaveProperty("value", "2026-08-08");
     expect(screen.getByLabelText("Término", { exact: true })).toHaveProperty("value", "2026-12-24");
     const scheduleEmail = screen.getByRole("checkbox", {
@@ -686,6 +755,11 @@ describe("assistantship management", { timeout: 15000 }, () => {
     });
     expect(scheduleEmail).toHaveProperty("checked", false);
     fireEvent.click(scheduleEmail);
+    const teacher = screen.queryByRole("checkbox", { name: /Notificar al docente Docente/ });
+    if (application) {
+      expect(teacher).toHaveProperty("checked", false);
+      fireEvent.click(teacher!);
+    } else expect(teacher).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Agregar horario" }));
     expect(
       screen.getByRole("option", { name: "A · 08:10–09:40" }),
@@ -699,6 +773,7 @@ describe("assistantship management", { timeout: 15000 }, () => {
     fireEvent.change(screen.getByLabelText("Bloque horario"), {
       target: { value: "H" },
     });
+    if (application) expect(screen.getByText("1 h 30 min según el horario")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Guardar ayudantía" }));
     expect(onRegistered).not.toHaveBeenCalled();
     expect(screen.getByRole("dialog")).toBeDefined();
@@ -708,16 +783,16 @@ describe("assistantship management", { timeout: 15000 }, () => {
         input: expect.objectContaining({
           teachingAssignmentId: "assignment",
           studentId: "student",
-          weeklyHours: 4,
+          weeklyHours: application ? 1.5 : 4,
           approvalConfirmed: true,
           notifySchedule: true,
-          ...(application ? { applicationId: application.id } : {}),
+          ...(application ? { applicationId: application.id, notifyTeacher: true } : {}),
           schedules: [{ weekday: 1, startsAtMinute: 1290, endsAtMinute: 1380 }],
         }),
       }),
     );
     expect(notifications.success).toHaveBeenCalledWith(
-      "Ayudantía registrada y confirmación de horario enviada.",
+      "Ayudantía registrada. Se envió el horario al estudiante." + (application ? " Se envió el horario al docente." : ""),
     );
   });
 

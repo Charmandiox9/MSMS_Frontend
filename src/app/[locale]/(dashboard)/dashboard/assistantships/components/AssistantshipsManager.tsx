@@ -535,12 +535,20 @@ export function AssistantshipsWorkspace({ canManage }: { canManage: boolean }) {
             setDialogOpen(false);
             setRegistrationApplication(null);
             setSearch("");
-            setFilters({ semesterId, search: "", page: 1, pageSize: 20 });
-            void history
-              .refetch({
-                filters: { semesterId, search: "", page: 1, pageSize: 20 },
-              })
-              .catch(() => undefined);
+            const nextFilters = { semesterId, search: "", page: 1, pageSize: 20 };
+            // Apollo fetches changed variables automatically. Refresh unchanged queries explicitly.
+            if (
+              filters.semesterId === semesterId && !filters.teacherId &&
+              !filters.state && !filters.search && filters.page === 1 &&
+              filters.pageSize === nextFilters.pageSize
+            ) {
+              void history.refetch().catch(() => undefined);
+            } else {
+              setFilters(nextFilters);
+            }
+            if (budgetSemesterId === semesterId) {
+              void assistantshipBudget.refetch().catch(() => undefined);
+            }
           }}
         />
       )}

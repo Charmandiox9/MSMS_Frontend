@@ -4,11 +4,14 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import messages from "../../../../../../../messages/es.json";
 import { render } from "@testing-library/react";
-import { DELETE_TARIFF, TARIFFS } from "../graphql";
+import { DELETE_TARIFF, SAVE_TARIFF, TARIFFS } from "../graphql";
 import AssistantshipTariffsDialog from "./AssistantshipTariffsDialog";
 
 const toastMock = vi.hoisted(() => ({
-  promise: vi.fn((promise: Promise<unknown>) => promise),
+  promise: vi.fn((operation: Promise<unknown>) => {
+    void operation.catch(() => undefined);
+    return 123;
+  }),
   error: vi.fn(),
 }));
 vi.mock("sonner", () => ({ toast: toastMock }));
@@ -29,6 +32,50 @@ describe("AssistantshipTariffsDialog", () => {
     const rate = await screen.findByLabelText("Tarifa mensual (CLP)");
     fireEvent.change(rate, { target: { value: "30000" } });
     expect((rate as HTMLInputElement).value).toBe("30.000");
+  });
+
+  it("refreshes only after saving and shows the new tariff in the open dialog", async () => {
+    const tariff = {
+      id: "new", semesterId: "sem", name: "Laboratorio", monthlyRateClp: 30000,
+      basis: "SCHEDULED_MONTHLY_REFERENCE", referenceMonthlyHours: 12,
+    };
+    const events: string[] = [];
+    const onClose = vi.fn();
+    const query = { query: TARIFFS, variables: { semesterId: "sem" } };
+    render(
+      <NextIntlClientProvider locale="es" messages={messages}>
+        <MockedProvider mocks={[
+          { request: query, result: { data: { assistantshipTariffs: [] } } },
+          {
+            request: { query: SAVE_TARIFF, variables: () => true },
+            delay: 100,
+            result: () => {
+              events.push("saved");
+              return { data: { saveAssistantshipTariff: tariff } };
+            },
+          },
+          {
+            request: query,
+            delay: 0,
+            result: () => {
+              events.push("refreshed");
+              return { data: { assistantshipTariffs: [tariff] } };
+            },
+          },
+        ]}>
+          <AssistantshipTariffsDialog semesterId="sem" semesterName="2026-2" onClose={onClose} />
+        </MockedProvider>
+      </NextIntlClientProvider>,
+    );
+    await screen.findByText("Aún no hay tarifas configuradas para este semestre.");
+    fireEvent.change(screen.getByLabelText("Nombre de la tarifa"), { target: { value: tariff.name } });
+    fireEvent.change(screen.getByLabelText("Tarifa mensual (CLP)"), { target: { value: "30000" } });
+    fireEvent.change(screen.getByLabelText("Horas mensuales de referencia"), { target: { value: "12" } });
+    fireEvent.click(screen.getByRole("button", { name: "Agregar tarifa" }));
+    await screen.findByText(tariff.name);
+    expect(events).toEqual(["saved", "refreshed"]);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Nombre de la tarifa")).toHaveProperty("value", "");
   });
 
   it("requires confirmation before deleting a tariff", async () => {

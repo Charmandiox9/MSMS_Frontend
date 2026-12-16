@@ -106,14 +106,16 @@ export default function AssistantshipTariffsDialog({
       },
     });
     try {
-      await toast.promise(operation, {
+      toast.promise(operation, {
         loading: t("saving"),
         success: t(editingId ? "updated" : "created"),
         error: t("saveError"),
       });
-      await refetch();
+      await operation;
+      setBasisFilter(current => current === basis ? current : "ALL");
       reset();
       resetFormModal();
+      await refetch();
     } catch {
       // The toast communicates the mutation error and keeps the form open.
     }
@@ -122,17 +124,18 @@ export default function AssistantshipTariffsDialog({
   const remove = async (tariff: AssistantshipTariffOption) => {
     const operation = deleteTariff({ variables: { id: tariff.id } });
     try {
-      await toast.promise(operation, {
+      toast.promise(operation, {
         loading: t("deleting"),
         success: t("deleted"),
         error: t("deleteError"),
       });
-      await refetch();
+      await operation;
       setPendingDelete(null);
       if (editingId === tariff.id) {
         reset();
         resetFormModal();
       }
+      await refetch();
     } catch {
       // Assigned rates are protected by the backend and cannot be deleted.
     }
