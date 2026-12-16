@@ -641,6 +641,70 @@ describe("assistantship management", { timeout: 15000 }, () => {
     notification: "NOT_REQUESTED",
   };
 
+  it.each([false, true])("refreshes history, budget and application after completing a registration (semester already selected: %s)", async (selected) => {
+    let saved = false;
+    const path = "GET /academic/assistantship-applications";
+    installFakeApi({
+      [path]: () => ({ body: { items: [approvedApplication], hasMore: false } }),
+      [path + "/application"]: () => ({ body: {
+        ...approvedApplication, assistantshipId: saved ? item.id : null,
+      } }),
+    });
+    const history = vi.fn(({ filters }: { filters: Filters }) => ({
+      data: { assistantships: {
+        items: saved ? [item] : [], total: Number(saved), assistants: Number(saved),
+        semesters: Number(saved), page: filters.page, totalPages: 1,
+      } },
+    }));
+    const budget = vi.fn(() => ({ data: { assistantshipBudgetSummary: {
+      ...budgetMock.result.data.assistantshipBudgetSummary,
+      percentage: saved ? 50 : 0,
+      occupiedAmountClp: saved ? 250000 : 0,
+    } } }));
+    renderAs(
+      <MockedProvider mocks={[
+        optionsMock, studentMock,
+        { ...budgetMock, result: budget },
+        { request: { query: HISTORY, variables: () => true }, result: history, maxUsageCount: 5 },
+        { ...tariffsMock, result: { data: { assistantshipTariffs: [{
+          ...tariffsMock.result.data.assistantshipTariffs[0], basis: "SCHEDULED_HOURLY",
+        }] } } },
+        {
+          request: { query: REGISTER, variables: () => true },
+          delay: 100,
+          result: () => {
+            saved = true;
+            return { data: { registerAssistantship: {
+              ...item, scheduleNotificationSent: null, teacherNotificationSent: null,
+            } } };
+          },
+        },
+      ]}>
+        <AssistantshipsWorkspace canManage />
+      </MockedProvider>,
+    );
+    await screen.findByText("0%");
+    if (selected) {
+      fireEvent.change(screen.getByLabelText("Semestre"), { target: { value: semester.id } });
+      await waitFor(() => expect(history).toHaveBeenLastCalledWith(expect.objectContaining({
+        filters: expect.objectContaining({ semesterId: semester.id }),
+      })));
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Revisar postulaciones" }));
+    fireEvent.change(screen.getByLabelText("Estado de la postulación"), { target: { value: "APPROVED" } });
+    fireEvent.click(await screen.findByRole("button", { name: /Ana Pérez/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Completar ayudantía" }));
+    await fillRegistration(true);
+    fireEvent.click(screen.getByRole("button", { name: "Agregar horario" }));
+    fireEvent.change(screen.getByLabelText("Bloque horario"), { target: { value: "A" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar ayudantía" }));
+    await screen.findByText("Ayudantía registrada");
+    await screen.findByText("50%");
+    await waitFor(() => expect(document.querySelector("tbody")?.textContent).toContain("Ana Pérez"));
+    expect(history).toHaveBeenCalledTimes(selected ? 3 : 2);
+    expect(budget).toHaveBeenCalledTimes(2);
+  });
+
   it.each([
     { flow: "manual registration", application: undefined },
     { flow: "approved application", application: approvedApplication },
